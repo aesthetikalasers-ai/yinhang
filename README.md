@@ -195,5 +195,33 @@ required. The JSON files under `.data/` are ignored in that mode and can be dele
 has been re-keyed.
 
 The operational tables are namespaced `app_*` (`app_accounts`, `app_operators`,
-`app_bank_accounts`, `app_positions`, `app_transactions`). The remaining models in
-`prisma/schema.prisma` are the long-term design and are created but currently unused.
+`app_bank_accounts`, `app_positions`, `app_transactions`, `app_notifications`). The remaining
+models in `prisma/schema.prisma` are the long-term design and are created but currently unused.
+
+### Serverless notes (Vercel)
+
+A serverless deployment mounts the build output read-only and gives each instance its own
+`/tmp`, so anything written to disk is lost. Two safeguards are built in:
+
+- **Collections in Postgres.** Support threads, the transfer approval queue, the audit trail,
+  per-client controls and the valuation history keep a whole collection in one document. With
+  `DATABASE_URL` set they are stored in `app_json_store` (one row per collection). The table is
+  created on first write, and `prisma/migrations/20261203120000_app_json_store` creates it for
+  `npm run db:migrate` as well.
+- **Writable directory fallback.** `DATA_DIR` overrides where files are written; if the working
+  directory is read-only, the file stores fall back to the OS temp directory instead of failing.
+
+Operator access on a host without a shell: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and optionally
+`ADMIN_NAME`). The console then authenticates against those values, and the operator identity is
+derived from the email, so it resolves on every instance without persisting a seat. The password
+is compared at sign-in only — it is never written to the repository or the database.
+
+```bash
+# Vercel -> Project -> Settings -> Environment Variables
+AUTH_SECRET="<32+ random characters>"
+DATABASE_URL="postgresql://...:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://...:5432/postgres"
+ADMIN_EMAIL="ops@example.com"
+ADMIN_PASSWORD="<long unique password>"
+ADMIN_NAME="运营管理员"   # optional
+```

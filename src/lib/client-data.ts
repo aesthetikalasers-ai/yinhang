@@ -22,7 +22,12 @@ export const fxRates: Record<Currency, number> = {
   GBP: 1.2734
 };
 
-export const fxAsOf = "30 Nov 2025 · 16:00 GMT";
+export const fxAsOf = new Date().toLocaleDateString("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric"
+});
+export const fxAsOfIso = new Date().toISOString();
 export const baseCurrency: Currency = "USD";
 
 /** Translate a native-currency amount into the client's base currency (USD). */
@@ -62,6 +67,10 @@ export type Holding = {
   weight: number;
   dayChangePct: number;
   currency: Currency;
+  /** Average cost per unit in the instrument currency, when the ledger holds one. */
+  averageCost?: number;
+  /** Cost basis translated into the base currency. */
+  costBase?: number;
 };
 
 export type Transaction = {
@@ -75,6 +84,12 @@ export type Transaction = {
   status: "Settled" | "Pending" | "Cancelled";
 };
 
+  const today = new Date().toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  });
+
 export const client = {
   displayName: "Jonathan Chen",
   initials: "JC",
@@ -87,8 +102,8 @@ export const client = {
   baseCurrency: "USD" as Currency,
   advisor: "Elena Marchetti",
   advisorInitials: "EM",
-  valuationDate: "30 Nov 2025",
-  lastLogin: "Today · 09:12 GMT"
+  valuationDate: today,
+  lastLogin: "Current session"
 };
 
 /**
@@ -166,7 +181,7 @@ export const summary = {
   totalWealth,
   totalWealthChange,
   totalWealthChangePct: (totalWealthChange / wealthPrev) * 100,
-  totalWealthChangePeriod: "1 – 30 Nov 2025",
+  totalWealthChangePeriod: "current month",
   invested: investedBase,
   cash: accounts
     .filter((a) => a.type === "Current" || a.type === "Investment")

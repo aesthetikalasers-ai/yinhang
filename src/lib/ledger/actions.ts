@@ -10,8 +10,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/user";
-import { fxRates, type Currency } from "@/lib/client-data";
-import { recordDeposit, trade, transfer } from "./store";
+import { getClientControls } from "@/lib/client-controls/store";
+import { getI18n, interpolate } from "@/lib/i18n";
+import { bankingFor } from "@/lib/i18n/banking-copy";
+import { createTransferRequest } from "@/lib/transfers/store";
+import { holdTransfer, recordDeposit, releaseTransfer, trade } from "./store";
 
 export type LedgerState = { error?: string; success?: string } | null;
 
@@ -28,6 +31,8 @@ function parseAmount(raw: FormDataEntryValue | null): number | null {
 function refreshViews() {
   revalidatePath("/client");
   revalidatePath("/client/accounts");
+  revalidatePath("/client/holdings");
+  revalidatePath("/client/portfolio");
   revalidatePath("/client/transactions");
   revalidatePath("/client/profile");
 }
@@ -38,28 +43,55 @@ export async function transferAction(_previous: LedgerState, formData: FormData)
   if (!user) redirect("/");
   if (user.status === "frozen") return { error: "This account is frozen." };
 
+  const { locale } = await getI18n();
+  const copy = bankingFor(locale);
+  const controls = await getClientControls(user.id);
+  if (controls.accountsFrozen) return { error: copy.ledger.errors.accountsRestricted };
+
   const accountId = String(formData.get("accountId") ?? "").trim();
   const toClientNumber = String(formData.get("toClientNumber") ?? "").trim();
   const amount = parseAmount(formData.get("amount"));
   const reference = String(formData.get("reference") ?? "");
 
-  if (!accountId) return { error: "Choose an account to transfer from." };
-  if (!toClientNumber) return { error: "Enter the recipient's client number." };
-  if (amount === null || amount <= 0) return { error: "Enter an amount greater than zero." };
-  if (amount > MAX_AMOUNT) return { error: "The amount is too large." };
+  if (!accountId) return { error: copy.ledger.errors.account };
+  if (!toClientNumber) return { error: copy.ledger.errors.recipient };
+  if (amount === null || amount <= 0) return { error: copy.ledger.errors.amount };
+  if (amount > MAX_AMOUNT) return { error: copy.ledger.errors.amountMax };
+
+  let holdTransactionId: string | null = null;
 
   try {
-    const result = await transfer(user.id, { fromAccountId: accountId, toClientNumber, amount, reference });
+    const hold = await holdTransfer(user.id, { accountId, toClientNumber, amount, reference });
+    holdTransactionId = hold.transaction.id;
+
+    await createTransferRequest({
+      clientId: user.id,
+      clientName: user.displayName,
+      clientNumber: user.clientNumber,
+      fromAccountId: accountId,
+      fromAccountMasked: hold.transaction.account,
+      currency: hold.transaction.currency,
+      toClientNumber: hold.recipient.clientNumber,
+      toClientName: hold.recipient.clientName,
+      toAccountMasked: hold.recipient.maskedNumber,
+      amount,
+      reference,
+      holdTransactionId
+    });
+
     refreshViews();
-    return { success: `Sent ${amount.toFixed(2)} to ${result.recipient.clientNumber}.` };
+    return { success: copy.ledger.success.transferPending };
   } catch (error) {
+    if (holdTransactionId) {
+      await releaseTransfer(user.id, holdTransactionId).catch(() => undefined);
+    }
     const code = error instanceof Error ? error.message : "";
-    if (code === "RECIPIENT_NOT_FOUND") return { error: "No client was found with that client number." };
-    if (code === "SAME_ACCOUNT") return { error: "You cannot transfer to your own account." };
-    if (code === "INSUFFICIENT_FUNDS") return { error: "Your available balance is too low for this transfer." };
-    if (code === "CURRENCY_MISMATCH") return { error: "The recipient's account holds a different currency." };
-    if (code === "ACCOUNT_NOT_FOUND") return { error: "That account could not be found." };
-    return { error: "The transfer could not be completed. Please try again." };
+    if (code === "RECIPIENT_NOT_FOUND") return { error: copy.ledger.errors.recipientNotFound };
+    if (code === "SAME_ACCOUNT") return { error: copy.ledger.errors.sameAccount };
+    if (code === "INSUFFICIENT_FUNDS") return { error: copy.ledger.errors.insufficient };
+    if (code === "CURRENCY_MISMATCH") return { error: copy.ledger.errors.currency };
+    if (code === "ACCOUNT_NOT_FOUND") return { error: copy.ledger.errors.account };
+    return { error: copy.ledger.errors.generic };
   }
 }
 
@@ -68,22 +100,27 @@ export async function depositAction(_previous: LedgerState, formData: FormData):
   if (!user) redirect("/");
   if (user.status === "frozen") return { error: "This account is frozen." };
 
+  const { locale } = await getI18n();
+  const copy = bankingFor(locale);
+  const controls = await getClientControls(user.id);
+  if (controls.accountsFrozen) return { error: copy.ledger.errors.accountsRestricted };
+
   const accountId = String(formData.get("accountId") ?? "").trim();
   const amount = parseAmount(formData.get("amount"));
   const reference = String(formData.get("reference") ?? "");
 
-  if (!accountId) return { error: "Choose an account." };
-  if (amount === null || amount <= 0) return { error: "Enter an amount greater than zero." };
-  if (amount > MAX_AMOUNT) return { error: "The amount is too large." };
+  if (!accountId) return { error: copy.ledger.errors.account };
+  if (amount === null || amount <= 0) return { error: copy.ledger.errors.amount };
+  if (amount > MAX_AMOUNT) return { error: copy.ledger.errors.amountMax };
 
   try {
     await recordDeposit(user.id, accountId, amount, reference);
   } catch {
-    return { error: "The deposit could not be recorded. Please try again." };
+    return { error: copy.ledger.errors.generic };
   }
 
   refreshViews();
-  return { success: "Deposit recorded." };
+  return { success: copy.ledger.success.deposit };
 }
 
 export async function tradeAction(_previous: LedgerState, formData: FormData): Promise<LedgerState> {
@@ -91,24 +128,29 @@ export async function tradeAction(_previous: LedgerState, formData: FormData): P
   if (!user) redirect("/");
   if (user.status === "frozen") return { error: "This account is frozen." };
 
+  const { locale } = await getI18n();
+  const copy = bankingFor(locale);
+  const controls = await getClientControls(user.id);
+  if (controls.tradingFrozen) return { error: copy.ledger.errors.tradingRestricted };
+
   const side = String(formData.get("side") ?? "");
   const accountId = String(formData.get("accountId") ?? "").trim();
   const symbol = String(formData.get("symbol") ?? "").trim();
   const quantity = parseAmount(formData.get("quantity"));
 
-  if (side !== "Buy" && side !== "Sell") return { error: "Choose buy or sell." };
-  if (!accountId) return { error: "Choose a settlement account." };
-  if (!symbol) return { error: "Choose an instrument." };
-  if (quantity === null || quantity <= 0) return { error: "Enter a quantity greater than zero." };
+  if (side !== "Buy" && side !== "Sell") return { error: copy.ledger.errors.generic };
+  if (!accountId) return { error: copy.ledger.errors.account };
+  if (!symbol) return { error: copy.ledger.errors.instrument };
+  if (quantity === null || quantity <= 0) return { error: copy.ledger.errors.amount };
 
   try {
     await trade(user.id, { side, accountId, symbol, quantity });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    if (code === "INSUFFICIENT_FUNDS") return { error: "The settlement account does not have enough available cash." };
-    if (code === "INSUFFICIENT_POSITION") return { error: "You do not hold that many units." };
-    if (code === "INSTRUMENT_NOT_FOUND") return { error: "That instrument is not available." };
-    return { error: "The order could not be executed. Please try again." };
+    if (code === "INSUFFICIENT_FUNDS") return { error: copy.ledger.errors.insufficient };
+    if (code === "INSUFFICIENT_POSITION") return { error: copy.ledger.errors.position };
+    if (code === "INSTRUMENT_NOT_FOUND") return { error: copy.ledger.errors.instrument };
+    return { error: copy.ledger.errors.generic };
   }
 
   revalidatePath("/client");
@@ -116,5 +158,10 @@ export async function tradeAction(_previous: LedgerState, formData: FormData): P
   revalidatePath("/client/holdings");
   revalidatePath("/client/portfolio");
   revalidatePath("/client/transactions");
-  return { success: `${side === "Buy" ? "Bought" : "Sold"} ${quantity} ${symbol}.` };
+  return {
+    success: interpolate(
+      side === "Buy" ? copy.ledger.success.buy : copy.ledger.success.sell,
+      { quantity, symbol }
+    )
+  };
 }

@@ -8,12 +8,14 @@
  */
 
 import { redirect } from "next/navigation";
-import { getSessionUser, toSessionUser, type SessionUser } from "@/lib/auth/user";
 import { getClientSnapshot } from "@/lib/client-snapshot";
+import { toSessionUser, type SessionUser } from "@/lib/auth/user";
 import { toBase } from "@/lib/client-data";
 import type { Account, Currency, Holding, MessageBody, Statement, Transaction } from "@/lib/client-data";
 import type { Ledger, LedgerAccount, LedgerTransaction } from "@/lib/ledger/store";
 import { instrumentBySymbol } from "@/lib/ledger/instruments";
+import { getValuationHistory, type ValuationPoint } from "@/lib/portfolio/valuations";
+import { getClientControls, type ClientControls } from "@/lib/client-controls/store";
 
 export type ClientProfile = {
   displayName: string;
@@ -29,6 +31,18 @@ export type ClientProfile = {
   advisorInitials: string;
   valuationDate: string;
   lastLogin: string;
+  lastLoginAt: string | null;
+  /** ISO timestamp of the latest confirmed valuation, or null before the first one. */
+  valuationAt: string | null;
+  advisorAssigned: boolean;
+  riskAssessed: boolean;
+  kycStatus: "not_started" | "pending" | "verified" | "rejected";
+  mfaEnabled: boolean;
+  preferredContact: "Secure message" | "Email" | "Phone";
+  preferredLanguage: string;
+  accountsFrozen: boolean;
+  tradingFrozen: boolean;
+  restrictionReason: string | null;
 };
 
 export type ClientDataset = {
@@ -52,13 +66,27 @@ export type ClientDataset = {
     mandate: string;
     wealthTrend: number[];
     benchmarkTrend: number[];
+    /** Cost basis of current positions, base currency. */
+    costBasisBase: number;
+    /** Market value less cost basis, base currency. */
+    unrealisedBase: number;
+    /** Unrealised gain/loss as a percentage of cost basis, null when no cost. */
+    unrealisedPct: number | null;
+    /** True when the ledger can separate dividend/coupon income from cash movements. */
+    incomeClassified: boolean;
+    /** Benchmark returns are only shown when a benchmark is actually configured. */
+    benchmarkConfigured: boolean;
+    /** Confirmed valuation dates available to the performance engine. */
+    valuationCount: number;
   };
   accounts: Account[];
   holdings: Holding[];
   transactions: Transaction[];
   statements: Statement[];
-  performanceSeries: { label: string; portfolio: number; benchmark: number }[];
-  allocation: { label: string; value: number; amount: number; color: string }[];
+  performanceSeries: { label: string; portfolio: number; benchmark: number; date?: string }[];
+  allocation: { key: string; label: string; value: number; amount: number; color: string }[];
+  /** Confirmed valuations only; never reconstructed from current positions. */
+  valuationHistory: ValuationPoint[];
   documents: { id: string; name: string; category: string; addedOn: string; fileType: string; size: string }[];
   notifications: { id: string; title: string; category: string; receivedOn: string; receivedAt: string; read: boolean }[];
   messageThreads: { id: string; subject: string; participant: string; lastUpdate: string; unread: number; snippet: string }[];
@@ -85,7 +113,7 @@ const ASSET_CLASS_META_LABELS = [
   { key: "Cash", label: "Cash", color: "#c9d5c9" }
 ] as const;
 
-function emptyDataset(user: SessionUser): ClientDataset {
+function emptyDataset(user: SessionUser, controls: ClientControls): ClientDataset {
   const advisorLabel = user.advisor?.trim() ? user.advisor : "Not assigned";
   const advisorInitials = user.advisor?.trim()
     ? user.advisor
@@ -103,14 +131,25 @@ function emptyDataset(user: SessionUser): ClientDataset {
     clientNumber: user.clientNumber,
     email: user.email,
     mobile: user.mobile ?? "",
-    segment: "Private Client",
+    segment: controls.segment,
     relationshipSince: user.relationshipSince,
     riskProfile: user.riskProfile?.trim() ? user.riskProfile : "Not assessed",
     baseCurrency: "USD",
     advisor: advisorLabel,
     advisorInitials,
     valuationDate: "Not yet valued",
-    lastLogin: user.lastLogin
+    lastLogin: user.lastLogin,
+    lastLoginAt: user.lastLoginAt,
+    valuationAt: null,
+    advisorAssigned: Boolean(user.advisor?.trim()),
+    riskAssessed: Boolean(user.riskProfile?.trim()),
+    kycStatus: user.kycStatus,
+    mfaEnabled: controls.mfaEnabled,
+    preferredContact: controls.preferredContact,
+    preferredLanguage: user.preferredLanguage,
+    accountsFrozen: controls.accountsFrozen,
+    tradingFrozen: controls.tradingFrozen,
+    restrictionReason: controls.restrictionReason
   };
 
   return {
@@ -133,7 +172,13 @@ function emptyDataset(user: SessionUser): ClientDataset {
       unrealised: 0,
       mandate: "Not assigned",
       wealthTrend: [],
-      benchmarkTrend: []
+      benchmarkTrend: [],
+      costBasisBase: 0,
+      unrealisedBase: 0,
+      unrealisedPct: null,
+      incomeClassified: false,
+      benchmarkConfigured: false,
+      valuationCount: 0
     },
     accounts: [],
     holdings: [],
@@ -141,6 +186,7 @@ function emptyDataset(user: SessionUser): ClientDataset {
     statements: [],
     performanceSeries: [],
     allocation: [],
+    valuationHistory: [],
     documents: [],
     notifications: [],
     messageThreads: [],
@@ -161,7 +207,7 @@ function emptyDataset(user: SessionUser): ClientDataset {
           ["Email", user.email],
           ["Mobile", user.mobile ?? "Not provided"],
           ["Preferred language", user.preferredLanguage],
-          ["Preferred contact", "Secure message"]
+          ["Preferred contact", controls.preferredContact]
         ]
       },
       {
@@ -189,8 +235,8 @@ function emptyDataset(user: SessionUser): ClientDataset {
   };
 }
 
-const shortDate = () =>
-  new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+const shortDate = (value: string | Date = new Date()) =>
+  new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
@@ -215,9 +261,14 @@ function accountTrend(account: LedgerAccount, transactions: LedgerTransaction[])
  * Turn the client's own ledger into the view model the pages consume.
  * Every total is translated into the base currency before aggregation.
  */
-function buildDataset(user: SessionUser, ledger: Ledger): ClientDataset {
-  const base = emptyDataset(user);
-  if (ledger.accounts.length === 0) return base;
+function buildDataset(
+  user: SessionUser,
+  ledger: Ledger,
+  valuations: ValuationPoint[],
+  controls: ClientControls
+): ClientDataset {
+  const base = emptyDataset(user, controls);
+  if (ledger.accounts.length === 0) return { ...base, valuationHistory: valuations };
 
   const accounts: Account[] = ledger.accounts.map((item) => ({
     id: item.id,
@@ -275,6 +326,10 @@ function buildDataset(user: SessionUser, ledger: Ledger): ClientDataset {
       const instrument = instrumentBySymbol(position.symbol);
       if (!instrument) return null;
       const value = round2(position.quantity * instrument.price);
+      // A missing average cost falls back to the reference price, so the
+      // position reports zero unrealised gain instead of an invented profit.
+      const averageCost = position.averageCost > 0 ? position.averageCost : instrument.price;
+      const costValue = round2(position.quantity * averageCost);
       return {
         symbol: instrument.symbol,
         name: instrument.name,
@@ -285,12 +340,17 @@ function buildDataset(user: SessionUser, ledger: Ledger): ClientDataset {
         baseValue: toBase(value, instrument.currency),
         weight: 0,
         dayChangePct: instrument.dayChangePct,
-        currency: instrument.currency
+        currency: instrument.currency,
+        averageCost,
+        costBase: toBase(costValue, instrument.currency)
       };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
 
   const investedBase = marked.reduce((sum, item) => sum + item.baseValue, 0);
+  const costBasisBase = marked.reduce((sum, item) => sum + item.costBase, 0);
+  const unrealisedBase = investedBase - costBasisBase;
+  const unrealisedPct = costBasisBase > 0 ? (unrealisedBase / costBasisBase) * 100 : null;
 
   const holdings: Holding[] = marked.map((item) => ({
     ...item,
@@ -301,7 +361,7 @@ function buildDataset(user: SessionUser, ledger: Ledger): ClientDataset {
     const amount = holdings
       .filter((item) => item.assetClass === key)
       .reduce((sum, item) => sum + item.baseValue, 0);
-    return { label, value: investedBase > 0 ? (amount / investedBase) * 100 : 0, amount, color };
+    return { key, label, value: investedBase > 0 ? (amount / investedBase) * 100 : 0, amount, color };
   })
     .filter((slice) => slice.amount > 0)
     .sort((a, b) => b.amount - a.amount);
@@ -311,13 +371,20 @@ function buildDataset(user: SessionUser, ledger: Ledger): ClientDataset {
     0
   );
 
+  const latestValuation = valuations.length > 0 ? valuations[valuations.length - 1] : null;
+
   return {
     ...base,
-    client: { ...base.client, valuationDate: shortDate() },
+    client: {
+      ...base.client,
+      valuationAt: latestValuation?.asOf ?? null,
+      valuationDate: latestValuation ? shortDate(latestValuation.asOf) : "Not yet valued"
+    },
     accounts,
     transactions,
     holdings,
     allocation,
+    valuationHistory: valuations,
     summary: {
       ...base.summary,
       totalWealth: assetsBase + liabilitiesBase + investedBase,
@@ -329,7 +396,13 @@ function buildDataset(user: SessionUser, ledger: Ledger): ClientDataset {
       totalWealthChange: change,
       totalWealthChangePct: wealthTrend[0] > 0 ? (change / wealthTrend[0]) * 100 : 0,
       totalWealthChangePeriod: ordered.length > 0 ? "net contributions" : "this month",
-      wealthTrend
+      wealthTrend,
+      costBasisBase,
+      unrealisedBase,
+      unrealisedPct,
+      incomeClassified: false,
+      benchmarkConfigured: valuations.some((point) => point.benchmarkCumulativePct !== null),
+      valuationCount: valuations.length
     },
     investedBase,
     assetsBase,
@@ -342,5 +415,7 @@ export async function getClientDataset(): Promise<ClientDataset> {
   const snapshot = await getClientSnapshot();
   if (!snapshot) redirect("/");
 
-  return buildDataset(toSessionUser(snapshot.user), snapshot.ledger);
+  const valuations = await getValuationHistory(snapshot.user.id);
+  const controls = await getClientControls(snapshot.user.id);
+  return buildDataset(toSessionUser(snapshot.user), snapshot.ledger, valuations, controls);
 }

@@ -1,108 +1,77 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Bell, ShieldCheck, Globe, Lock, Smartphone, Check, Pencil } from "lucide-react";
+import { Bell, ShieldCheck, Globe, Lock, Smartphone, Check } from "lucide-react";
 
 export type PreferenceRow = { label: string; value: string; icon: "bell" | "globe" };
-export type SecurityRow = { label: string; value: string; action: string };
-export type SessionRow = { id: string; device: string; detail: string; current: boolean };
+export type SecurityRow = { label: string; value: string; action: string; detail: string; note: string };
+export type SessionLine = { label: string; value: string };
+export type SessionRow = { id: string; device: string; lines: SessionLine[]; current: boolean };
 
 const ICONS = { bell: Bell, globe: Globe } as const;
 
-const OPTIONS: Record<string, string[]> = {
-  "Statement delivery": ["Portal inbox and email", "Portal inbox only", "Email only"],
-  Language: ["English (UK)", "English (US)", "中文（简体）"],
-  "Base currency": ["USD", "EUR", "CHF", "GBP"],
-  "Time zone": ["Asia/Singapore", "Europe/Zurich", "Europe/London", "America/New_York"]
-};
-
-export function PreferencesPanel({ preferences }: { preferences: PreferenceRow[] }) {
-  const [rows, setRows] = useState(preferences);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
-  const [saved, setSaved] = useState("");
-
-  const startEdit = (row: PreferenceRow) => {
-    setEditing(row.label);
-    setDraft(row.value);
-    setSaved("");
-  };
-
-  const cancel = () => {
-    setEditing(null);
-    setDraft("");
-  };
-
-  const save = (label: string) => {
-    setRows((current) => current.map((row) => (row.label === label ? { ...row, value: draft } : row)));
-    setEditing(null);
-    setSaved(label);
-  };
-
+/**
+ * Delivery/display settings are maintained by the relationship team, so this
+ * panel reports the current values instead of offering an edit control that
+ * would not persist. The preference form next to it handles the two settings
+ * the client can change on their own.
+ */
+export function PreferencesPanel({
+  preferences,
+  heading = "Delivery and display",
+  caption = "How information is delivered to you",
+  footnote
+}: {
+  preferences: PreferenceRow[];
+  heading?: string;
+  caption?: string;
+  footnote?: string;
+}) {
   return (
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Preferences</h2>
-          <p className="section-caption">How information is delivered to you</p>
+          <h2 className="panel-title">{heading}</h2>
+          <p className="section-caption">{caption}</p>
         </div>
         <Bell size={16} className="muted-icon" aria-hidden="true" />
       </div>
       <ul className="setting-rows">
-        {rows.map((row) => {
+        {preferences.map((row) => {
           const Icon = ICONS[row.icon];
-          const isEditing = editing === row.label;
-          const options = OPTIONS[row.label] ?? [];
           return (
-            <li key={row.label} className={isEditing ? "editing" : undefined}>
+            <li key={row.label}>
               <span className="setting-icon"><Icon size={14} aria-hidden="true" /></span>
               <div className="setting-body">
                 <strong>{row.label}</strong>
-                {isEditing ? (
-                  <select
-                    className="setting-select"
-                    aria-label={`${row.label} value`}
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                  >
-                    {options.map((option) => (
-                      <option key={option} value={option}>{option}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <small>{row.value}</small>
-                )}
+                <small>{row.value}</small>
               </div>
-              {isEditing ? (
-                <div className="setting-actions">
-                  <button className="row-action" type="button" onClick={() => save(row.label)}>Save</button>
-                  <button className="row-action muted" type="button" onClick={cancel}>Cancel</button>
-                </div>
-              ) : (
-                <button className="row-action" type="button" onClick={() => startEdit(row)}>
-                  <Pencil size={11} aria-hidden="true" /> Edit
-                </button>
-              )}
             </li>
           );
         })}
       </ul>
-      {saved && <p className="inline-notice" role="status">{saved} updated.</p>}
+      {footnote && <p className="settings-footnote">{footnote}</p>}
     </section>
   );
 }
 
-
-export function SecurityPanel({ security }: { security: SecurityRow[] }) {
+export function SecurityPanel({
+  security,
+  heading = "Security",
+  caption = "Sign-in protection for this account"
+}: {
+  security: SecurityRow[];
+  heading?: string;
+  caption?: string;
+}) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
   return (
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Security</h2>
-          <p className="section-caption">Access controls for your account</p>
+          <h2 className="panel-title">{heading}</h2>
+          <p className="section-caption">{caption}</p>
         </div>
         <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
       </div>
@@ -126,11 +95,8 @@ export function SecurityPanel({ security }: { security: SecurityRow[] }) {
             </div>
             {expanded === row.label && (
               <div className="setting-detail">
-                <p>
-                  Changes to {row.label.toLowerCase()} are verified by your relationship team before they take
-                  effect. Send a secure message and we will confirm the next step with you.
-                </p>
-                <p className="setting-note">Contact your relationship manager to make this change.</p>
+                <p>{row.detail}</p>
+                <p className="setting-note">{row.note}</p>
               </div>
             )}
           </li>
@@ -140,21 +106,37 @@ export function SecurityPanel({ security }: { security: SecurityRow[] }) {
   );
 }
 
-export function SessionsPanel({ sessions }: { sessions: SessionRow[] }) {
+export function SessionsPanel({
+  sessions,
+  heading = "Active sessions",
+  caption = "Devices currently signed in",
+  currentLabel = "This device",
+  signOutLabel = "Sign out",
+  signedOutLabel = "{device} signed out.",
+  footnote
+}: {
+  sessions: SessionRow[];
+  heading?: string;
+  caption?: string;
+  currentLabel?: string;
+  signOutLabel?: string;
+  signedOutLabel?: string;
+  footnote?: string;
+}) {
   const [items, setItems] = useState(sessions);
   const [notice, setNotice] = useState("");
 
   const signOut = (session: SessionRow) => {
     setItems((current) => current.filter((item) => item.id !== session.id));
-    setNotice(`${session.device} signed out.`);
+    setNotice(signedOutLabel.replace("{device}", session.device));
   };
 
   return (
     <section className="panel session-panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">Active sessions</h2>
-          <p className="section-caption">Devices currently signed in</p>
+          <h2 className="panel-title">{heading}</h2>
+          <p className="section-caption">{caption}</p>
         </div>
         <Smartphone size={16} className="muted-icon" aria-hidden="true" />
       </div>
@@ -164,17 +146,22 @@ export function SessionsPanel({ sessions }: { sessions: SessionRow[] }) {
             <span className="session-device"><Smartphone size={15} aria-hidden="true" /></span>
             <div>
               <strong>{session.device}</strong>
-              <small>{session.detail}</small>
+              <div className="session-detail-grid">
+                {session.lines.map((line) => (
+                  <small key={line.label}>{line.label}: {line.value}</small>
+                ))}
+              </div>
             </div>
             {session.current ? (
-              <span className="session-current"><Check size={12} aria-hidden="true" /> This device</span>
+              <span className="session-current"><Check size={12} aria-hidden="true" /> {currentLabel}</span>
             ) : (
-              <button className="row-action" type="button" onClick={() => signOut(session)}>Sign out</button>
+              <button className="row-action" type="button" onClick={() => signOut(session)}>{signOutLabel}</button>
             )}
           </li>
         ))}
       </ul>
       {notice && <p className="inline-notice" role="status">{notice}</p>}
+      {footnote && <p className="settings-footnote">{footnote}</p>}
     </section>
   );
 }

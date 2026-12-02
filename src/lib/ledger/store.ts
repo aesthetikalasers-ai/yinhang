@@ -14,6 +14,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fxRates, type Currency } from "@/lib/client-data";
 import { instrumentBySymbol } from "./instruments";
+import { getDataDir } from "@/lib/storage/data-dir";
 
 export type LedgerAccount = {
   id: string;
@@ -52,7 +53,7 @@ export type Ledger = {
   holdings: LedgerHolding[];
 };
 
-const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_DIR = getDataDir();
 const LEDGER_FILE = path.join(DATA_DIR, "ledger.json");
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -477,6 +478,186 @@ function fileTransfer(
   });
 }
 
+/**
+ * Resolve the recipient account before a hold is placed, so the client sees a
+ * missing recipient or currency mismatch immediately rather than at approval.
+ */
+async function fileResolveTransferRecipient(userId: string, toClientNumber: string) {
+  const target = await fileResolveRecipient(toClientNumber);
+  if (!target) throw new Error("RECIPIENT_NOT_FOUND");
+  if (target.id === userId) throw new Error("SAME_ACCOUNT");
+  const all = await readAll();
+  const account = all[target.id]?.accounts[0];
+  if (!account) throw new Error("RECIPIENT_NOT_FOUND");
+  return {
+    clientNumber: target.clientNumber,
+    clientName: target.displayName,
+    maskedNumber: account.maskedNumber,
+    currency: account.currency
+  };
+}
+
+/** Place a hold: available falls, balance does not move until approval. */
+function fileHoldTransfer(
+  userId: string,
+  input: { accountId: string; toClientNumber: string; amount: number; reference: string }
+): Promise<{
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; clientName: string; maskedNumber: string; currency: string };
+}> {
+  return locked(async () => {
+    const all = await readAll();
+    const ledger = all[userId];
+    if (!ledger) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const account = ledger.accounts.find((item) => item.id === input.accountId);
+    if (!account) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const value = round2(input.amount);
+    if (!(value > 0)) throw new Error("INVALID_AMOUNT");
+    if (value > account.available + 0.005) throw new Error("INSUFFICIENT_FUNDS");
+
+    const recipient = await fileResolveTransferRecipient(userId, input.toClientNumber);
+    if (recipient.currency !== account.currency) throw new Error("CURRENCY_MISMATCH");
+
+    const now = new Date().toISOString();
+    const label = input.reference.trim();
+    const transaction: LedgerTransaction = {
+      id: randomUUID(),
+      occurredAt: now,
+      date: displayDate(now),
+      description: label || `Transfer to ${recipient.clientNumber} — awaiting approval`,
+      type: "Transfer",
+      account: account.maskedNumber,
+      amount: -value,
+      currency: account.currency,
+      status: "Pending"
+    };
+
+    all[userId] = {
+      accounts: ledger.accounts.map((item) =>
+        item.id === account.id
+          ? { ...item, available: round2(item.available - value) }
+          : item
+      ),
+      transactions: [...ledger.transactions, transaction],
+      holdings: ledger.holdings
+    };
+    await writeAll(all);
+    return { transaction, recipient };
+  });
+}
+
+/** Approval: settle the held amount and credit the recipient. */
+function fileSettleTransfer(
+  userId: string,
+  transactionId: string,
+  toClientNumber: string
+): Promise<{
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; maskedNumber: string };
+}> {
+  return locked(async () => {
+    const all = await readAll();
+    const source = all[userId];
+    if (!source) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const tx = source.transactions.find((item) => item.id === transactionId);
+    if (!tx || tx.status !== "Pending" || tx.amount >= 0) throw new Error("TRANSFER_NOT_PENDING");
+
+    const from = source.accounts.find((item) => item.maskedNumber === tx.account);
+    if (!from) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const recipient = await fileResolveTransferRecipient(userId, toClientNumber);
+    if (recipient.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
+
+    const target = await fileResolveRecipient(toClientNumber);
+    if (!target) throw new Error("RECIPIENT_NOT_FOUND");
+    const targetLedger = all[target.id];
+    if (!targetLedger) throw new Error("RECIPIENT_NOT_FOUND");
+    const to = targetLedger.accounts.find((item) => item.maskedNumber === recipient.maskedNumber);
+    if (!to) throw new Error("RECIPIENT_NOT_FOUND");
+
+    const value = Math.abs(tx.amount);
+    const now = new Date().toISOString();
+
+    all[userId] = {
+      accounts: source.accounts.map((item) =>
+        item.id === from.id ? { ...item, balance: round2(item.balance - value) } : item
+      ),
+      transactions: source.transactions.map((item) =>
+        item.id === tx.id ? { ...item, status: "Settled", occurredAt: now, date: displayDate(now) } : item
+      ),
+      holdings: source.holdings
+    };
+
+    all[target.id] = {
+      accounts: targetLedger.accounts.map((item) =>
+        item.id === to.id
+          ? {
+              ...item,
+              balance: round2(item.balance + value),
+              available: round2(item.available + value)
+            }
+          : item
+      ),
+      transactions: [
+        ...targetLedger.transactions,
+        {
+          id: randomUUID(),
+          occurredAt: now,
+          date: displayDate(now),
+          description: tx.description.replace(" — awaiting approval", "") || `Transfer from ${from.maskedNumber}`,
+          type: "Transfer",
+          account: to.maskedNumber,
+          amount: value,
+          currency: to.currency,
+          status: "Settled"
+        }
+      ],
+      holdings: targetLedger.holdings
+    };
+
+    await writeAll(all);
+    return {
+      transaction: { ...tx, status: "Settled", occurredAt: now, date: displayDate(now) },
+      recipient: { clientNumber: target.clientNumber, maskedNumber: to.maskedNumber }
+    };
+  });
+}
+
+/** Rejection: release the hold without moving the balance. */
+function fileReleaseTransfer(userId: string, transactionId: string): Promise<LedgerTransaction> {
+  return locked(async () => {
+    const all = await readAll();
+    const source = all[userId];
+    if (!source) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const tx = source.transactions.find((item) => item.id === transactionId);
+    if (!tx || tx.status !== "Pending" || tx.amount >= 0) throw new Error("TRANSFER_NOT_PENDING");
+
+    const account = source.accounts.find((item) => item.maskedNumber === tx.account);
+    if (!account) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const value = Math.abs(tx.amount);
+    const now = new Date().toISOString();
+
+    all[userId] = {
+      accounts: source.accounts.map((item) =>
+        item.id === account.id
+          ? { ...item, available: round2(item.available + value) }
+          : item
+      ),
+      transactions: source.transactions.map((item) =>
+        item.id === tx.id ? { ...item, status: "Cancelled", occurredAt: now, date: displayDate(now) } : item
+      ),
+      holdings: source.holdings
+    };
+    await writeAll(all);
+    return { ...tx, status: "Cancelled", occurredAt: now, date: displayDate(now) };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Backend selection
 //
@@ -543,4 +724,42 @@ export async function transfer(
 ): Promise<TransferResult> {
   if (databaseEnabled()) return (await dbStore()).transfer(userId, input);
   return fileTransfer(userId, input);
+}
+
+export type TransferHoldResult = {
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; clientName: string; maskedNumber: string; currency: string };
+};
+
+export type TransferSettlement = {
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; maskedNumber: string };
+};
+
+/** Place a hold for a transfer that is waiting for operator approval. */
+export async function holdTransfer(
+  userId: string,
+  input: { accountId: string; toClientNumber: string; amount: number; reference: string }
+): Promise<TransferHoldResult> {
+  if (databaseEnabled()) return (await dbStore()).holdTransfer(userId, input);
+  return fileHoldTransfer(userId, input);
+}
+
+/** Settle an approved hold and credit the recipient. */
+export async function settleTransfer(
+  userId: string,
+  transactionId: string,
+  toClientNumber: string
+): Promise<TransferSettlement> {
+  if (databaseEnabled()) return (await dbStore()).settleTransfer(userId, transactionId, toClientNumber);
+  return fileSettleTransfer(userId, transactionId, toClientNumber);
+}
+
+/** Release a rejected hold without moving the balance. */
+export async function releaseTransfer(
+  userId: string,
+  transactionId: string
+): Promise<LedgerTransaction> {
+  if (databaseEnabled()) return (await dbStore()).releaseTransfer(userId, transactionId);
+  return fileReleaseTransfer(userId, transactionId);
 }

@@ -5,63 +5,125 @@ import { Breadcrumb } from "@/components/breadcrumb";
 import { AreaChart, DonutChart, Sparkline, WeightBar } from "@/components/charts";
 import { isBase } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
-import { formatMoney, formatPct, formatQty } from "@/lib/format";
+import { formatDateRange, formatMoney, formatPct } from "@/lib/format";
+import { getI18n, interpolate } from "@/lib/i18n";
+import { overviewFor } from "@/lib/i18n/overview-copy";
+import { buildPortfolioView, confirmedValuations, periodReturn } from "@/lib/portfolio/derive";
 
-export default async function ClientPreviewPage() {
-  const { summary, allocation, accounts, holdings, transactions, statements, performanceSeries, client } =
-    await getClientDataset();
+const ASSET_KEYS: Record<string, string> = {
+  Equities: "asset.equity",
+  "Fixed income": "asset.fixedIncome",
+  Funds: "asset.fund",
+  Commodities: "asset.commodity",
+  Cash: "asset.cash"
+} as const;
 
+export default async function ClientOverviewPage() {
+  const [dataset, { locale, t }] = await Promise.all([getClientDataset(), getI18n()]);
+  const copy = overviewFor(locale);
+  const { summary, allocation, accounts, holdings, transactions, performanceSeries, client } = dataset;
   const monthSeries = performanceSeries.map((point) => ({ label: point.label, value: point.portfolio }));
   const benchmarkSeries = performanceSeries.map((point) => ({ label: point.label, value: point.benchmark }));
+  const portfolio = buildPortfolioView(dataset);
+  const ytd = periodReturn(confirmedValuations(dataset), "YTD");
+
+  const now = new Date();
+  const range = formatDateRange(new Date(now.getFullYear(), 0, 1), now, locale);
+  const mandate = summary.mandate.toLowerCase().includes("discretionary")
+    ? copy.mandateDiscretionary
+    : summary.mandate.toLowerCase().includes("advis")
+      ? copy.mandateAdvisory
+      : copy.mandateNone;
+  const advisorLine = client.advisorAssigned ? client.advisor : copy.advisorPending;
+  const lastSignIn = client.lastLogin === "First session" ? copy.firstSession : client.lastLogin;
+
+  const assetLabel = (label: string) => {
+    const key = ASSET_KEYS[label];
+    return key ? t(key as Parameters<typeof t>[0]) : label;
+  };
 
   const shortcuts = [
-    { href: "/client/accounts", label: "Accounts", detail: `${accounts.length} accounts · ${formatMoney(summary.cash, "USD", true)} cash`, icon: Wallet },
-    { href: "/client/portfolio", label: "Portfolio", detail: `${formatPct(summary.ytdReturnPct)} year to date`, icon: PieChart },
-    { href: "/client/holdings", label: "Holdings", detail: `${holdings.length} positions`, icon: TrendingUp },
-    { href: "/client/transactions", label: "Transactions", detail: `${transactions.length} entries this period`, icon: Activity }
+    {
+      href: "/client/accounts",
+      label: copy.accounts,
+      detail: `${accounts.length} · ${formatMoney(summary.cash, "USD", true)}`,
+      icon: Wallet
+    },
+    {
+      href: "/client/portfolio",
+      label: t("nav.portfolio"),
+      detail: ytd ? formatPct(ytd.portfolioPct) : copy.portfolioPending,
+      icon: PieChart
+    },
+    {
+      href: "/client/holdings",
+      label: copy.holdings,
+      detail: `${holdings.length}`,
+      icon: TrendingUp
+    },
+    {
+      href: "/client/transactions",
+      label: t("nav.transactions"),
+      detail: `${transactions.length}`,
+      icon: Activity
+    }
   ];
 
   return (
     <AppShell area="client">
-      <Breadcrumb items={[{ label: "Client portal", href: "/client" }, { label: "Overview" }]} />
+      <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: t("nav.overview") }]} />
       <div className="page-heading">
         <div>
-          <div className="eyebrow">Client portal · {client.segment}</div>
-          <h1 className="page-title">Good morning, {client.displayName.split(" ")[0]}.</h1>
+          <div className="eyebrow">{copy.eyebrow} · {client.segment}</div>
+          <h1 className="page-title">{interpolate(copy.greeting, { name: client.displayName.split(" ")[0] })}</h1>
           <p className="page-subtitle">
-            {summary.mandate} mandate ·{" "}
-            {client.advisor === "Not assigned" ? "advisor to be assigned" : `advised by ${client.advisor}`} ·
-            last sign-in {client.lastLogin}
+            {interpolate(copy.subtitle, {
+              mandate,
+              advisor: advisorLine,
+              lastSignIn,
+            })}
           </p>
         </div>
-        <span className="data-status"><span className="status-dot" /> Valued {client.valuationDate}</span>
       </div>
 
       <section className="kpi-strip">
         <article className="panel kpi-card kpi-primary">
-          <span className="kpi-label">Total wealth</span>
+          <span className="kpi-label">{copy.totalWealth}</span>
           <strong className="kpi-value">{formatMoney(summary.totalWealth)}</strong>
           <span className={`kpi-delta ${summary.totalWealthChange >= 0 ? "positive" : "negative"}`}>
-            <ArrowUpRight size={14} /> {formatMoney(summary.totalWealthChange)} ({formatPct(summary.totalWealthChangePct)}) {summary.totalWealthChangePeriod}
+            <ArrowUpRight size={14} />
+            {interpolate(copy.change, {
+              amount: formatMoney(summary.totalWealthChange, "USD", true),
+              pct: formatPct(summary.totalWealthChangePct),
+              period: summary.totalWealthChangePeriod === "net contributions"
+                ? (locale === "zh" ? "净入资" : "net contributions")
+                : (locale === "zh" ? "本月" : "this month")
+            })}
           </span>
           {summary.wealthTrend.length > 1 && (
             <Sparkline values={summary.wealthTrend} width={180} height={38} />
           )}
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">Year to date</span>
-          <strong className="kpi-value">{formatPct(summary.ytdReturnPct)}</strong>
-          <span className="kpi-foot">12-month return {formatPct(summary.oneYearReturnPct)}</span>
+          <span className="kpi-label">{copy.ytd}</span>
+          <strong className="kpi-value">{ytd ? formatPct(ytd.portfolioPct) : "—"}</strong>
+          <span className="kpi-foot">{ytd ? copy.ytdFoot : copy.ytdUnavailable}</span>
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">Income year to date</span>
-          <strong className="kpi-value">{formatMoney(summary.incomeYtd, "USD", true)}</strong>
-          <span className="kpi-foot">Dividends and coupons received</span>
+          <span className="kpi-label">{copy.incomeYtd}</span>
+          <strong className="kpi-value">—</strong>
+          <span className="kpi-foot">{copy.incomeFoot}</span>
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">Unrealised gain</span>
-          <strong className="kpi-value">{formatMoney(summary.unrealised, "USD", true)}</strong>
-          <span className="kpi-foot">Across {holdings.length} positions</span>
+          <span className="kpi-label">{copy.unrealised}</span>
+          <strong className="kpi-value">
+            {portfolio.hasPositions ? formatMoney(summary.unrealisedBase, "USD", true) : "—"}
+          </strong>
+          <span className="kpi-foot">
+            {portfolio.hasPositions
+              ? interpolate(copy.unrealisedFoot, { count: holdings.length })
+              : copy.noPositionsTitle}
+          </span>
         </article>
       </section>
 
@@ -69,188 +131,231 @@ export default async function ClientPreviewPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Portfolio performance</h2>
-              <p className="section-caption">Cumulative return, year to date · 1 Jan – 30 Nov 2025</p>
+              <h2 className="panel-title">{copy.performance}</h2>
+              <p className="section-caption">
+                {ytd ? interpolate(copy.performanceCaption, { range }) : copy.ytdUnavailable}
+              </p>
             </div>
             <div className="chart-legend">
-              <span className="legend-item"><i style={{ background: "#1f4938" }} /> Portfolio</span>
-              <span className="legend-item"><i style={{ background: "#c2cdc4" }} /> Benchmark</span>
+              <span className="legend-item"><i style={{ background: "#1f4938" }} /> {t("portfolio.performance.legend.portfolio")}</span>
+              <span className="legend-item"><i style={{ background: "#c2cdc4" }} /> {t("portfolio.performance.legend.benchmark")}</span>
             </div>
           </div>
           <div className="panel-body">
-            {monthSeries.length > 0 ? (
-              <AreaChart series={monthSeries} secondary={benchmarkSeries} label="Portfolio versus benchmark, year to date" height={200} />
-            ) : (
-              <p className="panel-empty-note">No valuation history yet. Performance appears after the first valuation.</p>
-            )}
+            <p className="panel-empty-note">{copy.performanceEmpty}</p>
+            <Link className="text-link" href="/client/portfolio">
+              {t("nav.portfolio")}<ChevronRight size={14} />
+            </Link>
           </div>
         </section>
 
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Asset allocation</h2>
-              <p className="section-caption">Investable portfolio, by market value</p>
+              <h2 className="panel-title">{copy.allocation}</h2>
+              <p className="section-caption">{copy.allocationCaption}</p>
             </div>
           </div>
           <div className="panel-body allocation-body">
             {allocation.length > 0 ? (
               <>
                 <DonutChart
-                  slices={allocation.map((a) => ({ label: a.label, value: a.value, color: a.color }))}
+                  slices={allocation.map((slice) => ({
+                    label: assetLabel(slice.label),
+                    value: slice.value,
+                    color: slice.color
+                  }))}
                   centerLabel="100%"
                   centerSub={formatMoney(summary.invested, "USD", true)}
+                  label={copy.allocation}
                 />
                 <ul className="allocation-legend">
                   {allocation.map((item) => (
                     <li key={item.label}>
                       <span className="legend-dot" style={{ background: item.color }} />
-                      <span className="legend-label">{item.label}</span>
+                      <span className="legend-label">{assetLabel(item.label)}</span>
                       <span className="legend-value">{item.value.toFixed(1)}%</span>
                     </li>
                   ))}
                 </ul>
               </>
             ) : (
-              <p className="panel-empty-note">No positions held. Allocation is shown once the portfolio is funded.</p>
+              <div>
+                <p className="panel-empty-note">{copy.allocationEmpty}</p>
+                <div className="empty-actions">
+                  <Link className="row-action" href="/client/accounts">{copy.fundAccount}</Link>
+                  <Link className="row-action muted" href="/client/holdings">{copy.goHoldings}</Link>
+                </div>
+              </div>
             )}
           </div>
         </section>
       </div>
 
+
       <div className="section-heading">
         <div>
-          <h2 className="section-title">Accounts</h2>
-          <p className="section-caption">Balances by account and currency</p>
+          <h2 className="section-title">{copy.accounts}</h2>
+          <p className="section-caption">{copy.accountsCaption}</p>
         </div>
-        <Link className="text-link" href="/client/accounts">View all<ChevronRight size={14} /></Link>
+        <Link className="text-link" href="/client/accounts">{copy.viewAll}<ChevronRight size={14} /></Link>
       </div>
       <section className="panel table-panel">
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Account</th>
-                <th>Type</th>
-                <th>Currency</th>
-                <th className="num">Balance</th>
-                <th className="num">Available</th>
-                <th>Trend</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accounts.map((acc) => (
-                <tr key={acc.id} className="data-row">
-                  <td>
-                    <span className="cell-primary">{acc.maskedNumber}</span>
-                    <span className="cell-muted">{acc.name}</span>
-                  </td>
-                  <td data-label="Type">{acc.type}</td>
-                  <td data-label="Currency">{acc.currency}</td>
-                  <td className="num strong" data-label="Balance">{formatMoney(acc.balance, acc.currency)}</td>
-                  <td className="num" data-label="Available">{formatMoney(acc.available, acc.currency)}</td>
-                  <td data-label="Trend"><Sparkline values={acc.trend} positive={acc.balance >= 0} /></td>
-                  <td>
-                    <span className={`status-badge ${acc.status === "Active" ? "status-active" : "status-pending"}`}>{acc.status}</span>
-                  </td>
+        {accounts.length === 0 ? (
+          <div className="module-empty">
+            <span className="empty-icon"><Wallet size={18} aria-hidden="true" /></span>
+            <p className="empty-title">{copy.noAccountsTitle}</p>
+            <p className="empty-copy">{copy.noAccountsBody}</p>
+            <div className="empty-actions">
+              <Link className="row-action" href="/client/accounts">{copy.openAccount}</Link>
+            </div>
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">{copy.accounts}</th>
+                  <th scope="col">{copy.colCurrency}</th>
+                  <th scope="col" className="num">{copy.colBalance}</th>
+                  <th scope="col" className="num">{copy.colAvailable}</th>
+                  <th scope="col">{copy.colStatus}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {accounts.map((account) => (
+                  <tr key={account.id} className="data-row">
+                    <td>
+                      <span className="cell-primary">{account.maskedNumber}</span>
+                      <span className="cell-muted">{account.name}</span>
+                    </td>
+                    <td>{account.currency}</td>
+                    <td className="num strong">{formatMoney(account.balance, account.currency)}</td>
+                    <td className="num">{formatMoney(account.available, account.currency)}</td>
+                    <td>
+                      <span className={`status-badge ${account.status === "Active" ? "status-active" : "status-pending"}`}>
+                        {account.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <div className="section-heading">
         <div>
-          <h2 className="section-title">Holdings</h2>
-          <p className="section-caption">Top positions by market value</p>
+          <h2 className="section-title">{copy.holdings}</h2>
+          <p className="section-caption">{copy.holdingsCaption}</p>
         </div>
-        <Link className="text-link" href="/client/holdings">View all<ChevronRight size={14} /></Link>
+        <Link className="text-link" href="/client/holdings">{copy.viewAll}<ChevronRight size={14} /></Link>
       </div>
       <section className="panel table-panel">
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Instrument</th>
-                <th>Asset class</th>
-                <th className="num">Quantity</th>
-                <th className="num">Price</th>
-                <th className="num">Market value</th>
-                <th>Weight</th>
-                <th className="num">Day</th>
-              </tr>
-            </thead>
-            <tbody>
-              {holdings.slice(0, 6).map((h) => (
-                <tr key={h.symbol} className="data-row">
-                  <td>
-                    <span className="cell-primary">{h.symbol}</span>
-                    <span className="cell-muted">{h.name}</span>
-                  </td>
-                  <td data-label="Class">{h.assetClass}</td>
-                  <td className="num" data-label="Quantity">{formatQty(h.quantity)}</td>
-                  <td className="num" data-label="Price">{h.price.toFixed(2)}</td>
-                  <td className="num strong" data-label="Market value">
-                    {formatMoney(h.value, h.currency)}
-                    {!isBase(h.currency) && (
-                      <span className="amount-base">≈ {formatMoney(h.baseValue)}</span>
-                    )}
-                  </td>
-                  <td>
-                    <div className="weight-cell">
-                      <WeightBar value={h.weight} max={28} />
-                      <span>{h.weight.toFixed(1)}%</span>
-                    </div>
-                  </td>
-                  <td className={`num ${h.dayChangePct >= 0 ? "positive" : "negative"}`} data-label="Day">{formatPct(h.dayChangePct)}</td>
+        {holdings.length === 0 ? (
+          <div className="module-empty">
+            <span className="empty-icon"><TrendingUp size={18} aria-hidden="true" /></span>
+            <p className="empty-title">{copy.noPositionsTitle}</p>
+            <p className="empty-copy">{copy.noPositionsBody}</p>
+            <div className="empty-actions">
+              <Link className="row-action" href="/client/holdings">{copy.goHoldings}</Link>
+            </div>
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">{copy.colInstrument}</th>
+                  <th scope="col">{copy.colAssetClass}</th>
+                  <th scope="col" className="num">{copy.colValue}</th>
+                  <th scope="col" className="num">{copy.colWeight}</th>
+                  <th scope="col" className="num">{copy.colDay}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {holdings.slice(0, 6).map((holding) => (
+                  <tr key={holding.symbol} className="data-row">
+                    <td>
+                      <span className="cell-primary">{holding.symbol}</span>
+                      <span className="cell-muted">{holding.name}</span>
+                    </td>
+                    <td>{holding.assetClass}</td>
+                    <td className="num strong">
+                      {formatMoney(holding.value, holding.currency)}
+                      {!isBase(holding.currency) && (
+                        <span className="amount-base">≈ {formatMoney(holding.baseValue)}</span>
+                      )}
+                    </td>
+                    <td className="num">
+                      <div className="weight-cell">
+                        <WeightBar value={holding.weight} max={28} />
+                        <span>{holding.weight.toFixed(1)}%</span>
+                      </div>
+                    </td>
+                    <td className={`num ${holding.dayChangePct > 0 ? "positive" : holding.dayChangePct < 0 ? "negative" : ""}`}>
+                      {formatPct(holding.dayChangePct)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
+
 
       <div className="dashboard-grid client-lower">
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Recent transactions</h2>
-              <p className="section-caption">Settled and pending activity</p>
+              <h2 className="panel-title">{copy.recent}</h2>
+              <p className="section-caption">{copy.recentCaption}</p>
             </div>
-            <Link className="text-link" href="/client/transactions">All activity<ChevronRight size={14} /></Link>
+            <Link className="text-link" href="/client/transactions">{copy.allActivity}<ChevronRight size={14} /></Link>
           </div>
-          <ul className="activity-list">
-            {transactions.slice(0, 5).map((tx) => (
-              <li key={tx.id}>
-                <div className="activity-main">
-                  <strong>{tx.description}</strong>
-                  <small>{tx.date} · {tx.account} · {tx.type}</small>
-                </div>
-                <span className={`activity-amount ${tx.amount >= 0 ? "positive" : ""}`}>
-                  {formatMoney(tx.amount, tx.currency)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {transactions.length === 0 ? (
+            <div className="module-empty">
+              <span className="empty-icon"><Activity size={18} aria-hidden="true" /></span>
+              <p className="empty-title">{copy.noActivityTitle}</p>
+              <p className="empty-copy">{copy.noActivityBody}</p>
+              <div className="empty-actions">
+                <Link className="row-action" href="/client/accounts">{copy.fundAccount}</Link>
+              </div>
+            </div>
+          ) : (
+            <ul className="activity-list">
+              {transactions.slice(0, 5).map((tx) => (
+                <li key={tx.id}>
+                  <div className="activity-main">
+                    <strong>{tx.description}</strong>
+                    <small>{tx.date} · {tx.account} · {tx.type}</small>
+                  </div>
+                  <span className={`activity-amount ${tx.amount >= 0 ? "positive" : ""}`}>
+                    {formatMoney(tx.amount, tx.currency)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Mandate and risk</h2>
-              <p className="section-caption">Current advisory parameters</p>
+              <h2 className="panel-title">{copy.mandateRisk}</h2>
+              <p className="section-caption">{copy.mandateRiskCaption}</p>
             </div>
             <ShieldCheck size={17} className="muted-icon" />
           </div>
           <ul className="detail-list">
-            <li><span>Mandate</span><strong>{summary.mandate}</strong></li>
-            <li><span>Risk profile</span><strong>{client.riskProfile}</strong></li>
-            <li><span>Base currency</span><strong>{client.baseCurrency}</strong></li>
-            <li><span>Relationship since</span><strong>{client.relationshipSince}</strong></li>
-            <li><span>Advisor</span><strong>{client.advisor}</strong></li>
-            <li><span>Client number</span><strong>{client.clientNumber}</strong></li>
+            <li><span>{copy.mandate}</span><strong>{mandate}</strong></li>
+            <li><span>{copy.riskProfile}</span><strong>{client.riskProfile}</strong></li>
+            <li><span>{copy.baseCurrency}</span><strong>{client.baseCurrency}</strong></li>
+            <li><span>{copy.relationshipSince}</span><strong>{client.relationshipSince}</strong></li>
+            <li><span>{copy.advisor}</span><strong>{advisorLine}</strong></li>
+            <li><span>{copy.clientNumber}</span><strong>{client.clientNumber}</strong></li>
           </ul>
         </section>
       </div>
@@ -273,3 +378,4 @@ export default async function ClientPreviewPage() {
     </AppShell>
   );
 }
+

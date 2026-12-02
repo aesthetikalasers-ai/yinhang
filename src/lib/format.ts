@@ -14,9 +14,38 @@ export function formatNumber(value: number, digits = 0): string {
 }
 
 export function formatPct(value: number, digits = 2): string {
-  return `${value >= 0 ? "+" : ""}${value.toFixed(digits)}%`;
+  return `${value > 0 ? "+" : ""}${value.toFixed(digits)}%`;
 }
 
 export function formatQty(value: number): string {
   return value.toLocaleString("en-US");
+}
+
+const LOCALE_TAGS: Record<string, string> = {
+  en: "en-GB",
+  zh: "zh-CN",
+  ja: "ja-JP",
+  es: "es-ES"
+};
+
+/**
+ * Locale-aware date label for valuation, FX and period captions.
+ *
+ * Returns an em dash rather than "Invalid Date" when a record has no date, so a
+ * missing valuation can never look like a completed one.
+ */
+export function formatDate(value: string | Date | null | undefined, locale = "en"): string {
+  if (!value) return "—";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(LOCALE_TAGS[locale] ?? "en-GB", {
+    day: "numeric",
+    month: locale === "zh" ? "long" : "short",
+    year: "numeric"
+  }).format(date);
+}
+
+/** Inclusive period label, e.g. “1 Jan 2026 – 2 Dec 2026”. */
+export function formatDateRange(start: Date, end: Date, locale = "en"): string {
+  return `${formatDate(start, locale)} – ${formatDate(end, locale)}`;
 }

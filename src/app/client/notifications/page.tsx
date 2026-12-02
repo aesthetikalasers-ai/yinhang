@@ -1,74 +1,82 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Bell, ShieldCheck, FileText, AlertTriangle } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { getSessionUser } from "@/lib/auth/user";
 import { listNotices } from "@/lib/notification/store";
-import { redirect } from "next/navigation";
-import { Bell, ShieldCheck, FileText, TrendingUp, AlertTriangle } from "lucide-react";
-
-const categoryIcon = {
-  Statement: FileText,
-  Valuation: TrendingUp,
-  Security: ShieldCheck,
-  Service: Bell,
-  Warning: AlertTriangle
-} as const;
-
-const LEVEL_LABEL = { info: "Service", warning: "Warning", critical: "Security" } as const;
+import { getI18n, interpolate } from "@/lib/i18n";
+import { clientFor } from "@/lib/i18n/client-copy";
 
 export default async function ClientNotificationsPage() {
   const user = await getSessionUser();
   if (!user) redirect("/");
 
-  const notices = await listNotices(user.id);
-  const unread = notices.filter((n) => !n.readAt).length;
+  const [{ locale, t }, notices] = await Promise.all([getI18n(), listNotices(user.id)]);
+  const copy = clientFor(locale).notifications;
+  const unread = notices.filter((notice) => !notice.readAt).length;
+
+  const levelLabel = { info: copy.levelInfo, warning: copy.levelWarning, critical: copy.levelCritical } as const;
+  const levelIcon = { info: Bell, warning: AlertTriangle, critical: ShieldCheck } as const;
 
   const notifications = notices.map((notice) => ({
     id: notice.id,
     title: notice.title,
-    category: LEVEL_LABEL[notice.level],
-    receivedOn: new Date(notice.createdAt).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric"
-    }),
+    level: notice.level,
+    category: levelLabel[notice.level],
+    receivedOn: new Date(notice.createdAt).toLocaleDateString(
+      locale === "zh" ? "zh-CN" : locale === "ja" ? "ja-JP" : locale === "es" ? "es-ES" : "en-GB",
+      { day: "2-digit", month: "short", year: "numeric" }
+    ),
     read: Boolean(notice.readAt)
   }));
 
   return (
     <AppShell area="client">
-      <Breadcrumb items={[{ label: "Client portal", href: "/client" }, { label: "Notifications" }]} />
+      <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: copy.title }]} />
       <div className="page-heading">
         <div>
-          <div className="eyebrow">Client portal · Notifications</div>
-          <h1 className="page-title">Notifications</h1>
-          <p className="page-subtitle">Statement, valuation, security and service updates for your relationship.</p>
+          <div className="eyebrow">{copy.eyebrow}</div>
+          <h1 className="page-title">{copy.title}</h1>
+          <p className="page-subtitle">{copy.subtitle}</p>
         </div>
-        <span className="data-status"><span className="status-dot" /> {unread} unread</span>
+        <span className="data-status">
+          <span className="status-dot" />
+          {interpolate(copy.unread, { count: unread })}
+        </span>
       </div>
 
       <section className="panel list-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">All notifications</h2>
-            <p className="section-caption">{notifications.length} items · most recent first</p>
+            <h2 className="panel-title">{copy.all}</h2>
+            <p className="section-caption">{interpolate(copy.items, { count: notifications.length })}</p>
           </div>
-          <span className="panel-note">{unread} unread</span>
+          <Link className="text-link" href="/client/messages">{copy.supportLink}</Link>
         </div>
-        <ul className="notification-list">
-          {notifications.map((n) => {
-            const Icon = categoryIcon[n.category as keyof typeof categoryIcon] ?? Bell;
-            return (
-              <li key={n.id} className={n.read ? "" : "unread"}>
-                <span className="notification-icon"><Icon size={15} /></span>
-                <div className="notification-body">
-                  <strong>{n.title}</strong>
-                  <small>{n.category} · {n.receivedOn}</small>
-                </div>
-                {!n.read && <span className="unread-dot" aria-label="Unread" />}
-              </li>
-            );
-          })}
-        </ul>
+        {notifications.length === 0 ? (
+          <div className="module-empty">
+            <span className="empty-icon"><Bell size={18} aria-hidden="true" /></span>
+            <p className="empty-title">{copy.emptyTitle}</p>
+            <p className="empty-copy">{copy.emptyBody}</p>
+          </div>
+        ) : (
+          <ul className="notification-list">
+            {notifications.map((notice) => {
+              const Icon = levelIcon[notice.level] ?? FileText;
+              return (
+                <li key={notice.id} className={notice.read ? "" : "unread"}>
+                  <span className="notification-icon"><Icon size={15} /></span>
+                  <div className="notification-body">
+                    <strong>{notice.title}</strong>
+                    <small>{notice.category} · {notice.receivedOn}</small>
+                  </div>
+                  {!notice.read && <span className="unread-dot" aria-label={copy.unread.replace("{count}", "1")} />}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
     </AppShell>
   );

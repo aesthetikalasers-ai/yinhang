@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getSessionUser } from "@/lib/auth/user";
 import { getClientSnapshot } from "@/lib/client-snapshot";
-import { getI18n } from "@/lib/i18n";
+import { getI18n, interpolate } from "@/lib/i18n";
+import { bankingFor } from "@/lib/i18n/banking-copy";
+import { getClientControls } from "@/lib/client-controls/store";
+import { getSupportUnread } from "@/lib/support/store";
 import { AppShellChrome } from "./app-shell-chrome";
 import { FrozenDialog } from "./frozen-dialog";
 import { NoticeDialog } from "./notice-dialog";
@@ -22,6 +25,24 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
   if (!user) redirect("/");
 
   const { locale, messages } = await getI18n();
+  const [controls, supportUnread] = await Promise.all([
+    getClientControls(user.id),
+    getSupportUnread(user.id, "client")
+  ]);
+  const copy = bankingFor(locale);
+  const segment =
+    controls.segment === "Private Client"
+      ? messages["client.segment.private"]
+      : controls.segment;
+  const restriction = controls.accountsFrozen
+    ? interpolate(copy.holdings.accountsRestricted, {
+        reason: controls.restrictionReason ?? messages["shared.notAvailable"]
+      })
+    : controls.tradingFrozen
+      ? interpolate(copy.holdings.tradingRestricted, {
+          reason: controls.restrictionReason ?? messages["shared.notAvailable"]
+        })
+      : null;
 
   if (user.status === "frozen") {
     return (
@@ -53,11 +74,13 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
     <AppShellChrome
       locale={locale}
       messages={messages}
+      supportUnread={supportUnread}
+      restriction={restriction}
       user={{
         displayName: user.displayName,
         initials: user.initials,
         clientNumber: user.clientNumber,
-        segment: "Private Client"
+        segment
       }}
     >
       {children}

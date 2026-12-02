@@ -2,33 +2,28 @@ import { redirect } from "next/navigation";
 import { OperatorLoginForm } from "@/components/operator-login-form";
 import { getOperator } from "@/lib/operator/current";
 import { BrandLockup } from "@/components/brand-logo";
-import { LocaleSwitcher } from "@/components/locale-switcher";
-import { getI18n } from "@/lib/i18n";
+import { zh } from "@/lib/i18n/messages/zh";
 
 export const metadata = {
-  title: "Operator console · Mizuho Bank",
+  title: "运营控制台 · 瑞穗银行",
   robots: { index: false, follow: false }
 };
 
+/** 后台固定中文：运营人员为单一内部角色，不需要语言切换。 */
 export default async function AdminLoginPage() {
   const operator = await getOperator();
   if (operator) redirect("/admin");
-
-  const { locale, messages, t } = await getI18n();
 
   return (
     <main className="admin-auth">
       <div className="admin-auth-card">
         <div className="admin-auth-brand">
-          <BrandLockup caption={t("brand.operatorConsole")} height={38} />
+          <BrandLockup caption={zh["brand.operatorConsole"]} height={38} />
         </div>
-        <h1 className="admin-auth-title">{t("staff.title")}</h1>
-        <p className="admin-auth-sub">{t("staff.sub")}</p>
-        <OperatorLoginForm messages={messages} />
-        <p className="signin-help">{t("staff.help")}</p>
-        <div className="admin-auth-locale">
-          <LocaleSwitcher locale={locale} label={t("action.language")} />
-        </div>
+        <h1 className="admin-auth-title">{zh["staff.title"]}</h1>
+        <p className="admin-auth-sub">{zh["staff.sub"]}</p>
+        <OperatorLoginForm messages={zh} />
+        <p className="signin-help">{zh["staff.help"]}</p>
       </div>
     </main>
   );

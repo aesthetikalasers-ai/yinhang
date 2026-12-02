@@ -1,13 +1,19 @@
+import { redirect } from "next/navigation";
 import { Wallet, ArrowUpRight, ArrowDownRight, Landmark, CreditCard, PiggyBank } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { AccountActions } from "@/components/account-actions";
-import { Sparkline } from "@/components/charts";
-import { fxAsOf, isBase, toBase } from "@/lib/client-data";
+import { Sparkline, WeightBar } from "@/components/charts";
+import { getSessionUser } from "@/lib/auth/user";
+import { fxAsOfIso, isBase, toBase, type Currency } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
-import { formatMoney, formatPct } from "@/lib/format";
+import { formatDate, formatMoney, formatPct } from "@/lib/format";
+import { getI18n, interpolate } from "@/lib/i18n";
+import { bankingFor } from "@/lib/i18n/banking-copy";
+import { clientFor } from "@/lib/i18n/client-copy";
+import { listClientTransferRequests } from "@/lib/transfers/store";
 
-const typeIcon = {
+const TYPE_ICON = {
   Current: Wallet,
   Investment: Landmark,
   Deposit: PiggyBank,
@@ -15,115 +21,287 @@ const typeIcon = {
 } as const;
 
 export default async function ClientAccountsPage() {
-  const { accounts, transactions, summary, client, assetsBase, liabilitiesBase } = await getClientDataset();
-  // One account per client; the current account is the one shown on opening.
+  const [{ accounts, transactions, summary, client, assetsBase, liabilitiesBase }, { locale, t }] =
+    await Promise.all([getClientDataset(), getI18n()]);
+  const copy = clientFor(locale).accounts;
+  const bankCopy = bankingFor(locale);
+  const user = await getSessionUser();
+  if (!user) redirect("/");
+
+  const pendingTransfers = (await listClientTransferRequests(user.id)).filter(
+    (request) => request.status === "PENDING"
+  );
+  const restrictionReason = client.accountsFrozen
+    ? interpolate(bankCopy.holdings.accountsRestricted, { reason: client.restrictionReason ?? t("shared.notAvailable") })
+    : null;
+
   const primary = accounts.find((item) => item.type === "Current") ?? accounts[0] ?? null;
-  // No entries yet means the relationship team has not funded the account, which
-  // is different from a balance that happens to be zero.
   const awaitingFunding = Boolean(primary) && transactions.length === 0;
+
+  const typeLabel = (type: string) =>
+    type === "Current" ? copy.typeCurrent
+      : type === "Investment" ? copy.typeInvestment
+        : type === "Deposit" ? copy.typeDeposit
+          : copy.typeCredit;
+
+  const accountName = (name: string, type: string) =>
+    locale === "zh"
+      ? type === "Current" ? "私人活期账户"
+        : type === "Deposit" ? "定期存款"
+          : type === "Investment" ? "投资账户"
+            : "授信账户"
+      : name;
+
+  const accountOpened = (value: string) => {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : formatDate(parsed, locale);
+  };
+
+  const trendPct = (trend: number[]) => {
+    if (trend.length < 2 || trend[0] === 0) return null;
+    return ((trend[trend.length - 1] - trend[0]) / Math.abs(trend[0])) * 100;
+  };
+
+  const byCurrency = Array.from(
+    accounts.reduce((map, account) => {
+      const base = Math.abs(toBase(account.balance, account.currency));
+      map.set(account.currency, (map.get(account.currency) ?? 0) + base);
+      return map;
+    }, new Map<Currency, number>())
+  ).sort((a, b) => b[1] - a[1]);
+  const currencyTotal = byCurrency.reduce((sum, [, value]) => sum + value, 0);
+
+  const heldForTransfers = pendingTransfers.reduce(
+    (sum, request) => sum + toBase(request.amount, request.currency as Currency),
+    0
+  );
+  const spendable = summary.cash - heldForTransfers;
+  const liquidityTotal = spendable + heldForTransfers || 1;
+  const fxDate = formatDate(fxAsOfIso, locale);
 
   return (
     <AppShell area="client">
-      <Breadcrumb items={[{ label: "Client portal", href: "/client" }, { label: "Accounts" }]} />
+      <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: copy.title }]} />
       <div className="page-heading">
         <div>
-          <div className="eyebrow">Client portal · Accounts</div>
-          <h1 className="page-title">Accounts</h1>
-          <p className="page-subtitle">Consolidated balances across current, investment, deposit and credit facilities.</p>
+          <div className="eyebrow">{copy.eyebrow}</div>
+          <h1 className="page-title">{copy.title}</h1>
+          <p className="page-subtitle">{copy.subtitle}</p>
         </div>
-        <span className="data-status"><span className="status-dot" /> Valued {client.valuationDate}</span>
+        <span className="data-status">
+          <span className="status-dot" />
+          {interpolate(bankCopy.holdings.asOf, { date: fxDate })}
+        </span>
       </div>
 
       {primary && (
         <section className="panel account-hero">
           <div className="account-hero-top">
-            <span className="account-hero-label">Your account</span>
+            <span className="account-hero-label">{copy.yourAccount}</span>
             <span className="account-hero-number">{primary.maskedNumber} · {primary.currency}</span>
           </div>
           {awaitingFunding ? (
             <>
-              <strong className="account-hero-balance">Awaiting funding</strong>
-              <span className="account-hero-caption">
-                Your relationship team is completing the opening deposit. It appears here as soon as it is booked.
-              </span>
+              <strong className="account-hero-balance">{copy.awaitingFunding}</strong>
+              <span className="account-hero-caption">{copy.awaitingFundingNote}</span>
             </>
           ) : (
             <>
               <strong className="account-hero-balance">{formatMoney(primary.available, primary.currency)}</strong>
-              <span className="account-hero-caption">Available to use</span>
+              <span className="account-hero-caption">{copy.availableToUse}</span>
             </>
           )}
           <dl className="account-hero-meta">
-            <div><dt>Book balance</dt><dd>{formatMoney(primary.balance, primary.currency)}</dd></div>
-            <div><dt>Opened</dt><dd>{primary.openedOn}</dd></div>
-            <div><dt>Status</dt><dd>{primary.status}</dd></div>
+            <div><dt>{copy.bookBalance}</dt><dd>{formatMoney(primary.balance, primary.currency)}</dd></div>
+            <div><dt>{copy.opened}</dt><dd>{accountOpened(primary.openedOn)}</dd></div>
+            <div><dt>{copy.status}</dt><dd>{primary.status === "Active" ? copy.statusActive : copy.statusRestricted}</dd></div>
           </dl>
         </section>
       )}
 
       <section className="kpi-strip">
         <article className="panel kpi-card kpi-primary">
-          <span className="kpi-label">Total assets</span>
+          <span className="kpi-label">{copy.totalAssets}</span>
           <strong className="kpi-value">{formatMoney(assetsBase)}</strong>
-          <span className="kpi-delta positive">
-            <ArrowUpRight size={14} /> {formatMoney(summary.totalWealthChange)} ({formatPct(summary.totalWealthChangePct)}) this month
-          </span>
+          {awaitingFunding ? (
+            <span className="kpi-foot">{copy.awaitingFundingNote}</span>
+          ) : (
+            <span className={`kpi-delta ${summary.totalWealthChange >= 0 ? "positive" : "negative"}`}>
+              {summary.totalWealthChange >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+              {interpolate(copy.monthChange, {
+                amount: formatMoney(summary.totalWealthChange, client.baseCurrency, true),
+                pct: formatPct(summary.totalWealthChangePct)
+              })}
+            </span>
+          )}
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">Liabilities</span>
+          <span className="kpi-label">{copy.liabilities}</span>
           <strong className="kpi-value negative">{formatMoney(liabilitiesBase)}</strong>
-          <span className="kpi-foot">Secured against portfolio collateral</span>
+          <span className="kpi-foot">{copy.securedCollateral}</span>
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">Invested</span>
+          <span className="kpi-label">{copy.invested}</span>
           <strong className="kpi-value">{formatMoney(summary.invested, "USD", true)}</strong>
-          <span className="kpi-foot">Wealth management account</span>
+          <span className="kpi-foot">{copy.wealthAccount}</span>
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">Available cash</span>
+          <span className="kpi-label">{copy.availableCash}</span>
           <strong className="kpi-value">{formatMoney(summary.cash, "USD", true)}</strong>
-          <span className="kpi-foot">Immediately available</span>
+          <span className="kpi-foot">{copy.immediatelyAvailable}</span>
         </article>
       </section>
+
+      <div className="dashboard-grid client-overview-grid">
+        <section className="panel">
+          <div className="panel-head">
+            <div>
+              <h2 className="panel-title">{copy.currencyExposure}</h2>
+              <p className="section-caption">{copy.currencyExposureCaption}</p>
+            </div>
+            <span className="panel-note">{client.baseCurrency}</span>
+          </div>
+          <div className="panel-body">
+            {byCurrency.length === 0 ? (
+              <p className="panel-empty-note">{copy.noBalances}</p>
+            ) : (
+              <ul className="exposure-list">
+                {byCurrency.map(([currency, value]) => {
+                  const share = currencyTotal > 0 ? (value / currencyTotal) * 100 : 0;
+                  return (
+                    <li key={currency}>
+                      <span className="exposure-label">{currency}</span>
+                      <div className="exposure-bar">
+                        <WeightBar value={share} max={100} color={isBase(currency) ? "#1f4938" : "#7fa58d"} />
+                      </div>
+                      <span className="exposure-share">{share.toFixed(1)}%</span>
+                      <span className="exposure-value">{formatMoney(value, client.baseCurrency, true)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head">
+            <div>
+              <h2 className="panel-title">{copy.liquidity}</h2>
+              <p className="section-caption">{copy.liquidityCaption}</p>
+            </div>
+          </div>
+          <div className="panel-body">
+            {currencyTotal === 0 ? (
+              <p className="panel-empty-note">{copy.noBalances}</p>
+            ) : (
+              <>
+            <ul className="detail-list">
+              <li>
+                <span>{copy.spendable}</span>
+                <strong>{formatMoney(spendable, client.baseCurrency)}</strong>
+              </li>
+              <li>
+                <span>{copy.held}</span>
+                <strong className={heldForTransfers > 0 ? "negative" : ""}>
+                  {formatMoney(heldForTransfers, client.baseCurrency)}
+                </strong>
+              </li>
+              <li>
+                <span>{copy.ratio}</span>
+                <strong>{((spendable / liquidityTotal) * 100).toFixed(1)}%</strong>
+              </li>
+            </ul>
+            <p className="portfolio-note-line">{copy.liquidityNote}</p>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
 
       <AccountActions
         accounts={accounts.map((account) => ({
           id: account.id,
-          label: `${account.name} ${account.maskedNumber}`,
+          label: `${accountName(account.name, account.type)} ${account.maskedNumber}`,
           currency: account.currency
         }))}
+        disabledReason={restrictionReason}
+        labels={copy}
+        awaitingFunding={awaitingFunding}
       />
 
+      {pendingTransfers.length > 0 && (
+        <section className="panel table-panel">
+          <div className="panel-head">
+            <div>
+              <h2 className="panel-title">{copy.pendingTransfers}</h2>
+              <p className="section-caption">{copy.pendingTransfersNote}</p>
+            </div>
+            <span className="panel-note">
+              {interpolate(copy.awaitingApproval, { count: pendingTransfers.length })}
+            </span>
+          </div>
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">{copy.requested}</th>
+                  <th scope="col">{copy.from}</th>
+                  <th scope="col">{copy.to}</th>
+                  <th scope="col" className="num">{copy.amount}</th>
+                  <th scope="col">{copy.reference}</th>
+                  <th scope="col">{copy.status}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingTransfers.map((request) => (
+                  <tr key={request.id} className="data-row">
+                    <td>{formatDate(request.requestedAt, locale)}</td>
+                    <td>{request.fromAccountMasked}</td>
+                    <td>{request.toClientNumber} · {request.toAccountMasked}</td>
+                    <td className="num strong">{formatMoney(request.amount, request.currency)}</td>
+                    <td>{request.reference || "—"}</td>
+                    <td><span className="status-badge status-pending">{copy.pendingApproval}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <div className="account-card-grid">
-        {accounts.map((acc) => {
-          const Icon = typeIcon[acc.type];
-          const negative = acc.balance < 0;
+        {accounts.map((account) => {
+          const Icon = TYPE_ICON[account.type];
+          const negative = account.balance < 0;
           return (
-            <article key={acc.id} className="panel account-card">
+            <article key={account.id} className="panel account-card">
               <header>
                 <span className="account-icon"><Icon size={17} /></span>
                 <div className="account-heading">
-                  <strong>{acc.name}</strong>
-                  <small>{acc.maskedNumber} · {acc.currency}</small>
+                  <strong>{accountName(account.name, account.type)}</strong>
+                  <small>{account.maskedNumber} · {account.currency}</small>
                 </div>
-                <span className={`status-badge ${acc.status === "Active" ? "status-active" : "status-pending"}`}>{acc.status}</span>
+                <span className={`status-badge ${account.status === "Active" ? "status-active" : "status-pending"}`}>
+                  {account.status === "Active" ? copy.statusActive : copy.statusRestricted}
+                </span>
               </header>
               <div className="account-balance">
-                <span className="account-balance-label">Book balance</span>
-                <strong className={negative ? "negative" : ""}>{formatMoney(acc.balance, acc.currency)}</strong>
-                {!isBase(acc.currency) && (
-                  <span className="amount-base">≈ {formatMoney(toBase(acc.balance, acc.currency))}</span>
+                <span className="account-balance-label">{copy.bookBalance}</span>
+                <strong className={negative ? "negative" : ""}>{formatMoney(account.balance, account.currency)}</strong>
+                {!isBase(account.currency) && (
+                  <span className="amount-base">≈ {formatMoney(toBase(account.balance, account.currency))}</span>
                 )}
               </div>
               <div className="account-meta">
-                <span>Available <strong>{formatMoney(acc.available, acc.currency)}</strong></span>
-                <span>Opened <strong>{acc.openedOn}</strong></span>
+                <span>{copy.available} <strong>{formatMoney(account.available, account.currency)}</strong></span>
+                <span>{copy.opened} <strong>{accountOpened(account.openedOn)}</strong></span>
               </div>
               <div className="account-trend">
-                <Sparkline values={acc.trend} positive={!negative} width={150} height={30} />
+                <Sparkline values={account.trend} positive={!negative} width={150} height={30} />
                 <span className={negative ? "negative" : "positive"}>
                   {negative ? <ArrowDownRight size={13} /> : <ArrowUpRight size={13} />}
-                  {formatPct(((acc.trend[acc.trend.length - 1] - acc.trend[0]) / Math.abs(acc.trend[0])) * 100)}
+                  {trendPct(account.trend) === null ? "—" : formatPct(trendPct(account.trend) as number)}
                 </span>
               </div>
             </article>
@@ -133,8 +311,8 @@ export default async function ClientAccountsPage() {
 
       <div className="section-heading">
         <div>
-          <h2 className="section-title">Account register</h2>
-          <p className="section-caption">Detail by account, currency and status</p>
+          <h2 className="section-title">{copy.register}</h2>
+          <p className="section-caption">{copy.registerCaption}</p>
         </div>
       </div>
       <section className="panel table-panel">
@@ -142,39 +320,41 @@ export default async function ClientAccountsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Account</th>
-                <th>Type</th>
-                <th>Currency</th>
-                <th className="num">Book balance</th>
-                <th className="num">Available</th>
-                <th>Opened</th>
-                <th>Status</th>
+                <th scope="col">{copy.account}</th>
+                <th scope="col">{copy.type}</th>
+                <th scope="col">{copy.currency}</th>
+                <th scope="col" className="num">{copy.bookBalance}</th>
+                <th scope="col" className="num">{copy.available}</th>
+                <th scope="col">{copy.opened}</th>
+                <th scope="col">{copy.status}</th>
               </tr>
             </thead>
             <tbody>
-              {accounts.map((acc) => (
-                <tr key={acc.id} className="data-row">
+              {accounts.map((account) => (
+                <tr key={account.id} className="data-row">
                   <td>
-                    <span className="cell-primary">{acc.maskedNumber}</span>
-                    <span className="cell-muted">{acc.name}</span>
+                    <span className="cell-primary">{account.maskedNumber}</span>
+                    <span className="cell-muted">{accountName(account.name, account.type)}</span>
                   </td>
-                  <td data-label="Type">{acc.type}</td>
-                  <td data-label="Currency">{acc.currency}</td>
-                  <td className={`num strong ${acc.balance < 0 ? "negative" : ""}`}>
-                    {formatMoney(acc.balance, acc.currency)}
-                    {!isBase(acc.currency) && (
-                      <span className="amount-base">≈ {formatMoney(toBase(acc.balance, acc.currency))}</span>
+                  <td data-label={copy.type}>{typeLabel(account.type)}</td>
+                  <td data-label={copy.currency}>{account.currency}</td>
+                  <td className={`num strong ${account.balance < 0 ? "negative" : ""}`} data-label={copy.bookBalance}>
+                    {formatMoney(account.balance, account.currency)}
+                    {!isBase(account.currency) && (
+                      <span className="amount-base">≈ {formatMoney(toBase(account.balance, account.currency))}</span>
                     )}
                   </td>
-                  <td className="num">
-                    {formatMoney(acc.available, acc.currency)}
-                    {!isBase(acc.currency) && (
-                      <span className="amount-base">≈ {formatMoney(toBase(acc.available, acc.currency))}</span>
+                  <td className="num" data-label={copy.available}>
+                    {formatMoney(account.available, account.currency)}
+                    {!isBase(account.currency) && (
+                      <span className="amount-base">≈ {formatMoney(toBase(account.available, account.currency))}</span>
                     )}
                   </td>
-                  <td data-label="Opened">{acc.openedOn}</td>
+                  <td data-label={copy.opened}>{accountOpened(account.openedOn)}</td>
                   <td>
-                    <span className={`status-badge ${acc.status === "Active" ? "status-active" : "status-pending"}`}>{acc.status}</span>
+                    <span className={`status-badge ${account.status === "Active" ? "status-active" : "status-pending"}`}>
+                      {account.status === "Active" ? copy.statusActive : copy.statusRestricted}
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -184,8 +364,9 @@ export default async function ClientAccountsPage() {
       </section>
 
       <p className="footnote">
-        Aggregates are translated into {client.baseCurrency} at indicative rates as at {fxAsOf}. Native balances are shown beneath each figure.
+        {interpolate(copy.footnote, { currency: client.baseCurrency, date: fxDate })}
       </p>
     </AppShell>
   );
 }
+

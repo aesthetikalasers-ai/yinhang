@@ -10,6 +10,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { getDataDir } from "@/lib/storage/data-dir";
 
 export type UserStatus = "active" | "frozen";
 
@@ -54,7 +55,7 @@ export type UserProfilePatch = Partial<{
   kycStatus: KycStatus;
 }>;
 
-const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_DIR = getDataDir();
 const DATA_FILE = path.join(DATA_DIR, "users.json");
 
 /** Serialise writes so two concurrent registrations cannot clobber the file. */

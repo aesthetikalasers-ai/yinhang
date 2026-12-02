@@ -3,21 +3,23 @@ import { redirect } from "next/navigation";
 import { getOperator } from "@/lib/operator/current";
 import { freezeClient, operatorSignOut, sendNotice, unfreezeClient } from "@/lib/operator/actions";
 import { listUsers } from "@/lib/auth/store";
+import { listTransferRequests } from "@/lib/transfers/store";
+import { listAudit } from "@/lib/audit/store";
 import { BrandLockup } from "@/components/brand-logo";
 
 export const metadata = {
-  title: "Operator console · 瑞穗银行",
+  title: "运营控制台 · 瑞穗银行",
   robots: { index: false, follow: false }
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  reason: "A reason is required — it is shown to the client, so it must be meaningful.",
-  client: "That client could not be found.",
-  notice: "A notice needs both a title and a message."
+  reason: "必须填写冻结原因，该原因会展示给客户。",
+  client: "未找到该客户。",
+  notice: "通知需要同时填写标题与正文。"
 };
 
 const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  new Date(iso).toLocaleDateString("zh-CN", { day: "2-digit", month: "short", year: "numeric" });
 
 export default async function AdminPage({
   searchParams
@@ -30,20 +32,24 @@ export default async function AdminPage({
   const { error, ok, n } = await searchParams;
   const users = [...(await listUsers())].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const frozenCount = users.filter((user) => user.status === "frozen").length;
+  const pendingTransfers = (await listTransferRequests("PENDING")).length;
+  const audit = await listAudit({ limit: 8 });
 
   return (
     <main className="admin-shell">
       <header className="admin-bar">
         <div className="admin-auth-brand">
-          <BrandLockup caption="Operator console" height={38} />
+          <BrandLockup caption="运营控制台" height={38} />
         </div>
         <div className="admin-bar-right">
+          <Link className="row-action" href="/admin/messages">客服会话</Link>
+          <Link className="row-action" href="/admin/transfers">转账审批{pendingTransfers > 0 ? `（${pendingTransfers}）` : ""}</Link>
           <span className="admin-operator">
             <strong>{operator.displayName}</strong>
             <small>{operator.email}</small>
           </span>
           <form action={operatorSignOut}>
-            <button className="sign-out" type="submit">Sign out</button>
+            <button className="sign-out" type="submit">退出登录</button>
           </form>
         </div>
       </header>
@@ -54,86 +60,91 @@ export default async function AdminPage({
 
       {ok === "notice" && (
         <p className="admin-success" role="status">
-          Notice delivered to {n ?? "0"} client{n === "1" ? "" : "s"}.
+         已向 {n ?? "0"} 位客户送达通知。
         </p>
       )}
 
       <div className="admin-summary">
         <article className="panel kpi-card">
-          <span className="kpi-label">Clients</span>
+          <span className="kpi-label">客户数</span>
           <strong className="kpi-value">{users.length}</strong>
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">Frozen</span>
+          <span className="kpi-label">已冻结</span>
           <strong className="kpi-value">{frozenCount}</strong>
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">Active</span>
+          <span className="kpi-label">正常</span>
           <strong className="kpi-value">{users.length - frozenCount}</strong>
+        </article>
+        <article className="panel kpi-card">
+          <span className="kpi-label">待审批转账</span>
+          <strong className="kpi-value">{pendingTransfers}</strong>
+          <span className="kpi-foot">等待运营审批</span>
         </article>
       </div>
 
       <section className="panel admin-notice-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">Notify all clients</h2>
+            <h2 className="panel-title">向全体客户发送通知</h2>
             <p className="section-caption">
-              Shown as a dialog the next time each client opens the portal
+              客户下次打开门户时以弹窗展示
             </p>
           </div>
         </div>
         <form className="admin-notice-form" action={sendNotice}>
           <input type="hidden" name="audience" value="all" />
           <label className="ledger-field">
-            <span>Title</span>
-            <input name="title" type="text" maxLength={160} required placeholder="Scheduled maintenance" />
+            <span>标题</span>
+            <input name="title" type="text" maxLength={160} required placeholder="系统维护通知" />
           </label>
           <label className="ledger-field">
-            <span>Severity</span>
+            <span>级别</span>
             <select name="level" defaultValue="info">
-              <option value="info">Information</option>
-              <option value="warning">Warning</option>
-              <option value="critical">Critical</option>
+              <option value="info">通知</option>
+              <option value="warning">提醒</option>
+              <option value="critical">严重</option>
             </select>
           </label>
           <label className="ledger-field admin-notice-body">
-            <span>Message</span>
+            <span>正文</span>
             <textarea
               name="body"
               rows={3}
               maxLength={2000}
               required
-              placeholder="What changed, and what the client needs to do."
+              placeholder="请说明变更内容，以及客户需要执行的操作。"
             />
           </label>
-          <button className="primary-action" type="submit">Send to everyone</button>
+          <button className="primary-action" type="submit">发送给全部客户</button>
         </form>
       </section>
 
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">Client accounts</h2>
-            <p className="section-caption">Freezing blocks the workspace on the client&apos;s next request</p>
+            <h2 className="panel-title">客户账户</h2>
+            <p className="section-caption">冻结后，客户下一次请求将被拦截</p>
           </div>
-          <span className="panel-note">{users.length} records</span>
+          <span className="panel-note">{users.length} 条记录</span>
         </div>
 
         {users.length === 0 ? (
           <div className="module-empty">
-            <p className="empty-title">No client accounts yet</p>
-            <p className="empty-copy">Accounts appear here as soon as someone registers in the client portal.</p>
+            <p className="empty-title">暂无客户账户</p>
+            <p className="empty-copy">有客户在门户注册后，账户将在此显示。</p>
           </div>
         ) : (
           <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Client</th>
-                  <th>Client number</th>
-                  <th>Opened</th>
-                  <th>Status</th>
-                  <th aria-label="Actions" />
+                  <th>客户</th>
+                  <th>客户号</th>
+                  <th>开户时间</th>
+                  <th>状态</th>
+                  <th aria-label="操作" />
                 </tr>
               </thead>
               <tbody>
@@ -149,7 +160,7 @@ export default async function AdminPage({
                       <td>{shortDate(user.createdAt)}</td>
                       <td>
                         <span className={`status-badge ${frozen ? "status-pending" : "status-active"}`}>
-                          {frozen ? "Frozen" : "Active"}
+                          {frozen ? "已冻结" : "正常"}
                         </span>
                         {frozen && user.frozenReason && (
                           <span className="cell-muted">{user.frozenReason}</span>
@@ -157,11 +168,11 @@ export default async function AdminPage({
                       </td>
                       <td>
                         <div className="admin-row-actions">
-                          <Link className="row-action" href={`/admin/clients/${user.id}`}>Manage</Link>
+                          <Link className="row-action" href={`/admin/clients/${user.id}`}>管理</Link>
                           {frozen ? (
                             <form action={unfreezeClient}>
                               <input type="hidden" name="userId" value={user.id} />
-                              <button className="row-action" type="submit">Unfreeze</button>
+                              <button className="row-action" type="submit">解冻</button>
                             </form>
                           ) : (
                             <form className="admin-freeze" action={freezeClient}>
@@ -169,12 +180,12 @@ export default async function AdminPage({
                               <input
                                 name="reason"
                                 type="text"
-                                placeholder="Reason shown to the client"
+                                placeholder="冻结原因（客户可见）"
                                 maxLength={200}
                                 required
-                                aria-label={`Freeze reason for ${user.displayName}`}
+                                aria-label={`${user.displayName} 的冻结原因`}
                               />
-                              <button className="row-action" type="submit">Freeze</button>
+                              <button className="row-action" type="submit">冻结</button>
                             </form>
                           )}
                         </div>
@@ -182,6 +193,46 @@ export default async function AdminPage({
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="panel table-panel">
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">最近运营操作</h2>
+            <p className="section-caption">记录资料修改、权限限制、余额调整与转账审批。</p>
+          </div>
+        </div>
+        {audit.length === 0 ? (
+          <div className="module-empty">
+            <p className="empty-title">暂无运营操作</p>
+            <p className="empty-copy">客户记录发生变更后将在此显示。</p>
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>操作人</th>
+                  <th>动作</th>
+                  <th>对象</th>
+                  <th>详情</th>
+                </tr>
+              </thead>
+              <tbody>
+                {audit.map((entry) => (
+                  <tr key={entry.id} className="data-row">
+                    <td>{new Date(entry.createdAt).toLocaleString("zh-CN")}</td>
+                    <td>{entry.actorName}</td>
+                    <td>{entry.action}</td>
+                    <td>{entry.targetLabel}</td>
+                    <td>{entry.detail}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

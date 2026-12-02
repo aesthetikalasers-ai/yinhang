@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, Bell, Briefcase, TrendingUp, FileText,
-  Folder, LayoutDashboard, MessageSquare, Settings,
+  Activity, Bell, Briefcase, MessageSquare, TrendingUp,
+  LayoutDashboard, Settings,
   Wallet, UserRound
 } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { BrandLockup } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { baseCurrency } from "@/lib/client-data";
 import type { Locale, Messages, MessageKey } from "@/lib/i18n/messages/en";
 
 export type ShellUser = {
@@ -27,6 +28,7 @@ const clientLinks = [
   { href: "/client/portfolio", key: "nav.portfolio", icon: TrendingUp },
   { href: "/client/holdings", key: "nav.holdings", icon: Briefcase },
   { href: "/client/transactions", key: "nav.transactions", icon: Activity },
+  { href: "/client/messages", key: "nav.messages", icon: MessageSquare },
   { href: "/client/notifications", key: "nav.notifications", icon: Bell },
   { href: "/client/settings", key: "nav.settings", icon: Settings }
 ] as const;
@@ -37,11 +39,15 @@ export function AppShellChrome({
   user,
   locale,
   messages,
+  supportUnread = 0,
+  restriction,
   children
 }: {
   user: ShellUser;
   locale: Locale;
   messages: Messages;
+  supportUnread?: number;
+  restriction?: string | null;
   children: ReactNode;
 }) {
   const t = (key: MessageKey) => messages[key];
@@ -126,7 +132,7 @@ export function AppShellChrome({
         </nav>
         <div className="sidebar-foot">
           <div className="sidebar-foot-row"><span>{t("header.clientNumber")}</span><strong>{user.clientNumber}</strong></div>
-          <div className="sidebar-foot-row"><span>{t("header.baseCurrency")}</span><strong>USD</strong></div>
+          <div className="sidebar-foot-row"><span>{t("header.baseCurrency")}</span><strong>{baseCurrency}</strong></div>
         </div>
       </aside>
       <div className="main-area">
@@ -181,11 +187,20 @@ export function AppShellChrome({
               <small>{user.clientNumber} · {user.segment}</small>
             </span>
             <span className="avatar" aria-hidden="true">{user.initials}</span>
+            <Link className="topbar-support" href="/client/messages" aria-label={t("nav.messages")} title={t("nav.messages")}>
+              <MessageSquare size={16} aria-hidden="true" />
+              {supportUnread > 0 && <span className="topbar-support-badge">{supportUnread > 9 ? "9+" : supportUnread}</span>}
+            </Link>
             <LocaleSwitcher locale={locale} label={t("action.language")} variant="compact" />
             <SignOutButton label={t("action.signOut")} />
           </div>
         </header>
-        <main id="main-content" className="content" tabIndex={-1}>{children}</main>
+        <main id="main-content" className="content" tabIndex={-1}>
+          {restriction && (
+            <div className="restriction-banner" role="status">{restriction}</div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

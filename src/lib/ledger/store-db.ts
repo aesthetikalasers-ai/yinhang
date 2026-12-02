@@ -489,3 +489,170 @@ export async function adjustBalance(
 
   return toTransaction(created);
 }
+
+/**
+ * Place a hold for a transfer awaiting operator approval.
+ * Available falls immediately; balance moves only when the request is settled.
+ */
+export async function holdTransfer(
+  userId: string,
+  input: { accountId: string; toClientNumber: string; amount: number; reference: string }
+): Promise<{
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; clientName: string; maskedNumber: string; currency: string };
+}> {
+  const value = round2(input.amount);
+  if (!(value > 0)) throw new Error("INVALID_AMOUNT");
+
+  return prisma.$transaction(async (tx) => {
+    const from = await tx.appBankAccount.findFirst({
+      where: { id: input.accountId, ownerId: userId }
+    });
+    if (!from) throw new Error("ACCOUNT_NOT_FOUND");
+    if (round2(num(from.available)) + 0.005 < value) throw new Error("INSUFFICIENT_FUNDS");
+
+    const target = await tx.appAccount.findUnique({
+      where: { clientNumber: input.toClientNumber.trim() },
+      select: {
+        id: true,
+        clientNumber: true,
+        displayName: true,
+        bankAccounts: { orderBy: { openedAt: "asc" }, take: 1 }
+      }
+    });
+    if (!target) throw new Error("RECIPIENT_NOT_FOUND");
+    if (target.id === userId) throw new Error("SAME_ACCOUNT");
+    const to = target.bankAccounts[0];
+    if (!to) throw new Error("RECIPIENT_NOT_FOUND");
+    if (to.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
+
+    await tx.appBankAccount.update({
+      where: { id: from.id },
+      data: { available: { decrement: value } }
+    });
+
+    const label = input.reference.trim();
+    const created = await tx.appTransaction.create({
+      data: {
+        ownerId: userId,
+        accountId: from.id,
+        description: label || `Transfer to ${target.clientNumber} — awaiting approval`,
+        type: "TRANSFER_OUT",
+        amount: -value,
+        currency: from.currency,
+        status: "PENDING"
+      },
+      select: transactionSelect
+    });
+
+    return {
+      transaction: toTransaction(created),
+      recipient: {
+        clientNumber: target.clientNumber,
+        clientName: target.displayName,
+        maskedNumber: to.maskedNumber,
+        currency: to.currency
+      }
+    };
+  }, { maxWait: 10_000, timeout: 20_000 });
+}
+
+
+/** Settle an approved hold and credit the recipient in one transaction. */
+export async function settleTransfer(
+  userId: string,
+  transactionId: string,
+  toClientNumber: string
+): Promise<{
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; maskedNumber: string };
+}> {
+  return prisma.$transaction(async (tx) => {
+    const pending = await tx.appTransaction.findFirst({
+      where: { id: transactionId, ownerId: userId, status: "PENDING" },
+      select: { ...transactionSelect, accountId: true }
+    });
+    if (!pending || !pending.accountId) throw new Error("TRANSFER_NOT_PENDING");
+
+    const value = Math.abs(num(pending.amount));
+    if (!(value > 0)) throw new Error("INVALID_AMOUNT");
+
+    const from = await tx.appBankAccount.findFirst({
+      where: { id: pending.accountId, ownerId: userId }
+    });
+    if (!from) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const target = await tx.appAccount.findUnique({
+      where: { clientNumber: toClientNumber.trim() },
+      select: {
+        id: true,
+        clientNumber: true,
+        bankAccounts: { orderBy: { openedAt: "asc" }, take: 1 }
+      }
+    });
+    if (!target) throw new Error("RECIPIENT_NOT_FOUND");
+    const to = target.bankAccounts[0];
+    if (!to) throw new Error("RECIPIENT_NOT_FOUND");
+    if (to.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
+
+    await tx.appBankAccount.update({
+      where: { id: from.id },
+      data: { balance: { decrement: value } }
+    });
+    await tx.appBankAccount.update({
+      where: { id: to.id },
+      data: { balance: { increment: value }, available: { increment: value } }
+    });
+
+    const updated = await tx.appTransaction.update({
+      where: { id: pending.id },
+      data: { status: "POSTED" },
+      select: transactionSelect
+    });
+
+    await tx.appTransaction.create({
+      data: {
+        ownerId: target.id,
+        accountId: to.id,
+        description: pending.description.replace(" — awaiting approval", "") || `Transfer from ${from.maskedNumber}`,
+        type: "TRANSFER_IN",
+        amount: value,
+        currency: to.currency,
+        status: "POSTED"
+      }
+    });
+
+    return {
+      transaction: toTransaction(updated),
+      recipient: { clientNumber: target.clientNumber, maskedNumber: to.maskedNumber }
+    };
+  }, { maxWait: 10_000, timeout: 20_000 });
+}
+
+/** Release a rejected hold without moving the balance. */
+export async function releaseTransfer(
+  userId: string,
+  transactionId: string
+): Promise<LedgerTransaction> {
+  return prisma.$transaction(async (tx) => {
+    const pending = await tx.appTransaction.findFirst({
+      where: { id: transactionId, ownerId: userId, status: "PENDING" },
+      select: { ...transactionSelect, accountId: true }
+    });
+    if (!pending || !pending.accountId) throw new Error("TRANSFER_NOT_PENDING");
+
+    const value = Math.abs(num(pending.amount));
+    await tx.appBankAccount.update({
+      where: { id: pending.accountId },
+      data: { available: { increment: value } }
+    });
+
+    const updated = await tx.appTransaction.update({
+      where: { id: pending.id },
+      data: { status: "CANCELLED" },
+      select: transactionSelect
+    });
+    return toTransaction(updated);
+  }, { maxWait: 10_000, timeout: 20_000 });
+}
+

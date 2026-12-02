@@ -4,6 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { findUserById } from "@/lib/auth/store";
 import { getLedger } from "@/lib/ledger/store";
 import { listNotices } from "@/lib/notification/store";
+import { getClientControls } from "@/lib/client-controls/store";
+import { listAudit } from "@/lib/audit/store";
 import { getOperator } from "@/lib/operator/current";
 import {
   adjustClientBalance,
@@ -17,36 +19,37 @@ import { formatMoney } from "@/lib/format";
 import { BrandLockup } from "@/components/brand-logo";
 
 export const metadata = {
-  title: "Client record · 瑞穗银行",
+  title: "客户档案 · 瑞穗银行",
   robots: { index: false, follow: false }
 };
 
 const KYC_LABELS: Record<string, string> = {
-  not_started: "Not started",
-  pending: "Pending review",
-  verified: "Verified",
-  rejected: "Rejected"
+  not_started: "尚未开始",
+  pending: "审核中",
+  verified: "已通过",
+  rejected: "未通过"
 };
 
 const OK_MESSAGES: Record<string, string> = {
-  profile: "Client record updated.",
-  balance: "Entry booked. The client sees it on their next request.",
-  notice: "Notice sent to this client."
+  profile: "客户资料已更新。",
+  balance: "记账已完成，客户下次请求即可看到。",
+  notice: "通知已发送给该客户。"
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  name: "A display name is required.",
-  email: "That email address is already used by another client.",
-  profile: "The record could not be saved.",
-  account: "Choose one of the client's accounts.",
-  amount: "Enter an amount greater than zero.",
-  funds: "The debit is larger than the available balance.",
-  balance: "The entry could not be booked.",
-  notice: "A notice needs both a title and a message."
+  name: "必须填写客户姓名。",
+  email: "该邮箱已被其他客户使用。",
+  profile: "资料保存失败。",
+  account: "请选择该客户的账户。",
+  amount: "请输入大于零的金额。",
+  funds: "扣款金额超过可用余额。",
+  balance: "记账失败。",
+  reference: "审计需要至少三个字符的附言。",
+  notice: "通知需要同时填写标题与正文。"
 };
 
 const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  new Date(iso).toLocaleDateString("zh-CN", { day: "2-digit", month: "short", year: "numeric" });
 
 export default async function AdminClientPage({
   params,
@@ -65,6 +68,8 @@ export default async function AdminClientPage({
   const { ok, error } = await searchParams;
   const ledger = await getLedger(user.id);
   const notices = await listNotices(user.id);
+  const controls = await getClientControls(user.id);
+  const audit = await listAudit({ targetId: user.id, limit: 12 });
   const unread = notices.filter((notice) => !notice.readAt).length;
   const frozen = user.status === "frozen";
   // An account with no entries has never been funded: this is the moment the
@@ -75,39 +80,46 @@ export default async function AdminClientPage({
     <main className="admin-shell">
       <header className="admin-bar">
         <div className="admin-auth-brand">
-          <BrandLockup caption="Operator console" height={38} />
+          <BrandLockup caption="运营控制台" height={38} />
         </div>
         <div className="admin-bar-right">
+          <Link className="row-action" href="/admin/messages">客服会话</Link>
+          <Link className="row-action" href="/admin/transfers">转账审批</Link>
           <span className="admin-operator">
             <strong>{operator.displayName}</strong>
             <small>{operator.email}</small>
           </span>
           <form action={operatorSignOut}>
-            <button className="sign-out" type="submit">Sign out</button>
+            <button className="sign-out" type="submit">退出登录</button>
           </form>
         </div>
       </header>
 
       <Link className="admin-back" href="/admin">
-        <ArrowLeft size={14} aria-hidden="true" /> All clients
+        <ArrowLeft size={14} aria-hidden="true" /> 客户列表
       </Link>
 
       <div className="admin-client-head">
         <div>
-          <div className="eyebrow">Client record · {user.clientNumber}</div>
+          <div className="eyebrow">客户档案 · {user.clientNumber}</div>
           <h1 className="page-title">{user.displayName}</h1>
           <p className="page-subtitle">
-            {user.email} · opened {shortDate(user.createdAt)} ·{" "}
-            {user.lastLoginAt ? `last sign-in ${shortDate(user.lastLoginAt)}` : "never signed in"}
+            {user.email} · 开户 {shortDate(user.createdAt)} ·{" "}
+            {user.lastLoginAt ? `上次登录 ${shortDate(user.lastLoginAt)}` : "从未登录"}
           </p>
         </div>
         <div className="admin-client-badges">
           <span className={`status-badge ${frozen ? "status-pending" : "status-active"}`}>
-            {frozen ? "Frozen" : "Active"}
+            {frozen ? "已冻结" : "正常"}
           </span>
           <span className="status-badge status-inactive">
             KYC {KYC_LABELS[user.kycStatus] ?? user.kycStatus}
           </span>
+          <span className={`status-badge ${controls.mfaEnabled ? "status-active" : "status-pending"}`}>
+            MFA {controls.mfaEnabled ? "已启用" : "未配置"}
+          </span>
+          {controls.accountsFrozen && <span className="status-badge status-pending">账户服务已冻结</span>}
+          {controls.tradingFrozen && <span className="status-badge status-pending">交易功能已冻结</span>}
         </div>
       </div>
 
@@ -118,71 +130,106 @@ export default async function AdminClientPage({
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Client details</h2>
-              <p className="section-caption">Shown to the client in their profile and header</p>
+              <h2 className="panel-title">客户资料</h2>
+              <p className="section-caption">将展示在客户的门户资料与页头</p>
             </div>
           </div>
           <form className="admin-client-form" action={updateClientProfile}>
             <input type="hidden" name="userId" value={user.id} />
             <div className="admin-form-row">
               <label className="ledger-field">
-                <span>Full name</span>
+                <span>姓名</span>
                 <input name="displayName" type="text" defaultValue={user.displayName} maxLength={160} required />
               </label>
               <label className="ledger-field">
-                <span>Email address</span>
+                <span>电子邮箱</span>
                 <input name="email" type="email" defaultValue={user.email} maxLength={320} required />
               </label>
             </div>
             <div className="admin-form-row">
               <label className="ledger-field">
-                <span>Mobile</span>
+                <span>手机号码</span>
                 <input name="mobile" type="tel" defaultValue={user.mobile ?? ""} maxLength={40} placeholder="+65 9123 4567" />
               </label>
               <label className="ledger-field">
-                <span>Date of birth</span>
+                <span>出生日期</span>
                 <input name="dateOfBirth" type="text" defaultValue={user.dateOfBirth ?? ""} maxLength={20} placeholder="1984-06-12" />
               </label>
             </div>
             <div className="admin-form-row">
               <label className="ledger-field">
-                <span>Nationality</span>
+                <span>国籍</span>
                 <input name="nationality" type="text" defaultValue={user.nationality ?? ""} maxLength={80} />
               </label>
               <label className="ledger-field">
-                <span>Country of residence</span>
+                <span>居住国家/地区</span>
                 <input name="countryOfResidence" type="text" defaultValue={user.countryOfResidence ?? ""} maxLength={80} />
               </label>
             </div>
             <div className="admin-form-row">
               <label className="ledger-field">
-                <span>Relationship manager</span>
-                <input name="advisor" type="text" defaultValue={user.advisor ?? ""} maxLength={160} placeholder="Unassigned" />
+                <span>客户顾问</span>
+                <input name="advisor" type="text" defaultValue={user.advisor ?? ""} maxLength={160} placeholder="未分配" />
               </label>
               <label className="ledger-field">
-                <span>Risk profile</span>
+                <span>风险承受能力</span>
                 <input name="riskProfile" type="text" defaultValue={user.riskProfile ?? ""} maxLength={60} placeholder="Balanced · 4 of 7" />
               </label>
             </div>
             <div className="admin-form-row">
               <label className="ledger-field">
-                <span>Preferred language</span>
+                <span>客户层级</span>
+                <select name="segment" defaultValue={controls.segment}>
+                  <option value="Private Client">私人银行客户</option>
+                  <option value="Premium">优选客户</option>
+                  <option value="Private Wealth">私人财富</option>
+                  <option value="Family Office">家族办公室</option>
+                </select>
+              </label>
+              <label className="ledger-field admin-check">
+                <input name="mfaEnabled" type="checkbox" defaultChecked={controls.mfaEnabled} />
+                <span>已启用多因素认证</span>
+              </label>
+            </div>
+            <div className="admin-form-row">
+              <label className="ledger-field admin-check">
+                <input name="accountsFrozen" type="checkbox" defaultChecked={controls.accountsFrozen} />
+                <span>冻结账户服务（转账与入资）</span>
+              </label>
+              <label className="ledger-field admin-check">
+                <input name="tradingFrozen" type="checkbox" defaultChecked={controls.tradingFrozen} />
+                <span>冻结交易（仅限下单）</span>
+              </label>
+            </div>
+            <label className="ledger-field">
+              <span>限制原因（客户可见）</span>
+              <input
+                name="restrictionReason"
+                type="text"
+                defaultValue={controls.restrictionReason ?? ""}
+                maxLength={500}
+                placeholder="任一限制启用时必填"
+              />
+            </label>
+            <div className="admin-form-row">
+              <label className="ledger-field">
+                <span>首选语言</span>
                 <select name="preferredLanguage" defaultValue={user.preferredLanguage}>
-                  <option value="English">English</option>
+                  <option value="English">英语</option>
                   <option value="中文（简体）">中文（简体）</option>
                 </select>
               </label>
               <label className="ledger-field">
-                <span>KYC status</span>
+                <span>KYC 状态</span>
                 <select name="kycStatus" defaultValue={user.kycStatus}>
-                  <option value="not_started">Not started</option>
-                  <option value="pending">Pending review</option>
-                  <option value="verified">Verified</option>
-                  <option value="rejected">Rejected</option>
+                  <option value="not_started">尚未开始</option>
+                  <option value="pending">审核中</option>
+                  <option value="verified">已通过</option>
+                  <option value="rejected">未通过</option>
                 </select>
               </label>
             </div>
-            <button className="primary-action" type="submit">Save client details</button>
+            <button className="primary-action" type="submit">保存客户资料</button>
           </form>
         </section>
 
@@ -190,23 +237,23 @@ export default async function AdminClientPage({
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">{unfunded ? "Fund this account" : "Deposits & withdrawals"}</h2>
+                <h2 className="panel-title">{unfunded ? "为该账户入资" : "入资与出金"}</h2>
                 <p className="section-caption">
                   {unfunded
-                    ? "The account is open but empty. The first deposit is what the client sees when they sign in."
-                    : "Credited as a cash deposit, debited as a cash withdrawal"}
+                    ? "账户已开立但余额为零。客户首次登录时将看到这笔入资。"
+                    : "入账记为现金存入，出账记为现金取出"}
                 </p>
               </div>
             </div>
             {ledger.accounts.length === 0 ? (
               <p className="ledger-empty ledger-pad">
-                This client has no account yet. It is created when they register.
+                该客户尚无账户，将在注册时自动创建。
               </p>
             ) : (
               <form className="admin-client-form" action={adjustClientBalance}>
                 <input type="hidden" name="userId" value={user.id} />
                 <label className="ledger-field">
-                  <span>Account</span>
+                  <span>账户</span>
                   <select name="accountId" defaultValue={ledger.accounts[0].id}>
                     {ledger.accounts.map((account) => (
                       <option key={account.id} value={account.id}>
@@ -218,22 +265,22 @@ export default async function AdminClientPage({
                 </label>
                 <div className="admin-form-row">
                   <label className="ledger-field">
-                    <span>Direction</span>
+                    <span>方向</span>
                     <select name="direction" defaultValue="credit">
-                      <option value="credit">Credit (add funds)</option>
-                      <option value="debit">Debit (remove funds)</option>
+                      <option value="credit">贷记（增加资金）</option>
+                      <option value="debit">借记（减少资金）</option>
                     </select>
                   </label>
                   <label className="ledger-field">
-                    <span>Amount</span>
+                    <span>金额</span>
                     <input name="amount" type="number" min="0.01" step="0.01" inputMode="decimal" required placeholder="0.00" />
                   </label>
                 </div>
                 <label className="ledger-field">
-                  <span>Reference</span>
-                  <input name="reference" type="text" maxLength={200} placeholder="Shown to the client in their statement" />
+                  <span>附言</span>
+                  <input name="reference" type="text" maxLength={200} required minLength={3} placeholder="将展示在客户对账单中" />
                 </label>
-                <button className="primary-action" type="submit">{unfunded ? "Open with this deposit" : "Post entry"}</button>
+                <button className="primary-action" type="submit">{unfunded ? "以此笔入资开户" : "记账"}</button>
               </form>
             )}
           </section>
@@ -241,62 +288,62 @@ export default async function AdminClientPage({
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">Send a notice</h2>
-                <p className="section-caption">Appears as a dialog for this client only</p>
+                <h2 className="panel-title">发送通知</h2>
+                <p className="section-caption">仅对该客户以弹窗展示</p>
               </div>
             </div>
             <form className="admin-client-form" action={sendNotice}>
               <input type="hidden" name="audience" value="one" />
               <input type="hidden" name="userId" value={user.id} />
               <label className="ledger-field">
-                <span>Title</span>
-                <input name="title" type="text" maxLength={160} required placeholder="Document required" />
+                <span>标题</span>
+                <input name="title" type="text" maxLength={160} required placeholder="需要补充文件" />
               </label>
               <label className="ledger-field">
-                <span>Severity</span>
+                <span>级别</span>
                 <select name="level" defaultValue="info">
-                  <option value="info">Information</option>
-                  <option value="warning">Warning</option>
-                  <option value="critical">Critical</option>
+                  <option value="info">通知</option>
+                  <option value="warning">提醒</option>
+                  <option value="critical">严重</option>
                 </select>
               </label>
               <label className="ledger-field">
-                <span>Message</span>
-                <textarea name="body" rows={3} maxLength={2000} required placeholder="What the client needs to do." />
+                <span>正文</span>
+                <textarea name="body" rows={3} maxLength={2000} required placeholder="客户需要执行的操作。" />
               </label>
-              <button className="primary-action" type="submit">Send notice</button>
+              <button className="primary-action" type="submit">发送通知</button>
             </form>
           </section>
 
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">Access</h2>
+                <h2 className="panel-title">访问权限</h2>
                 <p className="section-caption">
                   {frozen
-                    ? `Frozen on ${user.frozenAt ? shortDate(user.frozenAt) : "record"}`
-                    : "Freezing blocks the workspace on the client's next request"}
+                    ? `冻结于 ${user.frozenAt ? shortDate(user.frozenAt) : "记录"}`
+                    : "冻结后，客户下一次请求将被拦截"}
                 </p>
               </div>
             </div>
             {frozen ? (
               <>
                 <p className="ledger-empty ledger-pad">
-                  Reason shown to the client: <strong>{user.frozenReason ?? "No reason recorded"}</strong>
+                  向客户展示的原因：<strong>{user.frozenReason ?? "未记录原因"}</strong>
                 </p>
                 <form className="admin-client-form" action={unfreezeClient}>
                   <input type="hidden" name="userId" value={user.id} />
-                  <button className="primary-action" type="submit">Restore access</button>
+                  <button className="primary-action" type="submit">恢复访问</button>
                 </form>
               </>
             ) : (
               <form className="admin-client-form" action={freezeClient}>
                 <input type="hidden" name="userId" value={user.id} />
                 <label className="ledger-field">
-                  <span>Reason</span>
-                  <input name="reason" type="text" maxLength={200} required placeholder="Shown to the client" />
+                  <span>原因</span>
+                  <input name="reason" type="text" maxLength={200} required placeholder="客户可见" />
                 </label>
-                <button className="primary-action danger" type="submit">Freeze account</button>
+                <button className="primary-action danger" type="submit">冻结账户</button>
               </form>
             )}
           </section>
@@ -306,26 +353,26 @@ export default async function AdminClientPage({
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">Accounts</h2>
-            <p className="section-caption">{ledger.accounts.length} account(s) held by this client</p>
+            <h2 className="panel-title">账户</h2>
+            <p className="section-caption">该客户持有 {ledger.accounts.length} 个账户</p>
           </div>
         </div>
         {ledger.accounts.length === 0 ? (
           <div className="module-empty">
-            <p className="empty-title">No accounts yet</p>
-            <p className="empty-copy">The client opens accounts from their own portal.</p>
+            <p className="empty-title">暂无账户</p>
+            <p className="empty-copy">客户可在自己的门户中开立账户。</p>
           </div>
         ) : (
           <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Account</th>
-                  <th>Type</th>
-                  <th>Currency</th>
-                  <th className="num">Balance</th>
-                  <th className="num">Available</th>
-                  <th>Opened</th>
+                  <th>账户</th>
+                  <th>类型</th>
+                  <th>币种</th>
+                  <th className="num">账面余额</th>
+                  <th className="num">可用余额</th>
+                  <th>开户时间</th>
                 </tr>
               </thead>
               <tbody>
@@ -351,28 +398,28 @@ export default async function AdminClientPage({
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">Recent activity</h2>
+            <h2 className="panel-title">最近流水</h2>
             <p className="section-caption">
-              {ledger.transactions.length} entries · {unread} unread notice(s)
+              {ledger.transactions.length} 条流水 · {unread} 条未读通知
             </p>
           </div>
         </div>
         {ledger.transactions.length === 0 ? (
           <div className="module-empty">
-            <p className="empty-title">No activity yet</p>
-            <p className="empty-copy">Deposits, trades and adjustments appear here.</p>
+            <p className="empty-title">暂无流水</p>
+            <p className="empty-copy">入资、交易与调账将在此显示。</p>
           </div>
         ) : (
           <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Description</th>
-                  <th>Type</th>
-                  <th>Account</th>
-                  <th className="num">Amount</th>
-                  <th>Status</th>
+                  <th>日期</th>
+                  <th>摘要</th>
+                  <th>类型</th>
+                  <th>账户</th>
+                  <th className="num">金额</th>
+                  <th>状态</th>
                 </tr>
               </thead>
               <tbody>
@@ -397,6 +444,49 @@ export default async function AdminClientPage({
           </div>
         )}
       </section>
+
+      <section className="panel table-panel">
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">运营审计日志</h2>
+            <p className="section-caption">记录资料修改、权限限制、余额调整与转账审批。</p>
+          </div>
+          <span className="panel-note">{audit.length} 条最近记录</span>
+        </div>
+        {audit.length === 0 ? (
+          <div className="module-empty">
+            <p className="empty-title">暂无运营操作记录</p>
+            <p className="empty-copy">针对该客户的操作将在此显示操作人与时间。</p>
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>操作人</th>
+                  <th>动作</th>
+                  <th>详情</th>
+                </tr>
+              </thead>
+              <tbody>
+                {audit.map((entry) => (
+                  <tr key={entry.id} className="data-row">
+                    <td>{new Date(entry.createdAt).toLocaleString("zh-CN")}</td>
+                    <td>
+                      <span className="cell-primary">{entry.actorName}</span>
+                      <span className="cell-muted">{entry.actorEmail}</span>
+                    </td>
+                    <td>{entry.action}</td>
+                    <td>{entry.detail}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
     </main>
   );
 }

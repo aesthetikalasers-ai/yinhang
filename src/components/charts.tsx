@@ -92,12 +92,14 @@ export function DonutChart({
   slices,
   centerLabel,
   centerSub,
-  size = 168
+  size = 168,
+  label = "Asset allocation"
 }: {
   slices: { label: string; value: number; color: string }[];
   centerLabel: string;
   centerSub?: string;
   size?: number;
+  label?: string;
 }) {
   const total = slices.reduce((sum, s) => sum + s.value, 0) || 1;
   const radius = size / 2 - 14;
@@ -106,7 +108,7 @@ export function DonutChart({
 
   return (
     <div className="donut-chart" style={{ width: size, height: size }}>
-      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Asset allocation">
+      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label}>
         <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
           {slices.map((slice) => {
             const length = (slice.value / total) * circumference;

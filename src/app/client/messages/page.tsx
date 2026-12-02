@@ -1,0 +1,50 @@
+import { redirect } from "next/navigation";
+import { AppShell } from "@/components/app-shell";
+import { Breadcrumb } from "@/components/breadcrumb";
+import { ClientSupportChat } from "@/components/support/client-support-chat";
+import { getClientDataset } from "@/lib/client-dataset";
+import { getSessionUser } from "@/lib/auth/user";
+import { getI18n } from "@/lib/i18n";
+import { supportFor } from "@/lib/i18n/support-copy";
+import { listMessages, markSupportRead } from "@/lib/support/store";
+
+export default async function ClientMessagesPage() {
+  const user = await getSessionUser();
+  if (!user) redirect("/");
+
+  await markSupportRead(user.id, "client");
+  const [{ client }, { locale, t }, messages] = await Promise.all([
+    getClientDataset(),
+    getI18n(),
+    listMessages(user.id)
+  ]);
+  const copy = supportFor(locale);
+
+  return (
+    <AppShell area="client">
+      <Breadcrumb
+        items={[
+          { label: t("nav.overview"), href: "/client" },
+          { label: t("nav.messages") }
+        ]}
+      />
+      <div className="page-heading">
+        <div>
+          <div className="eyebrow">{t("header.clientPortal")} · {t("nav.messages")}</div>
+          <h1 className="page-title">{copy.title}</h1>
+          <p className="page-subtitle">{copy.subtitle}</p>
+        </div>
+      </div>
+
+      <ClientSupportChat
+        initialMessages={messages}
+        clientName={client.displayName}
+        clientNumber={client.clientNumber}
+        contextPath="/client/messages"
+        contextLabel={copy.title}
+        locale={locale}
+        copy={copy}
+      />
+    </AppShell>
+  );
+}

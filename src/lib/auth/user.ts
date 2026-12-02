@@ -18,6 +18,8 @@ export type SessionUser = {
   clientNumber: string;
   relationshipSince: string;
   lastLogin: string;
+  /** Raw ISO timestamp of the previous sign-in, null on a first session. */
+  lastLoginAt: string | null;
   status: "active" | "frozen";
   frozenReason: string | null;
   frozenAt: string | null;
@@ -67,6 +69,7 @@ export function toSessionUser(user: StoredUser): SessionUser {
     clientNumber: user.clientNumber,
     relationshipSince: monthYear(user.createdAt),
     lastLogin: lastLoginLabel(user.lastLoginAt),
+    lastLoginAt: user.lastLoginAt,
     status: user.status,
     frozenReason: user.frozenReason,
     frozenAt: user.frozenAt,

@@ -11,6 +11,9 @@ import { defaultLocale, en, locales, type Locale, type Messages, type MessageKey
 import { ja } from "./messages/ja";
 import { zh } from "./messages/zh";
 import { es } from "./messages/es";
+import { interpolate } from "./interpolate";
+
+export { interpolate };
 
 export const LOCALE_COOKIE = "pb_locale";
 

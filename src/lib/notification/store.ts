@@ -9,6 +9,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { getDataDir } from "@/lib/storage/data-dir";
 
 export type NoticeLevel = "info" | "warning" | "critical";
 
@@ -31,7 +32,7 @@ export type NewNotice = {
   createdBy: string | null;
 };
 
-const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_DIR = getDataDir();
 const DATA_FILE = path.join(DATA_DIR, "notifications.json");
 
 let queue: Promise<unknown> = Promise.resolve();
