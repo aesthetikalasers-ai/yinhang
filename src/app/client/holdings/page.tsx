@@ -104,7 +104,10 @@ export default async function ClientHoldingsPage({
           <span className="kpi-label">{copy.holdings.positions}</span>
           <strong className="kpi-value">{holdings.length}</strong>
           <span className="kpi-foot">
-            {interpolate(copy.holdings.assetClasses, { count: byClass.length })}
+            {interpolate(copy.holdings.assetClasses, {
+              count: byClass.length,
+              unit: byClass.length === 1 ? copy.holdings.assetClassOne : copy.holdings.assetClassMany
+            })}
           </span>
         </article>
 
@@ -145,6 +148,7 @@ export default async function ClientHoldingsPage({
         disabledReason={tradingBlocked}
         hasPositions={holdings.length > 0}
         funded={availableCash > 0}
+        availableCash={availableCash}
         fundHref="/client/accounts"
         fundLabel={copy.holdings.fundAccount}
       />

@@ -1303,6 +1303,15 @@ a { color: inherit; text-decoration: none; }
 
 .kpi-primary .kpi-delta { color:#b7e3c6; }
 
+/* `.positive` and `.negative` are global utilities declared with !important, so
+   a delta or foot line on the dark card has to restate its colour at the same
+   weight — otherwise it renders dark green on dark green and disappears. */
+.kpi-primary .positive,
+.kpi-primary .kpi-delta.positive { color:#b7e3c6 !important; }
+
+.kpi-primary .negative,
+.kpi-primary .kpi-delta.negative { color:#f3bbae !important; }
+
 .kpi-primary .sparkline path { stroke:#8fd3a8 !important; }
 
 .kpi-label { color:var(--muted-2); font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
@@ -3295,3 +3304,183 @@ tr:target { background: var(--forest-tint) !important; }
 .session-detail-grid small { color: var(--muted-3); font-size: 9.5px; }
 .settings-footnote { margin: 12px 20px 18px; color: var(--muted-4); font-size: 9.5px; line-height: 1.65; }
 
+
+/* ---------- Narrow-viewport header ----------
+   The portal title duplicates the brand lockup above it, and the text labels on
+   the language picker and sign-out control pushed that row past the right edge
+   at 390px. Both collapse to their icons, which still carry an accessible name. */
+
+@media (max-width:760px) {
+  .topbar { justify-content:flex-end; }
+  .topbar-user { gap:9px; }
+}
+
+@media (max-width:520px) {
+  .topbar-title { display:none; }
+  .sign-out { padding:0 8px; }
+  .sign-out-label { display:none; }
+  .locale-switch.compact { padding:0 7px; gap:5px; }
+  .locale-switch.compact select { max-width:74px; }
+}
+
+/* ---------- Instruction review ----------
+   Read-back step shown before a deposit, transfer or order is sent. */
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(18, 26, 22, 0.42);
+  overflow-y: auto;
+}
+
+.confirm-card {
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  border: 1px solid var(--forest-line);
+  border-radius: 16px;
+  padding: 26px 28px 22px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(18, 26, 22, 0.18);
+}
+
+.confirm-badge {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--forest-line);
+  border-radius: 11px;
+  color: var(--forest);
+  background: var(--forest-wash);
+}
+
+.confirm-title {
+  margin: 14px 0 6px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--ink-strong);
+}
+
+.confirm-caption { margin: 0 0 16px; color: var(--muted-2); font-size: 11px; line-height: 1.6; }
+
+.confirm-rows { margin: 0 0 20px; border-top: 1px solid var(--line); }
+
+.confirm-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 2px;
+}
+
+.confirm-rows dt { color: var(--muted-2); font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.confirm-rows dd {
+  margin: 0;
+  color: var(--ink-strong);
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.confirm-actions .primary-action,
+.confirm-actions .secondary-action { min-height: 36px; padding: 0 14px; font-size: 11px; }
+
+/* Amount field with the available balance and a quick-fill control. */
+.ledger-amount-row { display: flex; align-items: center; gap: 6px; }
+
+.ledger-amount-row input { flex: 1 1 auto; min-width: 0; }
+
+.ledger-max {
+  min-height: 34px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line-3);
+  border-radius: 8px;
+  padding: 0 10px;
+  color: var(--forest);
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ledger-max:hover { border-color: var(--forest-line); background: var(--forest-wash); }
+
+.ledger-available { margin: 0; color: var(--muted-4); font-size: 9.5px; line-height: 1.5; }
+
+@media (max-width: 520px) {
+  .confirm-card { padding: 22px 20px 18px; }
+  .confirm-actions .primary-action,
+  .confirm-actions .secondary-action { flex: 1 1 auto; justify-content: center; }
+}
+
+/* ---------- Sortable table headers and pagination ---------- */
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sort-button:hover { color: var(--forest); }
+
+.sort-button.active { color: var(--forest); }
+
+.sort-arrow { font-size: 9px; opacity: 0.55; }
+
+.sort-button.active .sort-arrow { opacity: 1; }
+
+.num .sort-button { width: 100%; justify-content: flex-end; }
+
+.table-pager-actions { display: flex; align-items: center; gap: 12px; }
+
+.table-pager { display: inline-flex; align-items: center; gap: 8px; }
+
+.pager-button {
+  min-height: 26px;
+  border: 1px solid var(--line-3);
+  border-radius: 7px;
+  padding: 0 9px;
+  background: var(--surface);
+  color: var(--muted-2);
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pager-button:hover:not(:disabled) { border-color: var(--forest-line); color: var(--forest); background: var(--forest-wash); }
+
+.pager-button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.pager-status { color: var(--muted-3); font-size: 9px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .table-footer-note { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .table-pager-actions { width: 100%; justify-content: space-between; }
+}

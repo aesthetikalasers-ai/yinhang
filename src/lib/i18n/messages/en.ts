@@ -108,9 +108,9 @@ export const en = {
   "action.closeMenu": "Close menu",
   "action.skipToContent": "Skip to main content",
 
-  "mandate.discretionary": "Discretionary",
-  "mandate.advisory": "Advisory",
-  "mandate.notAssigned": "Mandate not assigned",
+  "mandate.discretionary": "Discretionary mandate",
+  "mandate.advisory": "Advisory mandate",
+  "mandate.notAssigned": "No mandate assigned",
 
   "asset.equity": "Equities",
   "asset.fixedIncome": "Fixed income",
@@ -125,8 +125,8 @@ export const en = {
 
   "portfolio.eyebrow": "Client portal · Portfolio",
   "portfolio.title": "Portfolio",
-  "portfolio.subtitle": "{mandate} mandate · base currency {currency} · valued {date}",
-  "portfolio.subtitle.notValued": "{mandate} mandate · base currency {currency} · not yet valued",
+  "portfolio.subtitle": "{mandate} · base currency {currency} · valued {date}",
+  "portfolio.subtitle.notValued": "{mandate} · base currency {currency} · not yet valued",
   "portfolio.status.valued": "Valued {date}",
   "portfolio.status.notValued": "Not yet valued",
   "portfolio.status.fxAsOf": "Reference FX as at {date}",

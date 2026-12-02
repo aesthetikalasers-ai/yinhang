@@ -9,8 +9,10 @@ export type OverviewCopy = {
   ytd: string;
   ytdFoot: string;
   ytdUnavailable: string;
-  incomeYtd: string;
-  incomeFoot: string;
+  invested: string;
+  investedFoot: string;
+  unitOne: string;
+  unitMany: string;
   unrealised: string;
   unrealisedFoot: string;
   performance: string;
@@ -71,10 +73,12 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
     ytd: "Year to date",
     ytdFoot: "Based on confirmed valuations",
     ytdUnavailable: "No confirmed valuation history yet",
-    incomeYtd: "Income year to date",
-    incomeFoot: "Dividend and coupon income is not separated in the current ledger",
+    invested: "Invested",
+    investedFoot: "{pct}% of total wealth",
+    unitOne: "position",
+    unitMany: "positions",
     unrealised: "Unrealised gain",
-    unrealisedFoot: "Against cost basis · {count} positions",
+    unrealisedFoot: "Against cost basis · {count} {unit}",
     performance: "Portfolio performance",
     performanceCaption: "Cumulative return, year to date · {range}",
     performanceEmpty: "No valuation history yet. Performance appears after the first confirmed valuation.",
@@ -131,10 +135,12 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
     ytd: "年初至今收益",
     ytdFoot: "基于已确认估值序列",
     ytdUnavailable: "尚无已确认的估值序列",
-    incomeYtd: "期间收益",
-    incomeFoot: "当前流水未单列分红与派息，暂无法计算",
+    invested: "持仓市值",
+    investedFoot: "占总资产 {pct}%",
+    unitOne: "个持仓",
+    unitMany: "个持仓",
     unrealised: "未实现盈亏",
-    unrealisedFoot: "相对持仓成本 · {count} 个持仓",
+    unrealisedFoot: "相对持仓成本 · {count} {unit}",
     performance: "投资组合业绩",
     performanceCaption: "累计收益率 · 年初至今 · {range}",
     performanceEmpty: "暂无估值序列。首次确认估值后，业绩将在此显示。",

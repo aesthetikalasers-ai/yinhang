@@ -71,7 +71,7 @@ export default async function ClientOverviewPage() {
 
   return (
     <AppShell area="client">
-      <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: t("nav.overview") }]} />
+      <Breadcrumb items={[{ label: t("nav.overview") }]} />
       <div className="page-heading">
         <div>
           <div className="eyebrow">{copy.eyebrow} · {client.segment}</div>
@@ -110,9 +110,17 @@ export default async function ClientOverviewPage() {
           <span className="kpi-foot">{ytd ? copy.ytdFoot : copy.ytdUnavailable}</span>
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">{copy.incomeYtd}</span>
-          <strong className="kpi-value">—</strong>
-          <span className="kpi-foot">{copy.incomeFoot}</span>
+          <span className="kpi-label">{copy.invested}</span>
+          <strong className="kpi-value">
+            {portfolio.hasPositions ? formatMoney(summary.invested, "USD", true) : "—"}
+          </strong>
+          <span className="kpi-foot">
+            {portfolio.hasPositions
+              ? interpolate(copy.investedFoot, {
+                  pct: summary.totalWealth > 0 ? ((summary.invested / summary.totalWealth) * 100).toFixed(1) : "0.0"
+                })
+              : copy.noPositionsTitle}
+          </span>
         </article>
         <article className="panel kpi-card">
           <span className="kpi-label">{copy.unrealised}</span>
@@ -121,7 +129,10 @@ export default async function ClientOverviewPage() {
           </strong>
           <span className="kpi-foot">
             {portfolio.hasPositions
-              ? interpolate(copy.unrealisedFoot, { count: holdings.length })
+              ? interpolate(copy.unrealisedFoot, {
+                  count: holdings.length,
+                  unit: holdings.length === 1 ? copy.unitOne : copy.unitMany
+                })
               : copy.noPositionsTitle}
           </span>
         </article>
@@ -136,13 +147,24 @@ export default async function ClientOverviewPage() {
                 {ytd ? interpolate(copy.performanceCaption, { range }) : copy.ytdUnavailable}
               </p>
             </div>
-            <div className="chart-legend">
-              <span className="legend-item"><i style={{ background: "#1f4938" }} /> {t("portfolio.performance.legend.portfolio")}</span>
-              <span className="legend-item"><i style={{ background: "#c2cdc4" }} /> {t("portfolio.performance.legend.benchmark")}</span>
-            </div>
+            {performanceSeries.length > 1 && (
+              <div className="chart-legend">
+                <span className="legend-item"><i style={{ background: "#1f4938" }} /> {t("portfolio.performance.legend.portfolio")}</span>
+                <span className="legend-item"><i style={{ background: "#c2cdc4" }} /> {t("portfolio.performance.legend.benchmark")}</span>
+              </div>
+            )}
           </div>
           <div className="panel-body">
-            <p className="panel-empty-note">{copy.performanceEmpty}</p>
+            {performanceSeries.length > 1 ? (
+              <AreaChart
+                series={monthSeries}
+                secondary={benchmarkSeries}
+                height={210}
+                label={copy.performance}
+              />
+            ) : (
+              <p className="panel-empty-note">{copy.performanceEmpty}</p>
+            )}
             <Link className="text-link" href="/client/portfolio">
               {t("nav.portfolio")}<ChevronRight size={14} />
             </Link>

@@ -21,6 +21,10 @@ const TYPE_KEYS: Record<string, keyof ClientCopy["transactions"]> = {
   Withdrawal: "typeWithdrawal"
 };
 
+const PAGE_SIZE = 12;
+
+type SortKey = "date" | "description" | "amount" | "status";
+
 export function TransactionsTable({
   transactions,
   labels,
@@ -32,6 +36,8 @@ export function TransactionsTable({
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "date", dir: "desc" });
+  const [page, setPage] = useState(0);
 
   const typeLabel = (type: Transaction["type"]) => {
     const key = TYPE_KEYS[type];
@@ -52,7 +58,7 @@ export function TransactionsTable({
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const active = filters.find((item) => item.key === filter) ?? filters[0];
-    return transactions.filter((tx) => {
+    const matched = transactions.filter((tx) => {
       if (!active.match(tx)) return false;
       if (!needle) return true;
       return [tx.date, tx.description, typeLabel(tx.type), tx.account, tx.currency, statusLabel(tx.status)]
@@ -60,14 +66,44 @@ export function TransactionsTable({
         .toLowerCase()
         .includes(needle);
     });
+
+    // Sorting is done on the value the column actually shows, so "amount" orders
+    // by signed cash movement rather than by absolute size.
+    const direction = sort.dir === "asc" ? 1 : -1;
+    return [...matched].sort((a, b) => {
+      if (sort.key === "amount") return (a.amount - b.amount) * direction;
+      const left =
+        sort.key === "description" ? a.description
+          : sort.key === "status" ? statusLabel(a.status)
+            : a.date;
+      const right =
+        sort.key === "description" ? b.description
+          : sort.key === "status" ? statusLabel(b.status)
+            : b.date;
+      return left.localeCompare(right) * direction;
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, query, filter]);
+  }, [transactions, query, filter, sort, locale]);
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages - 1);
+  const visible = rows.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
 
   const isFiltered = filter !== "all" || query.trim().length > 0;
 
   const reset = () => {
     setQuery("");
     setFilter("all");
+    setPage(0);
+  };
+
+  const toggleSort = (key: SortKey) => {
+    setPage(0);
+    setSort((current) =>
+      current.key === key
+        ? { key, dir: current.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "amount" ? "desc" : "asc" }
+    );
   };
 
   const exportCurrent = () => {
@@ -77,6 +113,22 @@ export function TransactionsTable({
       rows.map((tx) => [tx.date, tx.description, typeLabel(tx.type), tx.account, tx.amount, tx.currency, statusLabel(tx.status)])
     );
   };
+
+  const sortableHeader = (key: SortKey, label: string, numeric = false) => (
+    <th scope="col" className={numeric ? "num" : undefined} aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button
+        className={sort.key === key ? "sort-button active" : "sort-button"}
+        type="button"
+        onClick={() => toggleSort(key)}
+        aria-label={interpolate(labels.sortColumn, { column: label })}
+      >
+        {label}
+        <span className="sort-arrow" aria-hidden="true">
+          {sort.key === key ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
+        </span>
+      </button>
+    </th>
+  );
 
   return (
     <section className="panel table-panel">
@@ -101,7 +153,10 @@ export function TransactionsTable({
             aria-label={labels.search}
             placeholder={labels.search}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(0);
+            }}
           />
         </label>
         <div className="module-toolbar-actions">
@@ -123,7 +178,10 @@ export function TransactionsTable({
             type="button"
             className={item.key === filter ? "filter-chip active" : "filter-chip"}
             aria-pressed={item.key === filter}
-            onClick={() => setFilter(item.key)}
+            onClick={() => {
+              setFilter(item.key);
+              setPage(0);
+            }}
           >
             {item.label}
           </button>
@@ -151,17 +209,17 @@ export function TransactionsTable({
           <table className="data-table">
             <thead>
               <tr>
-                <th scope="col">{labels.colDate}</th>
-                <th scope="col">{labels.colDescription}</th>
+                {sortableHeader("date", labels.colDate)}
+                {sortableHeader("description", labels.colDescription)}
                 <th scope="col">{labels.colType}</th>
                 <th scope="col">{labels.colAccount}</th>
-                <th scope="col" className="num">{labels.colAmount}</th>
+                {sortableHeader("amount", labels.colAmount, true)}
                 <th scope="col">{labels.colCurrency}</th>
-                <th scope="col">{labels.colStatus}</th>
+                {sortableHeader("status", labels.colStatus)}
               </tr>
             </thead>
             <tbody>
-              {rows.map((tx) => (
+              {visible.map((tx) => (
                 <tr key={tx.id} className="data-row">
                   <td data-label={labels.colDate}>{formatDate(tx.date, locale)}</td>
                   <td className="strong" data-label={labels.colDescription}>{tx.description}</td>
@@ -182,10 +240,37 @@ export function TransactionsTable({
           </table>
         </div>
       )}
-      {isFiltered && (
+      {(isFiltered || totalPages > 1) && (
         <div className="table-footer-note">
           <span>{interpolate(labels.shown, { shown: rows.length, total: transactions.length })}</span>
-          <button className="text-button" type="button" onClick={reset}>{labels.reset}</button>
+          <div className="table-pager-actions">
+            {totalPages > 1 && (
+              <div className="table-pager">
+                <button
+                  className="pager-button"
+                  type="button"
+                  onClick={() => setPage(Math.max(0, currentPage - 1))}
+                  disabled={currentPage === 0}
+                >
+                  {labels.prevPage}
+                </button>
+                <span className="pager-status">
+                  {interpolate(labels.pageOf, { page: currentPage + 1, total: totalPages })}
+                </span>
+                <button
+                  className="pager-button"
+                  type="button"
+                  onClick={() => setPage(Math.min(totalPages - 1, currentPage + 1))}
+                  disabled={currentPage >= totalPages - 1}
+                >
+                  {labels.nextPage}
+                </button>
+              </div>
+            )}
+            {isFiltered && (
+              <button className="text-button" type="button" onClick={reset}>{labels.reset}</button>
+            )}
+          </div>
         </div>
       )}
     </section>

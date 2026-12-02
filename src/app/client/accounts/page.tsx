@@ -235,7 +235,8 @@ export default async function ClientAccountsPage({
         accounts={accounts.map((account) => ({
           id: account.id,
           label: `${accountName(account.name, account.type)} ${account.maskedNumber}`,
-          currency: account.currency
+          currency: account.currency,
+          available: account.available
         }))}
         disabledReason={restrictionReason}
         labels={copy}

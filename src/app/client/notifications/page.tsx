@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Bell, ShieldCheck, FileText, AlertTriangle } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
+import { markAllNoticesRead } from "@/lib/notification/actions";
 import { getSessionUser } from "@/lib/auth/user";
 import { listNotices } from "@/lib/notification/store";
 import { getI18n, interpolate } from "@/lib/i18n";
@@ -54,6 +55,11 @@ export default async function ClientNotificationsPage() {
           </div>
           <Link className="text-link" href="/client/messages">{copy.supportLink}</Link>
         </div>
+        {unread > 0 && (
+          <form className="list-panel-actions" action={markAllNoticesRead}>
+            <button className="module-filter" type="submit">{unread > 1 ? "{count} unread read all" : "{count} unread read all"}</button>
+          </form>
+        )}
         {notifications.length === 0 ? (
           <div className="module-empty">
             <span className="empty-icon"><Bell size={18} aria-hidden="true" /></span>

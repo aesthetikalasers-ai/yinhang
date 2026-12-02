@@ -76,6 +76,18 @@ export type ClientCopy = {
     fundFirstBody: string;
     depositRecorded: string;
     transferSubmitted: string;
+    /** Read-back step shown before a deposit or transfer is sent. */
+    availableToSend: string;
+    maxAmount: string;
+    amountRequired: string;
+    amountTooHigh: string;
+    recipientRequired: string;
+    reviewTransferTitle: string;
+    reviewDepositTitle: string;
+    reviewCaption: string;
+    confirmTransfer: string;
+    confirmDeposit: string;
+    reviewBack: string;
   };
   transactions: {
     eyebrow: string;
@@ -88,8 +100,12 @@ export type ClientCopy = {
     cashOut: string;
     cashInFoot: string;
     cashOutFoot: string;
-    incomeYtd: string;
-    incomeUnavailable: string;
+    pendingTotal: string;
+    pendingFoot: string;
+    prevPage: string;
+    nextPage: string;
+    pageOf: string;
+    sortColumn: string;
     history: string;
     search: string;
     export: string;
@@ -266,6 +282,17 @@ const enAccounts: ClientCopy["accounts"] = {
     liquidityNote: "Held amounts are released if the transfer is rejected and settled if approved.",
   depositRecorded: "Deposit recorded. The amount is available to use now.",
   transferSubmitted: "Transfer submitted. Your relationship team reviews it before the money moves.",
+  availableToSend: "Available {amount}",
+  maxAmount: "Max",
+  amountRequired: "Enter an amount greater than zero.",
+  amountTooHigh: "That is more than the available balance of {amount}.",
+  recipientRequired: "Enter the recipient's client number.",
+  reviewTransferTitle: "Review this transfer",
+  reviewDepositTitle: "Review this deposit",
+  reviewCaption: "Nothing is sent until you confirm.",
+  confirmTransfer: "Confirm and send",
+  confirmDeposit: "Confirm deposit",
+  reviewBack: "Back",
   fundFirstTitle: "Transfers open once the account is funded",
   fundFirstBody:
     "Record the opening deposit below; your relationship team confirms it and transfers become available. Outgoing transfers stay closed until then."
@@ -336,6 +363,17 @@ const zhAccounts: ClientCopy["accounts"] = {
   liquidityNote: "转账被驳回时冻结金额自动释放；审批通过后完成结算扣款。",
   depositRecorded: "入资已记录，金额已可用于交易。",
   transferSubmitted: "转账申请已提交，客户顾问团队审核后资金才会转出。",
+  availableToSend: "可用 {amount}",
+  maxAmount: "全额",
+  amountRequired: "请输入大于零的金额。",
+  amountTooHigh: "金额超过可用余额 {amount}。",
+  recipientRequired: "请输入收款方客户编号。",
+  reviewTransferTitle: "确认转账信息",
+  reviewDepositTitle: "确认入资信息",
+  reviewCaption: "确认前不会执行任何操作。",
+  confirmTransfer: "确认并提交",
+  confirmDeposit: "确认入资",
+  reviewBack: "返回",
   fundFirstTitle: "入资后可发起转账",
   fundFirstBody: "请先在下方登记开户入资，客户顾问团队确认后即可发起转账；在此之前转出功能暂不开放。"
 };
@@ -351,8 +389,12 @@ const enTransactions: ClientCopy["transactions"] = {
   cashOut: "Cash out",
   cashInFoot: "Coupons, dividends and transfers",
   cashOutFoot: "Purchases and management fees",
-  incomeYtd: "Income year to date",
-  incomeUnavailable: "Dividend and coupon income is not separated from cash movements yet",
+  pendingTotal: "Pending settlement",
+  pendingFoot: "{count} instructions awaiting approval",
+  prevPage: "Previous",
+  nextPage: "Next",
+  pageOf: "Page {page} of {total}",
+  sortColumn: "Sort by {column}",
   history: "Transaction history",
   search: "Search description, account or type",
   export: "Export",
@@ -404,8 +446,12 @@ const zhTransactions: ClientCopy["transactions"] = {
   cashOut: "资金流出",
   cashInFoot: "派息、分红与转入",
   cashOutFoot: "买入与账户管理费",
-  incomeYtd: "年初至今收益",
-  incomeUnavailable: "当前流水未单列分红与派息，暂无法计算",
+  pendingTotal: "待结算金额",
+  pendingFoot: "{count} 笔待审批指令",
+  prevPage: "上一页",
+  nextPage: "下一页",
+  pageOf: "第 {page} / {total} 页",
+  sortColumn: "按{column}排序",
   history: "交易流水",
   search: "搜索摘要、账户或类型",
   export: "导出",

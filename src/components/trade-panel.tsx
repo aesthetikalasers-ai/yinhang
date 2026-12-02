@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { ArrowLeftRight } from "lucide-react";
+import { ConfirmForm, type ConfirmReview } from "@/components/confirm-form";
 import { tradeAction, type LedgerState } from "@/lib/ledger/actions";
+import { formatMoney } from "@/lib/format";
+import { interpolate } from "@/lib/i18n/interpolate";
 import type { BankingCopy } from "@/lib/i18n/banking-copy";
 
 export type TradeAccount = { id: string; label: string; currency: string };
@@ -14,6 +17,10 @@ export type TradeInstrument = { symbol: string; name: string; currency: string; 
  * there has to be cash in the settlement account, and "Sell" only appears once
  * a position exists, so the client never gets an error for an action the screen
  * already knew was impossible.
+ *
+ * The order is read back before it is sent, together with the estimated value at
+ * the reference price, so a misplaced decimal in the quantity is caught while it
+ * is still reversible.
  */
 export function TradePanel({
   accounts,
@@ -22,6 +29,7 @@ export function TradePanel({
   disabledReason,
   hasPositions = true,
   funded = true,
+  availableCash,
   fundHref = "/client/accounts",
   fundLabel
 }: {
@@ -31,11 +39,56 @@ export function TradePanel({
   disabledReason?: string | null;
   hasPositions?: boolean;
   funded?: boolean;
+  /** Spendable cash in the settlement currency; enables the buying-power check. */
+  availableCash?: number;
   fundHref?: string;
   fundLabel?: string;
 }) {
   const [state, formAction, pending] = useActionState<LedgerState, FormData>(tradeAction, null);
   const blocked = Boolean(disabledReason);
+
+  const validate = (data: FormData): ConfirmReview => {
+    const side = String(data.get("side") ?? "Buy");
+    const account = accounts.find((item) => item.id === String(data.get("accountId")));
+    const instrument = instruments.find((item) => item.symbol === String(data.get("symbol")));
+    const raw = String(data.get("quantity") ?? "").replace(/,/g, "").trim();
+    const quantity = Number(raw);
+
+    if (!raw || !Number.isFinite(quantity) || quantity <= 0) {
+      return { valid: false, error: labels.quantityRequired, rows: [] };
+    }
+
+    const estimate = instrument ? quantity * instrument.price : 0;
+    const currency = instrument?.currency ?? account?.currency ?? "USD";
+    if (
+      side === "Buy" &&
+      instrument &&
+      account &&
+      instrument.currency === account.currency &&
+      availableCash !== undefined &&
+      estimate > availableCash
+    ) {
+      return {
+        valid: false,
+        error: interpolate(labels.buyingPower, {
+          amount: formatMoney(estimate, currency),
+          available: formatMoney(availableCash, currency)
+        }),
+        rows: []
+      };
+    }
+
+    return {
+      valid: true,
+      rows: [
+        { label: labels.side, value: side === "Sell" ? labels.sell : labels.buy },
+        { label: labels.account, value: account ? `${account.label} · ${account.currency}` : "—" },
+        { label: labels.instrument, value: instrument ? `${instrument.symbol} · ${instrument.name}` : String(data.get("symbol") ?? "") },
+        { label: labels.quantity, value: String(quantity) },
+        { label: labels.estimate, value: formatMoney(estimate, currency) }
+      ]
+    };
+  };
 
   return (
     <section className="panel ledger-panel">
@@ -58,7 +111,18 @@ export function TradePanel({
           </p>
         </div>
       ) : (
-        <form className="ledger-form ledger-form-wide" action={formAction} noValidate>
+        <ConfirmForm
+          className="ledger-form ledger-form-wide"
+          action={formAction}
+          pending={pending}
+          title={labels.reviewTitle}
+          caption={labels.reviewCaption}
+          confirmLabel={labels.confirmOrder}
+          backLabel={labels.reviewBack}
+          submitLabel={<><ArrowLeftRight size={14} aria-hidden="true" /> {labels.submit}</>}
+          pendingLabel={labels.submitting}
+          validate={validate}
+        >
           <div className="ledger-inline">
             <label className="ledger-field">
               <span>{labels.side}</span>
@@ -95,10 +159,7 @@ export function TradePanel({
           {!hasPositions && <p className="ledger-form-hint">{labels.noPositionsSell}</p>}
           {state?.error && <p className="form-error" role="alert">{state.error}</p>}
           {state?.success && <p className="form-success" role="status">{state.success}</p>}
-          <button className="primary-action" type="submit" disabled={pending}>
-            <ArrowLeftRight size={14} aria-hidden="true" /> {pending ? labels.submitting : labels.submit}
-          </button>
-        </form>
+        </ConfirmForm>
       )}
     </section>
   );

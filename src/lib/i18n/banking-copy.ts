@@ -19,7 +19,10 @@ export type BankingCopy = {
     totalValue: string;
     todayChange: string;
     positions: string;
+    /** Unit noun for the asset-class count, so "1" does not read "1 asset classes". */
     assetClasses: string;
+    assetClassOne: string;
+    assetClassMany: string;
     movers: string;
     bestPerformer: string;
     unrealised: string;
@@ -64,6 +67,14 @@ export type BankingCopy = {
     fundFirst: string;
     /** Hint next to the side selector when there is nothing to sell. */
     noPositionsSell: string;
+    /** Read-back step shown before the order is sent. */
+    reviewTitle: string;
+    reviewCaption: string;
+    confirmOrder: string;
+    reviewBack: string;
+    quantityRequired: string;
+    buyingPower: string;
+    estimate: string;
   };
   ledger: {
     errors: {
@@ -102,7 +113,9 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       totalValue: "Total market value",
       todayChange: "{amount} ({pct}) today",
       positions: "Positions",
-      assetClasses: "{count} asset classes",
+      assetClasses: "{count} {unit}",
+      assetClassOne: "asset class",
+      assetClassMany: "asset classes",
       movers: "Gainers / losers",
       bestPerformer: "Best performer {symbol}",
       unrealised: "Unrealised gain",
@@ -144,7 +157,14 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       noAccount: "Open a cash account first — orders settle from an available balance.",
       fundFirst: "Fund your cash account before placing an order — orders settle from the available balance.",
       noPositionsSell: "There is nothing to sell yet. Buy an instrument first; the sell option unlocks once a position is booked.",
-      disabled: "Trading is currently restricted. Contact your relationship team."
+      disabled: "Trading is currently restricted. Contact your relationship team.",
+      reviewTitle: "Review this order",
+      reviewCaption: "The order is executed at the indicative price once you confirm.",
+      confirmOrder: "Confirm order",
+      reviewBack: "Back",
+      quantityRequired: "Enter a quantity greater than zero.",
+      buyingPower: "That order needs {amount}; {available} is available.",
+      estimate: "Estimated value"
     },
     ledger: {
       errors: {
@@ -181,7 +201,9 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       totalValue: "持仓总市值",
       todayChange: "当日 {amount}（{pct}）",
       positions: "持仓数量",
-      assetClasses: "{count} 个资产类别",
+      assetClasses: "{count} {unit}",
+      assetClassOne: "个资产类别",
+      assetClassMany: "个资产类别",
       movers: "上涨 / 下跌",
       bestPerformer: "表现最佳 {symbol}",
       unrealised: "未实现盈亏",
@@ -223,7 +245,14 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       noAccount: "请先开立现金账户；交易须从可用余额结算。",
       fundFirst: "请先为现金账户入资再下单；交易须从可用余额结算。",
       noPositionsSell: "当前没有可卖出的持仓。买入后即可选择卖出。",
-      disabled: "交易功能当前受限，请联系您的客户顾问团队。"
+      disabled: "交易功能当前受限，请联系您的客户顾问团队。",
+      reviewTitle: "确认交易指令",
+      reviewCaption: "确认后按参考价即时成交。",
+      confirmOrder: "确认下单",
+      reviewBack: "返回",
+      quantityRequired: "请输入大于零的数量。",
+      buyingPower: "该指令需 {amount}，当前可用 {available}。",
+      estimate: "预计金额"
     },
     ledger: {
       errors: {
@@ -260,7 +289,9 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       totalValue: "保有時価合計",
       todayChange: "当日 {amount}（{pct}）",
       positions: "保有銘柄数",
-      assetClasses: "{count} 資産クラス",
+      assetClasses: "{count} {unit}",
+      assetClassOne: "資産クラス",
+      assetClassMany: "資産クラス",
       movers: "上昇 / 下落",
       bestPerformer: "最良銘柄 {symbol}",
       unrealised: "評価損益",
@@ -302,7 +333,14 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       noAccount: "先に現金口座を開設してください。注文は可用残高から決済されます。",
       fundFirst: "注文前に現金口座へ入金してください。注文は可用残高から決済されます。",
       noPositionsSell: "売却できるポジションがありません。まず買い付けてください。",
-      disabled: "取引機能は現在制限されています。担当チームまでご連絡ください。"
+      disabled: "取引機能は現在制限されています。担当チームまでご連絡ください。",
+      reviewTitle: "注文内容の確認",
+      reviewCaption: "確認後、参考価格で約定します。",
+      confirmOrder: "注文を確定",
+      reviewBack: "戻る",
+      quantityRequired: "0 より大きい数量を入力してください。",
+      buyingPower: "この注文には {amount} が必要です。利用可能額は {available} です。",
+      estimate: "概算金額"
     },
     ledger: {
       errors: {
@@ -339,7 +377,9 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       totalValue: "Valor de mercado total",
       todayChange: "{amount} ({pct}) hoy",
       positions: "Posiciones",
-      assetClasses: "{count} clases de activo",
+      assetClasses: "{count} {unit}",
+      assetClassOne: "clase de activo",
+      assetClassMany: "clases de activo",
       movers: "Subidas / bajadas",
       bestPerformer: "Mejor valor {symbol}",
       unrealised: "Plusvalía latente",
@@ -381,7 +421,14 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       noAccount: "Abra primero una cuenta de efectivo; las órdenes se liquidan con el saldo disponible.",
       fundFirst: "Ingrese fondos en su cuenta de efectivo antes de operar; las órdenes se liquidan con el saldo disponible.",
       noPositionsSell: "Aún no hay posiciones que vender. Compre un instrumento primero.",
-      disabled: "La negociación está restringida. Contacte con su equipo de relación."
+      disabled: "La negociación está restringida. Contacte con su equipo de relación.",
+      reviewTitle: "Revise esta orden",
+      reviewCaption: "La orden se ejecuta al precio indicativo cuando confirme.",
+      confirmOrder: "Confirmar orden",
+      reviewBack: "Volver",
+      quantityRequired: "Introduzca una cantidad mayor que cero.",
+      buyingPower: "La orden requiere {amount}; hay {available} disponibles.",
+      estimate: "Valor estimado"
     },
     ledger: {
       errors: {

@@ -107,8 +107,8 @@ export const es: Messages = {
 
   "portfolio.eyebrow": "Portal de clientes · Cartera",
   "portfolio.title": "Cartera",
-  "portfolio.subtitle": "Mandato {mandate} · divisa base {currency} · valorada {date}",
-  "portfolio.subtitle.notValued": "Mandato {mandate} · divisa base {currency} · pendiente de valoración",
+  "portfolio.subtitle": "{mandate} · divisa base {currency} · valorada {date}",
+  "portfolio.subtitle.notValued": "{mandate} · divisa base {currency} · pendiente de valoración",
   "portfolio.status.valued": "Datos a {date}",
   "portfolio.status.notValued": "Pendiente de valoración",
   "portfolio.status.fxAsOf": "Tipos de cambio de referencia: {date}",

@@ -24,6 +24,9 @@ export default async function ClientTransactionsPage() {
     .filter((item) => item.amount < 0)
     .reduce((sum, item) => sum + toBase(item.amount, item.currency), 0);
   const pending = list.filter((item) => item.status === "Pending").length;
+  const pendingTotal = list
+    .filter((item) => item.status === "Pending")
+    .reduce((sum, item) => sum + Math.abs(toBase(item.amount, item.currency)), 0);
 
   // Activity mix by transaction type, translated into base currency first.
   const byType = Array.from(
@@ -85,9 +88,9 @@ export default async function ClientTransactionsPage() {
           <span className="kpi-foot">{copy.cashOutFoot}</span>
         </article>
         <article className="panel kpi-card">
-          <span className="kpi-label">{copy.incomeYtd}</span>
-          <strong className="kpi-value">—</strong>
-          <span className="kpi-foot">{copy.incomeUnavailable}</span>
+          <span className="kpi-label">{copy.pendingTotal}</span>
+          <strong className="kpi-value">{formatMoney(pendingTotal)}</strong>
+          <span className="kpi-foot">{interpolate(copy.pendingFoot, { count: pending })}</span>
         </article>
         </section>
       )}
