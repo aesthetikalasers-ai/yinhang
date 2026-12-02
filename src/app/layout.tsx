@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getLocale } from "@/lib/i18n";
+import { htmlLang } from "@/lib/i18n/html-lang";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,9 +9,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
+
   return (
-    <html lang="en">
+    <html lang={htmlLang(locale)}>
       <body>{children}</body>
     </html>
   );

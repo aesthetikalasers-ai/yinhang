@@ -4,93 +4,100 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { ArrowRight } from "lucide-react";
 import { signIn, signUp, type AuthState } from "@/lib/auth/actions";
+import type { Messages, MessageKey } from "@/lib/i18n/messages/en";
 
-export function SignInForm() {
+/** A client component cannot receive the server translator, only the data. */
+type TranslateProps = { messages: Messages };
+const makeT = (messages: Messages) => (key: MessageKey) => messages[key];
+
+export function SignInForm({ messages }: TranslateProps) {
+  const t = makeT(messages);
   const [state, formAction, pending] = useActionState<AuthState, FormData>(signIn, null);
 
   return (
     <form className="signin-form" action={formAction} noValidate>
       <label>
-        <span>Email address</span>
+        <span>{t("auth.email")}</span>
         <input
           type="email"
           name="email"
-          placeholder="name@example.com"
+          placeholder={t("auth.emailPlaceholder")}
           autoComplete="username"
           spellCheck={false}
           required
         />
       </label>
       <label>
-        <span>Password</span>
+        <span>{t("auth.password")}</span>
         <input
           type="password"
           name="password"
-          placeholder="Enter your password"
+          placeholder={t("auth.passwordPlaceholder")}
           autoComplete="current-password"
           required
         />
       </label>
       <label className="signin-row">
         <input type="checkbox" name="remember" />
-        <span>Remember this device</span>
+        <span>{t("auth.remember")}</span>
       </label>
       {state?.error && <p className="form-error" role="alert">{state.error}</p>}
       <button className="primary-action large signin-submit" type="submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? t("auth.signingIn") : t("auth.signIn")}
         {!pending && <ArrowRight size={15} aria-hidden="true" />}
       </button>
       <div className="signin-links">
-        <span>Forgot password</span>
-        <Link href="/register">Open an account</Link>
+        <span>{t("auth.forgot")}</span>
+        <Link href="/register">{t("auth.openAccount")}</Link>
       </div>
     </form>
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ messages }: TranslateProps) {
+  const t = makeT(messages);
   const [state, formAction, pending] = useActionState<AuthState, FormData>(signUp, null);
 
   return (
     <form className="signin-form" action={formAction} noValidate>
       <label>
-        <span>Full name</span>
+        <span>{t("auth.fullName")}</span>
         <input
           type="text"
           name="displayName"
-          placeholder="As it should appear on your statements"
+          placeholder={t("auth.fullNamePlaceholder")}
           autoComplete="name"
           required
         />
       </label>
       <label>
-        <span>Email address</span>
+        <span>{t("auth.email")}</span>
         <input
           type="email"
           name="email"
-          placeholder="name@example.com"
+          placeholder={t("auth.emailPlaceholder")}
           autoComplete="username"
           spellCheck={false}
           required
         />
       </label>
       <label>
-        <span>Password</span>
+        <span>{t("auth.password")}</span>
         <input
           type="password"
           name="password"
-          placeholder="At least 10 characters"
+          placeholder={t("auth.passwordHint")}
           autoComplete="new-password"
           minLength={10}
           required
         />
       </label>
       <label>
-        <span>Confirm password</span>
+        <span>{t("auth.confirmPassword")}</span>
         <input
           type="password"
           name="confirmPassword"
-          placeholder="Re-enter your password"
+          placeholder={t("auth.confirmPlaceholder")}
           autoComplete="new-password"
           minLength={10}
           required
@@ -98,11 +105,11 @@ export function RegisterForm() {
       </label>
       {state?.error && <p className="form-error" role="alert">{state.error}</p>}
       <button className="primary-action large signin-submit" type="submit" disabled={pending}>
-        {pending ? "Creating account…" : "Create account"}
+        {pending ? t("auth.creating") : t("auth.createAccount")}
         {!pending && <ArrowRight size={15} aria-hidden="true" />}
       </button>
       <div className="signin-links">
-        <span>Your client number is issued on registration</span>
+        <span>{t("auth.clientNumberNote")}</span>
       </div>
     </form>
   );

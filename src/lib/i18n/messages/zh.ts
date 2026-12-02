@@ -1,0 +1,91 @@
+import type { Messages } from "./en";
+
+/** 中文（简体） */
+export const zh: Messages = {
+  "brand.privateWealth": "私人财富",
+  "brand.privateBanking": "私人银行",
+  "brand.operatorConsole": "运营控制台",
+
+  "landing.eyebrow": "私人银行与财富管理",
+  "landing.title": "瑞穗银行。每一分资产，审慎以待。",
+  "landing.body":
+    "组合全局管理、严谨的报告体系，以及与客户团队的直接沟通——汇聚于同一个安全平台。",
+  "landing.assurance.mfa": "每次登录均启用多因素验证",
+  "landing.assurance.archive": "加密文档库与完整审计记录",
+  "landing.cap1.title": "全局视图",
+  "landing.cap1.copy": "跨全部委托与币种的组合市值、配置与业绩。",
+  "landing.cap2.title": "报告与对账单",
+  "landing.cap2.copy": "季度合并对账单、估值报告与税务摘要。",
+  "landing.cap3.title": "合规流程",
+  "landing.cap3.copy": "KYC 审核、风险测评与资金来源文件。",
+  "landing.cap4.title": "客户服务",
+  "landing.cap4.copy": "与客户经理的安全消息往来及文件交换。",
+  "landing.footer.left": "瑞穗银行 · 全球托管与顾问业务",
+  "landing.footer.right": "客户门户中显示的金额，均以页面所示估值日期为准。",
+
+  "auth.signIn.title": "客户登录",
+  "auth.signIn.sub": "请使用账户登记的邮箱与密码登录。",
+  "auth.signIn.help": "需要帮助？请联系您的客户经理或私人银行服务台。",
+  "auth.email": "邮箱地址",
+  "auth.emailPlaceholder": "name@example.com",
+  "auth.password": "密码",
+  "auth.passwordPlaceholder": "请输入密码",
+  "auth.remember": "记住此设备",
+  "auth.signIn": "登录",
+  "auth.signingIn": "正在登录…",
+  "auth.forgot": "忘记密码",
+  "auth.openAccount": "开立账户",
+  "auth.fullName": "姓名",
+  "auth.fullNamePlaceholder": "与对账单一致的姓名",
+  "auth.passwordHint": "至少 10 个字符",
+  "auth.confirmPassword": "确认密码",
+  "auth.confirmPlaceholder": "请再次输入密码",
+  "auth.createAccount": "创建账户",
+  "auth.creating": "正在创建…",
+  "auth.clientNumberNote": "客户号将在注册时发放",
+  "auth.backToSignIn": "返回登录",
+
+  "register.eyebrow": "客户开户",
+  "register.title": "开启私人银行服务。",
+  "register.body":
+    "登记资料后即获得客户号。首笔指令前，客户团队将完成身份核验。",
+
+  "register.assurance.hash": "密码经加盐哈希存储，绝不明文保存",
+  "register.assurance.session": "每次登录都会签发一个已签名、HttpOnly 的会话",
+  "register.signUp.title": "创建您的账户",
+  "register.signUp.sub":
+    "姓名与邮箱将按您填写的内容，原样呈现在每一份对账单与报告中。",
+  "register.already": "已注册？",
+  "register.signInLink": "立即登录",
+  "staff.title": "员工登录",
+  "staff.sub":
+    "受限区域。可在此冻结客户账户；填写的原因将在客户下次访问时向其展示。",
+  "staff.help": "仅供授权员工使用。所有操作均可追溯至您的账户。",
+
+  "nav.workspace": "客户工作区",
+  "nav.primary": "客户主导航",
+  "nav.client": "客户导航",
+  "nav.overview": "总览",
+  "nav.profile": "资料",
+  "nav.accounts": "账户",
+  "nav.portfolio": "组合",
+  "nav.holdings": "持仓",
+  "nav.transactions": "交易",
+  "nav.documents": "文档",
+  "nav.statements": "对账单",
+  "nav.notifications": "通知",
+  "nav.messages": "消息",
+  "nav.settings": "设置",
+  "nav.more": "更多",
+  "nav.home": "首页",
+  "nav.yourAccount": "您的账户",
+
+  "header.clientPortal": "客户门户",
+  "header.clientNumber": "客户号",
+  "header.baseCurrency": "基准货币",
+
+  "action.signOut": "退出登录",
+  "action.language": "语言",
+  "action.closeMenu": "关闭菜单",
+  "action.skipToContent": "跳至主要内容"
+};

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getSessionUser } from "@/lib/auth/user";
+import { getI18n } from "@/lib/i18n";
 import { listNotices } from "@/lib/notification/store";
 import { AppShellChrome } from "./app-shell-chrome";
 import { FrozenDialog } from "./frozen-dialog";
@@ -19,6 +20,8 @@ import { NoticeDialog } from "./notice-dialog";
 export async function AppShell({ children }: { area?: "client" | "admin"; children: ReactNode }) {
   const user = await getSessionUser();
   if (!user) redirect("/");
+
+  const { locale, messages } = await getI18n();
 
   if (user.status === "frozen") {
     return (
@@ -48,6 +51,8 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
 
   return (
     <AppShellChrome
+      locale={locale}
+      messages={messages}
       user={{
         displayName: user.displayName,
         initials: user.initials,

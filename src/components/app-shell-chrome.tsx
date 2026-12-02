@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { BrandLockup } from "@/components/brand-logo";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import type { Locale, Messages, MessageKey } from "@/lib/i18n/messages/en";
 
 export type ShellUser = {
   displayName: string;
@@ -19,22 +21,33 @@ export type ShellUser = {
 };
 
 const clientLinks = [
-  { href: "/client", label: "Overview", icon: LayoutDashboard },
-  { href: "/client/profile", label: "Profile", icon: UserRound },
-  { href: "/client/accounts", label: "Accounts", icon: Wallet },
-  { href: "/client/portfolio", label: "Portfolio", icon: TrendingUp },
-  { href: "/client/holdings", label: "Holdings", icon: Briefcase },
-  { href: "/client/transactions", label: "Transactions", icon: Activity },
-  { href: "/client/documents", label: "Documents", icon: Folder },
-  { href: "/client/statements", label: "Statements", icon: FileText },
-  { href: "/client/notifications", label: "Notifications", icon: Bell },
-  { href: "/client/messages", label: "Messages", icon: MessageSquare },
-  { href: "/client/settings", label: "Settings", icon: Settings }
-];
+  { href: "/client", key: "nav.overview", icon: LayoutDashboard },
+  { href: "/client/profile", key: "nav.profile", icon: UserRound },
+  { href: "/client/accounts", key: "nav.accounts", icon: Wallet },
+  { href: "/client/portfolio", key: "nav.portfolio", icon: TrendingUp },
+  { href: "/client/holdings", key: "nav.holdings", icon: Briefcase },
+  { href: "/client/transactions", key: "nav.transactions", icon: Activity },
+  { href: "/client/documents", key: "nav.documents", icon: Folder },
+  { href: "/client/statements", key: "nav.statements", icon: FileText },
+  { href: "/client/notifications", key: "nav.notifications", icon: Bell },
+  { href: "/client/messages", key: "nav.messages", icon: MessageSquare },
+  { href: "/client/settings", key: "nav.settings", icon: Settings }
+] as const;
 
 const primaryHrefs = ["/client", "/client/accounts", "/client/portfolio", "/client/documents"];
 
-export function AppShellChrome({ user, children }: { user: ShellUser; children: ReactNode }) {
+export function AppShellChrome({
+  user,
+  locale,
+  messages,
+  children
+}: {
+  user: ShellUser;
+  locale: Locale;
+  messages: Messages;
+  children: ReactNode;
+}) {
+  const t = (key: MessageKey) => messages[key];
   const pathname = usePathname();
   const primaryLinks = clientLinks.filter((item) => primaryHrefs.includes(item.href));
   const secondaryLinks = clientLinks.filter((item) => !primaryHrefs.includes(item.href));
@@ -90,44 +103,44 @@ export function AppShellChrome({ user, children }: { user: ShellUser; children: 
 
   return (
     <div className="shell">
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <a className="skip-link" href="#main-content">{t("action.skipToContent")}</a>
       <aside className="sidebar">
         <Link href="/client" className="brand" aria-label="瑞穗银行 — Mizuho Bank">
-          <BrandLockup caption="Private wealth" />
+          <BrandLockup caption={t("brand.privateWealth")} />
         </Link>
-        <div className="nav-label">Client workspace</div>
-        <nav className="nav-list" aria-label="Client navigation">
+        <div className="nav-label">{t("nav.workspace")}</div>
+        <nav className="nav-list" aria-label={t("nav.client")}>
           {clientLinks.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || (item.href !== "/client" && pathname.startsWith(`${item.href}/`));
             return (
               <Link
-                key={item.label}
+                key={item.key}
                 href={item.href}
-                title={item.label}
+                title={t(item.key)}
                 aria-current={active ? "page" : undefined}
                 className={active ? "nav-link active" : "nav-link"}
               >
                 <Icon size={16} strokeWidth={1.7} aria-hidden="true" />
-                <span>{item.label}</span>
+                <span>{t(item.key)}</span>
               </Link>
             );
           })}
         </nav>
         <div className="sidebar-foot">
-          <div className="sidebar-foot-row"><span>Client number</span><strong>{user.clientNumber}</strong></div>
-          <div className="sidebar-foot-row"><span>Base currency</span><strong>USD</strong></div>
+          <div className="sidebar-foot-row"><span>{t("header.clientNumber")}</span><strong>{user.clientNumber}</strong></div>
+          <div className="sidebar-foot-row"><span>{t("header.baseCurrency")}</span><strong>USD</strong></div>
         </div>
       </aside>
       <div className="main-area">
-        <nav className="mobile-primary-nav" aria-label="Primary client navigation">
+        <nav className="mobile-primary-nav" aria-label={t("nav.primary")}>
           {primaryLinks.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || (item.href !== "/client" && pathname.startsWith(item.href + "/"));
             return (
               <Link key={item.href} href={item.href} className={active ? "mobile-nav-link active" : "mobile-nav-link"} aria-current={active ? "page" : undefined}>
                 <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span>{item.label === "Overview" ? "Home" : item.label}</span>
+                <span>{item.key === "nav.overview" ? t("nav.home") : t(item.key)}</span>
               </Link>
             );
           })}
@@ -140,14 +153,14 @@ export function AppShellChrome({ user, children }: { user: ShellUser; children: 
             aria-controls="mobile-more-menu"
             onClick={() => setMoreOpen((open) => !open)}
           >
-            <span className="mobile-more-icon">•••</span><span>More</span>
+            <span className="mobile-more-icon">•••</span><span>{t("nav.more")}</span>
           </button>
         </nav>
-        {moreOpen && <button type="button" className="mobile-more-backdrop" aria-label="Close navigation menu" tabIndex={-1} onClick={closeMore} />}
+        {moreOpen && <button type="button" className="mobile-more-backdrop" aria-label={t("action.closeMenu")} tabIndex={-1} onClick={closeMore} />}
         {moreOpen && (
           <div ref={moreMenuRef} id="mobile-more-menu" className="mobile-more-menu" role="dialog" aria-modal="true" aria-labelledby="mobile-more-heading">
             <div className="mobile-more-heading">
-              <span id="mobile-more-heading">Your account</span>
+              <span id="mobile-more-heading">{t("nav.yourAccount")}</span>
               <button type="button" onClick={closeMore} aria-label="Close menu">×</button>
             </div>
             <div className="mobile-more-grid">
@@ -156,7 +169,7 @@ export function AppShellChrome({ user, children }: { user: ShellUser; children: 
                 const active = pathname === item.href || pathname.startsWith(item.href + "/");
                 return (
                   <Link key={item.href} href={item.href} className={active ? "mobile-more-link active" : "mobile-more-link"} aria-current={active ? "page" : undefined} onClick={closeMore}>
-                    <Icon size={18} aria-hidden="true" /><span>{item.label}</span>
+                    <Icon size={18} aria-hidden="true" /><span>{t(item.key)}</span>
                   </Link>
                 );
               })}
@@ -164,14 +177,15 @@ export function AppShellChrome({ user, children }: { user: ShellUser; children: 
           </div>
         )}
         <header className="topbar">
-          <span className="topbar-title">Client portal</span>
+          <span className="topbar-title">{t("header.clientPortal")}</span>
           <div className="topbar-user">
             <span className="topbar-user-meta">
               <strong>{user.displayName}</strong>
               <small>{user.clientNumber} · {user.segment}</small>
             </span>
             <span className="avatar" aria-hidden="true">{user.initials}</span>
-            <SignOutButton />
+            <LocaleSwitcher locale={locale} label={t("action.language")} variant="compact" />
+            <SignOutButton label={t("action.signOut")} />
           </div>
         </header>
         <main id="main-content" className="content" tabIndex={-1}>{children}</main>

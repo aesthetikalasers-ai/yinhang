@@ -3,47 +3,46 @@ import { redirect } from "next/navigation";
 import { Lock, ShieldCheck } from "lucide-react";
 import { RegisterForm } from "@/components/auth-forms";
 import { BrandLockup } from "@/components/brand-logo";
+import { LocaleSwitcher } from "@/components/locale-switcher";
 import { getSessionUser } from "@/lib/auth/user";
+import { getI18n } from "@/lib/i18n";
 
 export const metadata = {
-  title: "Open an account · 瑞穗银行"
+  title: "Open an account · Mizuho Bank"
 };
 
 export default async function RegisterPage() {
   const user = await getSessionUser();
   if (user) redirect("/client");
 
+  const { locale, messages, t } = await getI18n();
+
   return (
     <main className="landing">
       <header className="landing-nav">
         <Link href="/" className="brand" style={{ padding: 0 }}>
-          <BrandLockup caption="Private banking" height={42} />
+          <BrandLockup caption={t("brand.privateBanking")} height={42} />
         </Link>
-        <span className="landing-nav-note">Client onboarding · 24/7</span>
+        <LocaleSwitcher locale={locale} label={t("action.language")} />
       </header>
 
       <section className="landing-hero">
         <div className="landing-hero-copy">
-          <span className="eyebrow">Client onboarding</span>
-          <h1>开立您的财富管理账户。</h1>
-          <p>
-            Register once to receive your client number. Accounts, positions and statements appear
-            in the portal as soon as they are opened by your relationship team.
-          </p>
+          <span className="eyebrow">{t("register.eyebrow")}</span>
+          <h1>{t("register.title")}</h1>
+          <p>{t("register.body")}</p>
           <ul className="landing-assurance">
-            <li><Lock size={13} /> Passwords are salted and hashed — never stored in plain text</li>
-            <li><ShieldCheck size={13} /> Each sign-in issues a signed, HttpOnly session</li>
+            <li><Lock size={13} aria-hidden="true" /> {t("register.assurance.hash")}</li>
+            <li><ShieldCheck size={13} aria-hidden="true" /> {t("register.assurance.session")}</li>
           </ul>
         </div>
 
         <aside className="signin-card">
-          <h2>Create your account</h2>
-          <p className="signin-sub">
-            Your name and email address are used exactly as entered on every statement and report.
-          </p>
-          <RegisterForm />
+          <h2>{t("register.signUp.title")}</h2>
+          <p className="signin-sub">{t("register.signUp.sub")}</p>
+          <RegisterForm messages={messages} />
           <p className="signin-help">
-            Already registered? <Link href="/">Sign in</Link>
+            {t("register.already")} <Link href="/">{t("register.signInLink")}</Link>
           </p>
         </aside>
       </section>

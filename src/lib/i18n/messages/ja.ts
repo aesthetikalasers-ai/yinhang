@@ -1,0 +1,91 @@
+import type { Messages } from "./en";
+
+/** 日本語 */
+export const ja: Messages = {
+  "brand.privateWealth": "プライベートウェルス",
+  "brand.privateBanking": "プライベートバンキング",
+  "brand.operatorConsole": "管理コンソール",
+
+  "landing.eyebrow": "プライベートバンキングおよび資産管理",
+  "landing.title": "みずほ銀行。すべての資産を、慎重に。",
+  "landing.body":
+    "ポートフォリオの一元管理、規律あるレポーティング、そして担当チームへの直接アクセス。ひとつの安全なプラットフォームでご提供します。",
+  "landing.assurance.mfa": "すべてのサインインで多要素認証",
+  "landing.assurance.archive": "暗号化された書類保管と監査証跡",
+  "landing.cap1.title": "一元管理",
+  "landing.cap1.copy": "すべての運用方針と通貨にわたる評価額・配分・実績。",
+  "landing.cap2.title": "レポートと明細",
+  "landing.cap2.copy": "四半期の統合報告書、評価レポート、税務サマリー。",
+  "landing.cap3.title": "コンプライアンス業務",
+  "landing.cap3.copy": "本人確認審査、リスクプロファイリング、資金源書類。",
+  "landing.cap4.title": "リレーションサービス",
+  "landing.cap4.copy": "担当者との安全なメッセージと書類のやり取り。",
+  "landing.footer.left": "みずほ銀行 · グローバルカストディおよびアドバイザリー業務",
+  "landing.footer.right": "クライアントポータルに表示される金額は、表示された評価日時点のものです。",
+
+  "auth.signIn.title": "クライアントサインイン",
+  "auth.signIn.sub": "ご登録のメールアドレスとパスワードでサインインしてください。",
+  "auth.signIn.help": "お困りの際は、担当者またはプライベートバンクのサービスデスクまでご連絡ください。",
+  "auth.email": "メールアドレス",
+  "auth.emailPlaceholder": "name@example.com",
+  "auth.password": "パスワード",
+  "auth.passwordPlaceholder": "パスワードを入力",
+  "auth.remember": "この端末を記憶する",
+  "auth.signIn": "サインイン",
+  "auth.signingIn": "サインイン中…",
+  "auth.forgot": "パスワードをお忘れの方",
+  "auth.openAccount": "口座を開設する",
+  "auth.fullName": "氏名",
+  "auth.fullNamePlaceholder": "明細に表示される氏名",
+  "auth.passwordHint": "10文字以上",
+  "auth.confirmPassword": "パスワードの確認",
+  "auth.confirmPlaceholder": "パスワードを再入力",
+  "auth.createAccount": "アカウントを作成",
+  "auth.creating": "作成中…",
+  "auth.clientNumberNote": "お客さま番号は登録時に発行されます",
+  "auth.backToSignIn": "サインインに戻る",
+
+  "register.eyebrow": "口座開設",
+  "register.title": "プライベートバンキングのご利用開始。",
+  "register.body":
+    "情報をご登録いただくとお客さま番号が発行されます。最初のご指示の前に、担当チームが本人確認を完了します。",
+
+  "register.assurance.hash": "パスワードはソルト付きハッシュで保存され、平文では保持されません",
+  "register.assurance.session": "サインインごとに署名済みの HttpOnly セッションを発行します",
+  "register.signUp.title": "アカウントの作成",
+  "register.signUp.sub":
+    "氏名とメールアドレスは、入力どおりにすべての明細・レポートに記載されます。",
+  "register.already": "すでに登録済みですか？",
+  "register.signInLink": "サインイン",
+  "staff.title": "職員サインイン",
+  "staff.sub":
+    "関係者限定。ここでクライアント口座を凍結できます。入力した理由は、次回のリクエスト時にクライアントへ表示されます。",
+  "staff.help": "許可された職員のみ。すべての操作はご自身のアカウントに記録されます。",
+
+  "nav.workspace": "クライアントワークスペース",
+  "nav.primary": "クライアント主要ナビゲーション",
+  "nav.client": "クライアントナビゲーション",
+  "nav.overview": "概要",
+  "nav.profile": "プロフィール",
+  "nav.accounts": "口座",
+  "nav.portfolio": "ポートフォリオ",
+  "nav.holdings": "保有銘柄",
+  "nav.transactions": "取引履歴",
+  "nav.documents": "書類",
+  "nav.statements": "報告書",
+  "nav.notifications": "お知らせ",
+  "nav.messages": "メッセージ",
+  "nav.settings": "設定",
+  "nav.more": "その他",
+  "nav.home": "ホーム",
+  "nav.yourAccount": "お客さま情報",
+
+  "header.clientPortal": "クライアントポータル",
+  "header.clientNumber": "お客さま番号",
+  "header.baseCurrency": "基準通貨",
+
+  "action.signOut": "サインアウト",
+  "action.language": "言語",
+  "action.closeMenu": "メニューを閉じる",
+  "action.skipToContent": "本文へスキップ"
+};

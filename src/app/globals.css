@@ -2277,6 +2277,8 @@ body:has(> .landing) {
 
 .admin-auth-brand { display:flex; align-items:center; gap:10px; margin-bottom:22px; }
 
+.admin-auth-locale { display:flex; justify-content:center; margin-top:6px; }
+
 .admin-auth-brand .brand-name {
   color:var(--ink-strong); font-family:Georgia,serif; font-size:15px;
 }
@@ -2345,7 +2347,30 @@ body:has(> .landing) {
   .ledger-form + .ledger-form { border-left:0; border-top:1px solid var(--line-2); }
 }
 
-/* ---------- Operator console: client record ---------- */
+/* ---------- Language switcher ---------- */
+
+.locale-switch {
+  display:inline-flex; align-items:center; gap:7px;
+  border:1px solid var(--line-3); border-radius:8px;
+  padding:0 8px; background:var(--surface);
+  color:var(--muted);
+}
+.locale-switch:focus-within { border-color:var(--forest-line-strong); }
+.locale-switch[data-pending="true"] { opacity:.6; }
+
+.locale-switch select {
+  min-height:30px; border:0; outline:none; background:transparent;
+  color:var(--text-1); font-family:inherit; font-size:11px;
+  cursor:pointer; padding-right:2px;
+}
+
+.locale-switch.compact select { min-height:26px; font-size:10.5px; }
+
+@media (max-width:760px) {
+  .locale-switch { padding:0 6px; }
+  .locale-switch select { font-size:10.5px; }
+}
+
 
 .admin-success {
   margin:0 0 16px; border:1px solid var(--forest-line); border-radius:9px;

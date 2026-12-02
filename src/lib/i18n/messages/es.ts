@@ -1,0 +1,91 @@
+import type { Messages } from "./en";
+
+/** Español */
+export const es: Messages = {
+  "brand.privateWealth": "Patrimonio privado",
+  "brand.privateBanking": "Banca privada",
+  "brand.operatorConsole": "Consola de operaciones",
+
+  "landing.eyebrow": "Banca privada y gestión de patrimonios",
+  "landing.title": "Mizuho Bank. Cada posición, sopesada con cuidado.",
+  "landing.body":
+    "Supervisión consolidada de la cartera, informes rigurosos y acceso directo a su equipo de relación, todo en una única plataforma segura.",
+  "landing.assurance.mfa": "Autenticación multifactor en cada inicio de sesión",
+  "landing.assurance.archive": "Archivo documental cifrado y pista de auditoría",
+  "landing.cap1.title": "Visión consolidada",
+  "landing.cap1.copy": "Valor, asignación y rentabilidad de la cartera en cada mandato y divisa.",
+  "landing.cap2.title": "Informes y extractos",
+  "landing.cap2.copy": "Extractos consolidados trimestrales, informes de valoración y resúmenes fiscales.",
+  "landing.cap3.title": "Flujo de cumplimiento",
+  "landing.cap3.copy": "Revisión KYC, perfil de riesgo y documentación del origen de fondos.",
+  "landing.cap4.title": "Servicio de relación",
+  "landing.cap4.copy": "Mensajería segura con su gestor e intercambio de documentos.",
+  "landing.footer.left": "Mizuho Bank · Custodia global y operaciones de asesoramiento",
+  "landing.footer.right": "Los importes del portal se muestran a la fecha de valoración indicada.",
+
+  "auth.signIn.title": "Acceso de clientes",
+  "auth.signIn.sub": "Acceda con el correo electrónico y la contraseña registrados en su cuenta.",
+  "auth.signIn.help": "¿Necesita ayuda? Contacte con su gestor o con el servicio de banca privada.",
+  "auth.email": "Correo electrónico",
+  "auth.emailPlaceholder": "nombre@ejemplo.com",
+  "auth.password": "Contraseña",
+  "auth.passwordPlaceholder": "Introduzca su contraseña",
+  "auth.remember": "Recordar este dispositivo",
+  "auth.signIn": "Acceder",
+  "auth.signingIn": "Accediendo…",
+  "auth.forgot": "He olvidado mi contraseña",
+  "auth.openAccount": "Abrir una cuenta",
+  "auth.fullName": "Nombre completo",
+  "auth.fullNamePlaceholder": "Tal como debe figurar en sus extractos",
+  "auth.passwordHint": "Al menos 10 caracteres",
+  "auth.confirmPassword": "Confirmar contraseña",
+  "auth.confirmPlaceholder": "Vuelva a introducir la contraseña",
+  "auth.createAccount": "Crear cuenta",
+  "auth.creating": "Creando cuenta…",
+  "auth.clientNumberNote": "Su número de cliente se emite al registrarse",
+  "auth.backToSignIn": "Volver al acceso",
+
+  "register.eyebrow": "Alta de clientes",
+  "register.title": "Inicie una relación de banca privada.",
+  "register.body":
+    "Registre sus datos para recibir un número de cliente. Su equipo de relación completa la verificación de identidad antes de la primera instrucción.",
+
+  "register.assurance.hash": "Las contraseñas se almacenan con sal y hash, nunca en texto plano",
+  "register.assurance.session": "Cada inicio de sesión emite una sesión firmada y HttpOnly",
+  "register.signUp.title": "Cree su cuenta",
+  "register.signUp.sub":
+    "Su nombre y correo se utilizan tal como se introducen en cada extracto e informe.",
+  "register.already": "¿Ya está registrado?",
+  "register.signInLink": "Acceder",
+  "staff.title": "Acceso del personal",
+  "staff.sub":
+    "Área restringida. Aquí pueden congelarse cuentas de clientes; el motivo indicado se muestra al cliente en su siguiente solicitud.",
+  "staff.help": "Solo personal autorizado. Todas las acciones son atribuibles a su cuenta.",
+
+  "nav.workspace": "Espacio de cliente",
+  "nav.primary": "Navegación principal del cliente",
+  "nav.client": "Navegación de cliente",
+  "nav.overview": "Resumen",
+  "nav.profile": "Perfil",
+  "nav.accounts": "Cuentas",
+  "nav.portfolio": "Cartera",
+  "nav.holdings": "Posiciones",
+  "nav.transactions": "Movimientos",
+  "nav.documents": "Documentos",
+  "nav.statements": "Extractos",
+  "nav.notifications": "Notificaciones",
+  "nav.messages": "Mensajes",
+  "nav.settings": "Ajustes",
+  "nav.more": "Más",
+  "nav.home": "Inicio",
+  "nav.yourAccount": "Su cuenta",
+
+  "header.clientPortal": "Portal de clientes",
+  "header.clientNumber": "Número de cliente",
+  "header.baseCurrency": "Divisa base",
+
+  "action.signOut": "Cerrar sesión",
+  "action.language": "Idioma",
+  "action.closeMenu": "Cerrar menú",
+  "action.skipToContent": "Ir al contenido principal"
+};
