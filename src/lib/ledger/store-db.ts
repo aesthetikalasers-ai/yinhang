@@ -227,7 +227,7 @@ export async function recordDeposit(
         account: { select: { maskedNumber: true } }
       }
     });
-  });
+  }, { maxWait: 10_000, timeout: 20_000 });
 
   return toTransaction(created);
 }
@@ -329,7 +329,7 @@ export async function trade(
     });
 
     return { created, position };
-  });
+  }, { maxWait: 10_000, timeout: 20_000 });
 
   return {
     transaction: toTransaction(result.created),
@@ -344,9 +344,113 @@ export async function trade(
 }
 
 /**
- * Operator-driven credit (positive) or debit (negative) against one account.
- * The debit path refuses to push the available balance below zero.
+ * Guarantee the client holds one current account, opening it if missing.
+ * Used at registration; the portal never exposes a second one.
  */
+export async function ensureClientAccount(userId: string): Promise<LedgerAccount> {
+  const existing = await prisma.appBankAccount.findFirst({
+    where: { ownerId: userId, type: "Current" },
+    orderBy: { openedAt: "asc" }
+  });
+  if (existing) return toAccount(existing);
+
+  const maskedNumber = await nextMaskedNumber(userId);
+  const created = await prisma.appBankAccount.create({
+    data: {
+      ownerId: userId,
+      maskedNumber,
+      name: "Private Current Account",
+      type: "Current",
+      currency: "USD",
+      balance: 0,
+      available: 0,
+      status: "ACTIVE"
+    }
+  });
+  return toAccount(created);
+}
+
+export type TransferResult = {
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; maskedNumber: string };
+};
+
+/**
+ * Move money to another client's account, addressed by their client number.
+ * Both sides commit together, so a debit never lands without its credit.
+ */
+export async function transfer(
+  userId: string,
+  input: { fromAccountId: string; toClientNumber: string; amount: number; reference: string }
+): Promise<TransferResult> {
+  const value = round2(input.amount);
+  if (!(value > 0)) throw new Error("INVALID_AMOUNT");
+
+  const result = await prisma.$transaction(async (tx) => {
+    const from = await tx.appBankAccount.findFirst({
+      where: { id: input.fromAccountId, ownerId: userId }
+    });
+    if (!from) throw new Error("ACCOUNT_NOT_FOUND");
+    if (round2(num(from.available)) + 0.005 < value) throw new Error("INSUFFICIENT_FUNDS");
+
+    const target = await tx.appAccount.findUnique({
+      where: { clientNumber: input.toClientNumber.trim() },
+      select: {
+        id: true,
+        clientNumber: true,
+        bankAccounts: { orderBy: { openedAt: "asc" }, take: 1 }
+      }
+    });
+    if (!target) throw new Error("RECIPIENT_NOT_FOUND");
+    if (target.id === userId) throw new Error("SAME_ACCOUNT");
+
+    const to = target.bankAccounts[0];
+    if (!to) throw new Error("RECIPIENT_NOT_FOUND");
+    if (to.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
+
+    await tx.appBankAccount.update({
+      where: { id: from.id },
+      data: { balance: { decrement: value }, available: { decrement: value } }
+    });
+    await tx.appBankAccount.update({
+      where: { id: to.id },
+      data: { balance: { increment: value }, available: { increment: value } }
+    });
+
+    const label = input.reference.trim();
+    const outgoing = await tx.appTransaction.create({
+      data: {
+        ownerId: userId,
+        accountId: from.id,
+        description: label || `Transfer to ${target.clientNumber}`,
+        type: "TRANSFER_OUT",
+        amount: -value,
+        currency: from.currency,
+        status: "POSTED"
+      },
+      select: transactionSelect
+    });
+
+    await tx.appTransaction.create({
+      data: {
+        ownerId: target.id,
+        accountId: to.id,
+        description: label || `Transfer from ${from.maskedNumber}`,
+        type: "TRANSFER_IN",
+        amount: value,
+        currency: to.currency,
+        status: "POSTED"
+      }
+    });
+
+    return {
+      transaction: toTransaction(outgoing),
+      recipient: { clientNumber: target.clientNumber, maskedNumber: to.maskedNumber }
+    };
+  }, { maxWait: 10_000, timeout: 20_000 });
+
+  return result;
+}
 export async function adjustBalance(
   userId: string,
   accountId: string,
@@ -381,7 +485,7 @@ export async function adjustBalance(
       },
       select: transactionSelect
     });
-  });
+  }, { maxWait: 10_000, timeout: 20_000 });
 
   return toTransaction(created);
 }

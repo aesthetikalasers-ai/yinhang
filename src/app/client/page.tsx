@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, TrendingUp, Wallet, PieChart, FileText, ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, TrendingUp, Wallet, PieChart, Activity, ChevronRight, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { AreaChart, DonutChart, Sparkline, WeightBar } from "@/components/charts";
@@ -18,7 +18,7 @@ export default async function ClientPreviewPage() {
     { href: "/client/accounts", label: "Accounts", detail: `${accounts.length} accounts · ${formatMoney(summary.cash, "USD", true)} cash`, icon: Wallet },
     { href: "/client/portfolio", label: "Portfolio", detail: `${formatPct(summary.ytdReturnPct)} year to date`, icon: PieChart },
     { href: "/client/holdings", label: "Holdings", detail: `${holdings.length} positions`, icon: TrendingUp },
-    { href: "/client/statements", label: "Statements", detail: statements.length ? `Latest: ${statements[0].periodLabel}` : "No statements", icon: FileText }
+    { href: "/client/transactions", label: "Transactions", detail: `${transactions.length} entries this period`, icon: Activity }
   ];
 
   return (

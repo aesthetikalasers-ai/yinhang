@@ -27,14 +27,11 @@ const clientLinks = [
   { href: "/client/portfolio", key: "nav.portfolio", icon: TrendingUp },
   { href: "/client/holdings", key: "nav.holdings", icon: Briefcase },
   { href: "/client/transactions", key: "nav.transactions", icon: Activity },
-  { href: "/client/documents", key: "nav.documents", icon: Folder },
-  { href: "/client/statements", key: "nav.statements", icon: FileText },
   { href: "/client/notifications", key: "nav.notifications", icon: Bell },
-  { href: "/client/messages", key: "nav.messages", icon: MessageSquare },
   { href: "/client/settings", key: "nav.settings", icon: Settings }
 ] as const;
 
-const primaryHrefs = ["/client", "/client/accounts", "/client/portfolio", "/client/documents"];
+const primaryHrefs = ["/client", "/client/accounts", "/client/portfolio", "/client/notifications"];
 
 export function AppShellChrome({
   user,

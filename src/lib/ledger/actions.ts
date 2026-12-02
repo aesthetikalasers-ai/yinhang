@@ -11,7 +11,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/user";
 import { fxRates, type Currency } from "@/lib/client-data";
-import { openAccount, recordDeposit, trade } from "./store";
+import { recordDeposit, trade, transfer } from "./store";
 
 export type LedgerState = { error?: string; success?: string } | null;
 
@@ -32,28 +32,35 @@ function refreshViews() {
   revalidatePath("/client/profile");
 }
 
-export async function openAccountAction(_previous: LedgerState, formData: FormData): Promise<LedgerState> {
+/** Move money to another client's account, addressed by their client number. */
+export async function transferAction(_previous: LedgerState, formData: FormData): Promise<LedgerState> {
   const user = await getSessionUser();
   if (!user) redirect("/");
   if (user.status === "frozen") return { error: "This account is frozen." };
 
-  const type = String(formData.get("type") ?? "");
-  const currency = String(formData.get("currency") ?? "");
-  const openingAmount = parseAmount(formData.get("openingAmount"));
+  const accountId = String(formData.get("accountId") ?? "").trim();
+  const toClientNumber = String(formData.get("toClientNumber") ?? "").trim();
+  const amount = parseAmount(formData.get("amount"));
+  const reference = String(formData.get("reference") ?? "");
 
-  if (type !== "Current" && type !== "Deposit") return { error: "Choose an account type." };
-  if (!(currency in fxRates)) return { error: "Choose a supported currency." };
-  if (openingAmount === null) return { error: "Enter a valid opening amount." };
-  if (openingAmount > MAX_AMOUNT) return { error: "The opening amount is too large." };
+  if (!accountId) return { error: "Choose an account to transfer from." };
+  if (!toClientNumber) return { error: "Enter the recipient's client number." };
+  if (amount === null || amount <= 0) return { error: "Enter an amount greater than zero." };
+  if (amount > MAX_AMOUNT) return { error: "The amount is too large." };
 
   try {
-    await openAccount(user.id, { type, currency: currency as Currency, openingAmount });
-  } catch {
-    return { error: "The account could not be opened. Please try again." };
+    const result = await transfer(user.id, { fromAccountId: accountId, toClientNumber, amount, reference });
+    refreshViews();
+    return { success: `Sent ${amount.toFixed(2)} to ${result.recipient.clientNumber}.` };
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (code === "RECIPIENT_NOT_FOUND") return { error: "No client was found with that client number." };
+    if (code === "SAME_ACCOUNT") return { error: "You cannot transfer to your own account." };
+    if (code === "INSUFFICIENT_FUNDS") return { error: "Your available balance is too low for this transfer." };
+    if (code === "CURRENCY_MISMATCH") return { error: "The recipient's account holds a different currency." };
+    if (code === "ACCOUNT_NOT_FOUND") return { error: "That account could not be found." };
+    return { error: "The transfer could not be completed. Please try again." };
   }
-
-  refreshViews();
-  return { success: "Account opened." };
 }
 
 export async function depositAction(_previous: LedgerState, formData: FormData): Promise<LedgerState> {

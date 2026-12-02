@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getSessionUser } from "@/lib/auth/user";
+import { getClientSnapshot } from "@/lib/client-snapshot";
 import { getI18n } from "@/lib/i18n";
-import { listNotices } from "@/lib/notification/store";
 import { AppShellChrome } from "./app-shell-chrome";
 import { FrozenDialog } from "./frozen-dialog";
 import { NoticeDialog } from "./notice-dialog";
@@ -33,7 +33,7 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
     );
   }
 
-  const unread = (await listNotices(user.id))
+  const unread = ((await getClientSnapshot())?.unreadNotices ?? [])
     .filter((notice) => !notice.readAt)
     .map((notice) => ({
       id: notice.id,

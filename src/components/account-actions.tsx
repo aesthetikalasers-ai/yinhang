@@ -1,84 +1,106 @@
 "use client";
 
 import { useActionState } from "react";
-import { Plus, ArrowDownToLine } from "lucide-react";
-import { depositAction, openAccountAction, type LedgerState } from "@/lib/ledger/actions";
+import { ArrowDownToLine, Send } from "lucide-react";
+import { depositAction, transferAction, type LedgerState } from "@/lib/ledger/actions";
 
 export type FundableAccount = { id: string; label: string; currency: string };
 
+/**
+ * The client holds a single account, opened for them at registration, so this
+ * panel funds it and moves money out of it — there is no "open an account"
+ * affordance.
+ */
 export function AccountActions({ accounts }: { accounts: FundableAccount[] }) {
-  const [openState, openFormAction, opening] = useActionState<LedgerState, FormData>(openAccountAction, null);
   const [depositState, depositFormAction, depositing] = useActionState<LedgerState, FormData>(depositAction, null);
+  const [transferState, transferFormAction, sending] = useActionState<LedgerState, FormData>(transferAction, null);
+
+  if (accounts.length === 0) {
+    return (
+      <section className="panel ledger-panel">
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">Account services</h2>
+            <p className="section-caption">Your account is being prepared</p>
+          </div>
+        </div>
+        <p className="ledger-empty ledger-pad">
+          Your private current account has not been created yet. Contact your relationship team if this persists.
+        </p>
+      </section>
+    );
+  }
+
+  const first = accounts[0];
 
   return (
     <section className="panel ledger-panel">
       <div className="panel-head">
         <div>
           <h2 className="panel-title">Account services</h2>
-          <p className="section-caption">Open a new account or fund an existing one</p>
+          <p className="section-caption">Fund your account or send money to another client</p>
         </div>
       </div>
       <div className="ledger-grid">
-        <form className="ledger-form" action={openFormAction} noValidate>
-          <h3 className="ledger-form-title">Open an account</h3>
+        <form className="ledger-form" action={transferFormAction} noValidate>
+          <h3 className="ledger-form-title">Send a transfer</h3>
+          <input type="hidden" name="accountId" value={first.id} />
           <label className="ledger-field">
-            <span>Account type</span>
-            <select name="type" defaultValue="Current">
-              <option value="Current">Private current account</option>
-              <option value="Deposit">Term deposit</option>
-            </select>
+            <span>From</span>
+            <input type="text" value={`${first.label} · ${first.currency}`} readOnly disabled />
           </label>
           <label className="ledger-field">
-            <span>Currency</span>
-            <select name="currency" defaultValue="USD">
-              <option value="USD">USD</option>
-              <option value="EUR">EUR</option>
-              <option value="CHF">CHF</option>
-              <option value="GBP">GBP</option>
-            </select>
+            <span>Recipient client number</span>
+            <input
+              name="toClientNumber"
+              type="text"
+              placeholder="PB-2026-0000"
+              maxLength={40}
+              autoComplete="off"
+              spellCheck={false}
+              required
+            />
           </label>
           <label className="ledger-field">
-            <span>Opening amount</span>
-            <input name="openingAmount" type="number" min="0" step="0.01" defaultValue="0" inputMode="decimal" />
+            <span>Amount</span>
+            <input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" inputMode="decimal" required />
           </label>
-          {openState?.error && <p className="form-error" role="alert">{openState.error}</p>}
-          {openState?.success && <p className="form-success" role="status">{openState.success}</p>}
-          <button className="primary-action" type="submit" disabled={opening}>
-            <Plus size={14} aria-hidden="true" /> {opening ? "Opening…" : "Open account"}
+          <label className="ledger-field">
+            <span>Reference</span>
+            <input name="reference" type="text" placeholder="Shown to both parties" maxLength={80} />
+          </label>
+          {transferState?.error && <p className="form-error" role="alert">{transferState.error}</p>}
+          {transferState?.success && <p className="form-success" role="status">{transferState.success}</p>}
+          <button className="primary-action" type="submit" disabled={sending}>
+            <Send size={14} aria-hidden="true" /> {sending ? "Sending…" : "Send transfer"}
           </button>
         </form>
 
         <form className="ledger-form" action={depositFormAction} noValidate>
-          <h3 className="ledger-form-title">Deposit funds</h3>
-          {accounts.length === 0 ? (
-            <p className="ledger-empty">Open an account first — once it exists you can fund it here.</p>
-          ) : (
-            <>
-              <label className="ledger-field">
-                <span>Into account</span>
-                <select name="accountId" defaultValue={accounts[0].id}>
-                  {accounts.map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.label} · {account.currency}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="ledger-field">
-                <span>Amount</span>
-                <input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" inputMode="decimal" required />
-              </label>
-              <label className="ledger-field">
-                <span>Reference</span>
-                <input name="reference" type="text" placeholder="Incoming transfer" maxLength={80} />
-              </label>
-              {depositState?.error && <p className="form-error" role="alert">{depositState.error}</p>}
-              {depositState?.success && <p className="form-success" role="status">{depositState.success}</p>}
-              <button className="primary-action" type="submit" disabled={depositing}>
-                <ArrowDownToLine size={14} aria-hidden="true" /> {depositing ? "Recording…" : "Record deposit"}
-              </button>
-            </>
-          )}
+          <h3 className="ledger-form-title">Receive funds</h3>
+          <label className="ledger-field">
+            <span>Into account</span>
+            <select name="accountId" defaultValue={first.id}>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.label} · {account.currency}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="ledger-field">
+            <span>Amount</span>
+            <input name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" inputMode="decimal" required />
+          </label>
+          <label className="ledger-field">
+            <span>Reference</span>
+            <input name="reference" type="text" placeholder="Incoming transfer" maxLength={80} />
+          </label>
+          {depositState?.error && <p className="form-error" role="alert">{depositState.error}</p>}
+          {depositState?.success && <p className="form-success" role="status">{depositState.success}</p>}
+          <button className="primary-action" type="submit" disabled={depositing}>
+            <ArrowDownToLine size={14} aria-hidden="true" /> {depositing ? "Recording…" : "Record deposit"}
+          </button>
         </form>
       </div>
     </section>

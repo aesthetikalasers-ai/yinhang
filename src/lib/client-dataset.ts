@@ -8,10 +8,11 @@
  */
 
 import { redirect } from "next/navigation";
-import { getSessionUser, type SessionUser } from "@/lib/auth/user";
+import { getSessionUser, toSessionUser, type SessionUser } from "@/lib/auth/user";
+import { getClientSnapshot } from "@/lib/client-snapshot";
 import { toBase } from "@/lib/client-data";
 import type { Account, Currency, Holding, MessageBody, Statement, Transaction } from "@/lib/client-data";
-import { getLedger, type Ledger, type LedgerAccount, type LedgerTransaction } from "@/lib/ledger/store";
+import type { Ledger, LedgerAccount, LedgerTransaction } from "@/lib/ledger/store";
 import { instrumentBySymbol } from "@/lib/ledger/instruments";
 
 export type ClientProfile = {
@@ -338,9 +339,8 @@ function buildDataset(user: SessionUser, ledger: Ledger): ClientDataset {
 
 /** Resolve the dataset for the signed-in account, or send the visitor to sign in. */
 export async function getClientDataset(): Promise<ClientDataset> {
-  const user = await getSessionUser();
-  if (!user) redirect("/");
+  const snapshot = await getClientSnapshot();
+  if (!snapshot) redirect("/");
 
-  const ledger = await getLedger(user.id);
-  return buildDataset(user, ledger);
+  return buildDataset(toSessionUser(snapshot.user), snapshot.ledger);
 }

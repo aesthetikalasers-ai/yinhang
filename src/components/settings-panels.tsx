@@ -130,7 +130,7 @@ export function SecurityPanel({ security }: { security: SecurityRow[] }) {
                   Changes to {row.label.toLowerCase()} are verified by your relationship team before they take
                   effect. Send a secure message and we will confirm the next step with you.
                 </p>
-                <Link className="text-link" href="/client/messages">Send a secure request</Link>
+                <p className="setting-note">Contact your relationship manager to make this change.</p>
               </div>
             )}
           </li>

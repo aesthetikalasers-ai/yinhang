@@ -8,6 +8,7 @@
  */
 
 import { redirect } from "next/navigation";
+import { ensureClientAccount } from "@/lib/ledger/store";
 import { hashPassword, verifyPassword } from "./password";
 import { createSession, destroySession } from "./session";
 import { createUser, findUserByEmail, normalizeEmail, recordLogin } from "./store";
@@ -73,6 +74,10 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
     }
     throw error;
   }
+
+  // Every client gets their account on registration: there is no separate
+  // "open an account" step and no way to hold more than one.
+  await ensureClientAccount(created.id);
 
   await createSession(created.id);
   redirect("/client");

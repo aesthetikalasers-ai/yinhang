@@ -350,6 +350,133 @@ function fileAdjustBalance(
   });
 }
 
+/**
+ * Every client holds exactly one current account, opened for them at
+ * registration. Callers use this instead of `openAccount` so the portal never
+ * offers a second one.
+ */
+export type TransferResult = {
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; maskedNumber: string };
+};
+
+async function fileResolveRecipient(clientNumber: string) {
+  const { listUsers } = await import("@/lib/auth/store");
+  const users = await listUsers();
+  const target = clientNumber.trim().toLowerCase();
+  return users.find((user) => user.clientNumber.toLowerCase() === target) ?? null;
+}
+
+function fileEnsureClientAccount(userId: string): Promise<LedgerAccount> {
+  return locked(async () => {
+    const all = await readAll();
+    const ledger = all[userId] ?? { accounts: [], transactions: [], holdings: [] };
+
+    const existing = ledger.accounts.find((item) => item.type === "Current");
+    if (existing) return existing;
+
+    const now = new Date().toISOString();
+    const account: LedgerAccount = {
+      id: randomUUID(),
+      maskedNumber: nextMaskedNumber(new Set(ledger.accounts.map((item) => item.maskedNumber))),
+      name: "Private Current Account",
+      type: "Current",
+      currency: "USD",
+      balance: 0,
+      available: 0,
+      openedOn: displayDate(now),
+      occurredAt: now
+    };
+
+    all[userId] = { accounts: [...ledger.accounts, account], transactions: ledger.transactions, holdings: ledger.holdings };
+    await writeAll(all);
+    return account;
+  });
+}
+
+/**
+ * Move money to another client's account, identified by their client number.
+ *
+ * Both sides are written in one mutex pass so the ledger never shows a debit
+ * without its matching credit.
+ */
+function fileTransfer(
+  userId: string,
+  input: { fromAccountId: string; toClientNumber: string; amount: number; reference: string }
+): Promise<TransferResult> {
+  return locked(async () => {
+    const all = await readAll();
+    const source = all[userId];
+    if (!source) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const from = source.accounts.find((item) => item.id === input.fromAccountId);
+    if (!from) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const value = round2(input.amount);
+    if (!(value > 0)) throw new Error("INVALID_AMOUNT");
+    if (value > from.available + 0.005) throw new Error("INSUFFICIENT_FUNDS");
+
+    const target = await fileResolveRecipient(input.toClientNumber);
+    if (!target) throw new Error("RECIPIENT_NOT_FOUND");
+    if (target.id === userId) throw new Error("SAME_ACCOUNT");
+
+    const targetLedger = all[target.id];
+    const to = targetLedger?.accounts[0];
+    if (!to) throw new Error("RECIPIENT_NOT_FOUND");
+    if (to.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
+
+    const now = new Date().toISOString();
+    const label = input.reference.trim();
+
+    const outgoing: LedgerTransaction = {
+      id: randomUUID(),
+      occurredAt: now,
+      date: displayDate(now),
+      description: label || `Transfer to ${target.clientNumber}`,
+      type: "Transfer",
+      account: from.maskedNumber,
+      amount: -value,
+      currency: from.currency,
+      status: "Settled"
+    };
+
+    const incoming: LedgerTransaction = {
+      id: randomUUID(),
+      occurredAt: now,
+      date: displayDate(now),
+      description: label || `Transfer from ${from.maskedNumber}`,
+      type: "Transfer",
+      account: to.maskedNumber,
+      amount: value,
+      currency: to.currency,
+      status: "Settled"
+    };
+
+    all[userId] = {
+      accounts: source.accounts.map((item) =>
+        item.id === from.id
+          ? { ...item, balance: round2(item.balance - value), available: round2(item.available - value) }
+          : item
+      ),
+      transactions: [...source.transactions, outgoing],
+      holdings: source.holdings
+    };
+
+    all[target.id] = {
+      accounts: targetLedger.accounts.map((item) =>
+        item.id === to.id
+          ? { ...item, balance: round2(item.balance + value), available: round2(item.available + value) }
+          : item
+      ),
+      transactions: [...targetLedger.transactions, incoming],
+      holdings: targetLedger.holdings
+    };
+
+    await writeAll(all);
+    return { transaction: outgoing, recipient: { clientNumber: target.clientNumber, maskedNumber: to.maskedNumber } };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Backend selection
 //
@@ -403,4 +530,17 @@ export async function adjustBalance(
 ): Promise<LedgerTransaction> {
   if (databaseEnabled()) return (await dbStore()).adjustBalance(userId, accountId, amount, reference);
   return fileAdjustBalance(userId, accountId, amount, reference);
+}
+
+export async function ensureClientAccount(userId: string): Promise<LedgerAccount> {
+  if (databaseEnabled()) return (await dbStore()).ensureClientAccount(userId);
+  return fileEnsureClientAccount(userId);
+}
+
+export async function transfer(
+  userId: string,
+  input: { fromAccountId: string; toClientNumber: string; amount: number; reference: string }
+): Promise<TransferResult> {
+  if (databaseEnabled()) return (await dbStore()).transfer(userId, input);
+  return fileTransfer(userId, input);
 }

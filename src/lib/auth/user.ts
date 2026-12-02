@@ -6,8 +6,8 @@
  */
 
 import { cache } from "react";
-import { readSession } from "./session";
-import { findUserById, type StoredUser } from "./store";
+import { getClientSnapshot } from "@/lib/client-snapshot";
+import type { StoredUser } from "./store";
 
 export type SessionUser = {
   id: string;
@@ -57,7 +57,7 @@ function lastLoginLabel(iso: string | null): string {
   return `${date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} · ${time}`;
 }
 
-function toSessionUser(user: StoredUser): SessionUser {
+export function toSessionUser(user: StoredUser): SessionUser {
   return {
     id: user.id,
     email: user.email,
@@ -81,12 +81,8 @@ function toSessionUser(user: StoredUser): SessionUser {
   };
 }
 
+/** Backed by the per-request snapshot, so this costs no extra query. */
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
-  const session = await readSession();
-  if (!session) return null;
-
-  const user = await findUserById(session.uid);
-  if (!user) return null;
-
-  return toSessionUser(user);
+  const snapshot = await getClientSnapshot();
+  return snapshot ? toSessionUser(snapshot.user) : null;
 });
