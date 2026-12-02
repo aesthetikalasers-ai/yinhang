@@ -1,0 +1,69 @@
+/**
+ * Resolves the signed-in user for a request.
+ *
+ * Wrapped in React's `cache` so a layout, a page and a server component in the
+ * same render pass share one lookup.
+ */
+
+import { cache } from "react";
+import { readSession } from "./session";
+import { findUserById, type StoredUser } from "./store";
+
+export type SessionUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  firstName: string;
+  initials: string;
+  clientNumber: string;
+  relationshipSince: string;
+  lastLogin: string;
+};
+
+function initialsOf(displayName: string): string {
+  const parts = displayName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "—";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function monthYear(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+}
+
+function lastLoginLabel(iso: string | null): string {
+  if (!iso) return "First session";
+  const date = new Date(iso);
+  const today = new Date();
+  const sameDay =
+    date.getFullYear() === today.getFullYear() &&
+    date.getMonth() === today.getMonth() &&
+    date.getDate() === today.getDate();
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+  if (sameDay) return `Today · ${time}`;
+  return `${date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })} · ${time}`;
+}
+
+function toSessionUser(user: StoredUser): SessionUser {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    firstName: user.displayName.trim().split(/\s+/)[0] ?? user.displayName,
+    initials: initialsOf(user.displayName),
+    clientNumber: user.clientNumber,
+    relationshipSince: monthYear(user.createdAt),
+    lastLogin: lastLoginLabel(user.lastLoginAt)
+  };
+}
+
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
+  const session = await readSession();
+  if (!session) return null;
+
+  const user = await findUserById(session.uid);
+  if (!user) return null;
+
+  return toSessionUser(user);
+});

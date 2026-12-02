@@ -1,0 +1,115 @@
+/**
+ * User records for the sign-in flow.
+ *
+ * Storage is a JSON file under `.data/` so the application runs without a
+ * database server. The interface is deliberately narrow (find / create /
+ * touch) so it can be reimplemented against the existing Prisma `User` model
+ * without touching callers.
+ */
+
+import { randomBytes, randomUUID } from "node:crypto";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+
+export type StoredUser = {
+  id: string;
+  email: string;
+  displayName: string;
+  passwordHash: string;
+  clientNumber: string;
+  createdAt: string;
+  lastLoginAt: string | null;
+};
+
+const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_FILE = path.join(DATA_DIR, "users.json");
+
+/** Serialise writes so two concurrent registrations cannot clobber the file. */
+let queue: Promise<unknown> = Promise.resolve();
+
+function locked<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
+
+async function readAll(): Promise<StoredUser[]> {
+  try {
+    const raw = await fs.readFile(DATA_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as StoredUser[]) : [];
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+async function writeAll(users: StoredUser[]): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(DATA_FILE, JSON.stringify(users, null, 2), "utf8");
+}
+
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+function generateClientNumber(existing: Set<string>): string {
+  const year = new Date().getFullYear();
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const suffix = randomBytes(2).readUInt16BE(0).toString().padStart(5, "0").slice(-4);
+    const candidate = `PB-${year}-${suffix}`;
+    if (!existing.has(candidate)) return candidate;
+  }
+  return `PB-${year}-${Date.now().toString().slice(-4)}`;
+}
+
+export async function findUserByEmail(email: string): Promise<StoredUser | null> {
+  const target = normalizeEmail(email);
+  const users = await readAll();
+  return users.find((user) => user.email === target) ?? null;
+}
+
+export async function findUserById(id: string): Promise<StoredUser | null> {
+  const users = await readAll();
+  return users.find((user) => user.id === id) ?? null;
+}
+
+export function createUser(input: {
+  email: string;
+  displayName: string;
+  passwordHash: string;
+}): Promise<StoredUser> {
+  return locked(async () => {
+    const users = await readAll();
+    const email = normalizeEmail(input.email);
+    if (users.some((user) => user.email === email)) {
+      throw new Error("EMAIL_TAKEN");
+    }
+
+    const user: StoredUser = {
+      id: randomUUID(),
+      email,
+      displayName: input.displayName,
+      passwordHash: input.passwordHash,
+      clientNumber: generateClientNumber(new Set(users.map((item) => item.clientNumber))),
+      createdAt: new Date().toISOString(),
+      lastLoginAt: null
+    };
+
+    await writeAll([...users, user]);
+    return user;
+  });
+}
+
+export function recordLogin(id: string): Promise<void> {
+  return locked(async () => {
+    const users = await readAll();
+    const next = users.map((user) =>
+      user.id === id ? { ...user, lastLoginAt: new Date().toISOString() } : user
+    );
+    await writeAll(next);
+  });
+}

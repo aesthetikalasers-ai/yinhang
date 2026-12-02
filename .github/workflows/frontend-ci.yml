@@ -1,0 +1,39 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Validate Prisma schema and generate client
+        env:
+          DATABASE_URL: "postgresql://placeholder:placeholder@127.0.0.1:5432/private_bank"
+        run: |
+          npx prisma validate
+          npx prisma generate
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        env:
+          # Placeholder only: the session cookie is never signed during a build.
+          AUTH_SECRET: "ci-placeholder-secret-at-least-32-characters"
+        run: npm run build
