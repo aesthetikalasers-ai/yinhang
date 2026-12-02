@@ -148,6 +148,17 @@ Data lives in `.data/` and is git-ignored. Deleting that directory resets every 
 
 ## Connecting Supabase (PostgreSQL)
 
+Shortest path — paste one connection string (Database -> Connection string -> URI):
+
+```bash
+npm run db:setup -- --url "postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
+```
+
+The script derives the pooled URL (6543 + `pgbouncer=true`) and the direct URL (5432), tests the
+connection, and only then writes them to `.env`. Follow with `npx prisma migrate deploy`.
+
+Manual equivalent:
+
 1. Create a project at supabase.com, then open **Project Settings -> Database**.
 2. Copy the two connection strings:
    - **Connection pooling** (port `6543`) -> `DATABASE_URL`. Append `?pgbouncer=true`.

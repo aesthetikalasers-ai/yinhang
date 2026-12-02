@@ -15,7 +15,8 @@
     "operator:list": "node scripts/operator-admin.mjs list",
     "db:check": "node scripts/db-check.mjs",
     "prisma:generate": "prisma generate",
-    "prisma:validate": "prisma validate"
+    "prisma:validate": "prisma validate",
+    "db:setup": "node scripts/db-setup.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
