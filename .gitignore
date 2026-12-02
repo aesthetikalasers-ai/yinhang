@@ -13,3 +13,9 @@ next-env.d.ts
 .DS_Store
 .data/
 *.log
+
+# Local scratch files used while verifying a change
+/.[a-z0-9]*.txt
+/.[a-z0-9]*.log
+/.[a-z0-9]*.cjs
+/.[a-z0-9]*.tmp
