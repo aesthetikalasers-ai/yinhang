@@ -54,14 +54,35 @@ function tunedUrl(raw: string): string {
       set("connection_limit", "1");
       set("pool_timeout", "10");
     }
+    // Port 6543 is Supabase's transaction pooler; Prisma has to drop prepared
+    // statements there, which is what `pgbouncer` switches on.
+    if (url.port === "6543") set("pgbouncer", "true");
     return url.toString();
   } catch {
     return raw;
   }
 }
 
+/**
+ * Connection used for queries at runtime.
+ *
+ * The pooled connection (6543) is preferred, including for the ledger's
+ * interactive transactions: pgbouncer pins a backend for the duration of a
+ * transaction, and with `pgbouncer=true` Prisma stops using prepared statements,
+ * which is what caused `P2028` in the past.
+ *
+ * `DIRECT_URL` (5432) is kept for migrations, and as a fallback for a plain
+ * PostgreSQL instance. On a serverless host the session pooler refused
+ * connections under concurrency — that surfaced as `P1001 Can't reach database
+ * server`, so it must not be the runtime default.
+ */
 export function runtimeUrl(): string | undefined {
-  const raw = process.env.DIRECT_URL || process.env.DATABASE_URL;
+  const pooled = process.env.DATABASE_URL;
+  const direct = process.env.DIRECT_URL;
+  const usable = (value: string | undefined): value is string =>
+    Boolean(value && /^postgres(ql)?:\/\//.test(value) && !value.includes("placeholder"));
+
+  const raw = usable(pooled) ? pooled : usable(direct) ? direct : undefined;
   return raw ? tunedUrl(raw) : undefined;
 }
 
@@ -78,6 +99,12 @@ const url = runtimeUrl();
  * propagates untouched.
  */
 const RETRYABLE = new Set(["P1017", "P1001", "P1002", "P2024"]);
+
+/** Errors that mean the database could not be reached at all. */
+export function isConnectionError(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  return typeof code === "string" && RETRYABLE.has(code);
+}
 
 const isRetryable = (error: unknown): boolean => {
   const code = (error as { code?: string } | null)?.code;
@@ -98,12 +125,20 @@ const extended = basePrisma.$extends({
   name: "retry-transient-connections",
   query: {
     async $allOperations({ args, query }) {
-      try {
-        return await query(args);
-      } catch (error) {
-        if (!isRetryable(error)) throw error;
-        return query(args);
+      let lastError: unknown = null;
+      // Three attempts with a short pause: a pooler that is momentarily
+      // saturated refuses the socket, and retrying immediately hits the same
+      // wall. Anything that is not a connection error is raised at once.
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          return await query(args);
+        } catch (error) {
+          if (!isRetryable(error)) throw error;
+          lastError = error;
+          await new Promise((resolve) => setTimeout(resolve, 120 * (attempt + 1)));
+        }
       }
+      throw lastError;
     }
   }
 });
@@ -127,6 +162,18 @@ export function isDatabaseConfigured(): boolean {
  * URL used by migrations. Supabase's pooler (port 6543) cannot run DDL, so
  * `prisma migrate` must use the direct connection.
  */
+/** Host and port actually in use, without credentials, for diagnostics. */
+export function runtimeTarget(): { host: string; port: string; pooled: boolean } | null {
+  const raw = runtimeUrl();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return { host: url.hostname, port: url.port || "5432", pooled: url.port === "6543" };
+  } catch {
+    return null;
+  }
+}
+
 export function migrationUrl(): string | undefined {
   return process.env.DIRECT_URL || process.env.DATABASE_URL;
 }

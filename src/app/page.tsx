@@ -4,10 +4,21 @@ import { SignInForm } from "@/components/auth-forms";
 import { BrandLockup } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { getSessionUser } from "@/lib/auth/user";
+import { isConnectionError } from "@/lib/db";
 import { getI18n } from "@/lib/i18n";
 
 export default async function HomePage() {
-  const user = await getSessionUser();
+  // A signed-in visitor is sent straight to the portal. If the database is
+  // briefly unreachable the landing page still has to render: it is the page
+  // that gets reloaded when something goes wrong, so it must never be the one
+  // that shows the error screen.
+  let user = null;
+  try {
+    user = await getSessionUser();
+  } catch (error) {
+    if (!isConnectionError(error)) throw error;
+    console.error("[landing] session lookup skipped, database unreachable");
+  }
   if (user) redirect("/client");
 
   const { locale, messages, t } = await getI18n();

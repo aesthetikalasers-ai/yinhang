@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isDatabaseConfigured, prisma } from "@/lib/db";
+import { isDatabaseConfigured, prisma, runtimeTarget } from "@/lib/db";
 import { defaultLocale } from "@/lib/i18n/messages/en";
 import { isStorageConfigured } from "@/lib/support/storage";
 import { environmentOperator } from "@/lib/operator/store";
@@ -54,6 +54,8 @@ export async function GET(request: Request) {
         /** One-connection pool on serverless hosts. */
         serverlessPool: Boolean(process.env.VERCEL)
       },
+      /** Which host and port the queries actually use. */
+      runtime: runtimeTarget(),
       ...(probe ? { probe } : {}),
       defaultLocale
     },
