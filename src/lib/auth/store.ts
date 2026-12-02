@@ -11,6 +11,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+export type UserStatus = "active" | "frozen";
+
 export type StoredUser = {
   id: string;
   email: string;
@@ -19,6 +21,11 @@ export type StoredUser = {
   clientNumber: string;
   createdAt: string;
   lastLoginAt: string | null;
+  /** Set by the operator tooling; enforced on every request. */
+  status: UserStatus;
+  /** Shown verbatim to the client in the blocking dialog. */
+  frozenReason: string | null;
+  frozenAt: string | null;
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -36,11 +43,21 @@ function locked<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/** Records written before the freeze feature existed default to active. */
+function withDefaults(user: StoredUser): StoredUser {
+  return {
+    ...user,
+    status: user.status === "frozen" ? "frozen" : "active",
+    frozenReason: user.frozenReason ?? null,
+    frozenAt: user.frozenAt ?? null
+  };
+}
+
 async function readAll(): Promise<StoredUser[]> {
   try {
     const raw = await fs.readFile(DATA_FILE, "utf8");
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as StoredUser[]) : [];
+    return Array.isArray(parsed) ? (parsed as StoredUser[]).map(withDefaults) : [];
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
@@ -96,7 +113,10 @@ export function createUser(input: {
       passwordHash: input.passwordHash,
       clientNumber: generateClientNumber(new Set(users.map((item) => item.clientNumber))),
       createdAt: new Date().toISOString(),
-      lastLoginAt: null
+      lastLoginAt: null,
+      status: "active",
+      frozenReason: null,
+      frozenAt: null
     };
 
     await writeAll([...users, user]);

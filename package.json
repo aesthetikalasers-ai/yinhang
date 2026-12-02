@@ -8,6 +8,9 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "user:list": "node scripts/user-admin.mjs list",
+    "user:freeze": "node scripts/user-admin.mjs freeze",
+    "user:unfreeze": "node scripts/user-admin.mjs unfreeze",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate"
   },

@@ -2114,3 +2114,76 @@ body:has(> .landing) {
 
 .signin-help a:hover,
 .signin-links a:hover { text-decoration:underline; }
+
+/* ---------- Frozen account notice ---------- */
+
+.frozen-overlay {
+  position:fixed; inset:0; z-index:120;
+  display:flex; align-items:center; justify-content:center;
+  padding:24px;
+  background:rgba(18,26,22,.46);
+  backdrop-filter:blur(2px);
+}
+
+.frozen-dialog {
+  width:100%; max-width:460px;
+  border:1px solid #eccdcd; border-radius:16px;
+  padding:30px 30px 24px;
+  background:var(--surface);
+  box-shadow:0 24px 60px rgba(18,26,22,.22);
+  text-align:center;
+}
+
+.frozen-badge {
+  display:grid; width:48px; height:48px; margin:0 auto 14px;
+  place-items:center; border-radius:50%;
+  border:1px solid #f0cccc; background:#fdf1f1; color:#a01818;
+}
+
+.frozen-title {
+  margin:0 0 8px;
+  color:#a01818;
+  font-family:Georgia, serif;
+  font-size:21px; font-weight:400;
+}
+
+.frozen-lead {
+  margin:0 0 18px;
+  color:#a8352a;
+  font-size:11px; line-height:1.7;
+}
+
+.frozen-reason {
+  border:1px solid #f0cccc; border-radius:10px;
+  padding:12px 14px; margin-bottom:16px;
+  background:#fdf3f3; text-align:left;
+}
+
+.frozen-reason-label {
+  display:block; margin-bottom:5px;
+  color:#b23a2a; font-size:9px; font-weight:700;
+  letter-spacing:.08em; text-transform:uppercase;
+}
+
+.frozen-reason p {
+  margin:0;
+  color:#a01818;
+  font-size:12px; line-height:1.7; font-weight:600;
+  white-space:pre-wrap; word-break:break-word;
+}
+
+.frozen-meta {
+  display:grid; gap:7px; margin:0 0 16px; padding:0;
+  text-align:left;
+}
+
+.frozen-meta div { display:flex; justify-content:space-between; gap:12px; }
+.frozen-meta dt { color:var(--muted-3); font-size:10px; }
+.frozen-meta dd { margin:0; color:var(--text-1); font-size:10px; font-weight:600; font-variant-numeric:tabular-nums; }
+
+.frozen-help {
+  margin:0 0 18px;
+  color:var(--muted-3); font-size:10px; line-height:1.7;
+}
+
+.frozen-actions { display:flex; justify-content:center; }

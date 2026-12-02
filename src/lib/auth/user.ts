@@ -18,6 +18,9 @@ export type SessionUser = {
   clientNumber: string;
   relationshipSince: string;
   lastLogin: string;
+  status: "active" | "frozen";
+  frozenReason: string | null;
+  frozenAt: string | null;
 };
 
 function initialsOf(displayName: string): string {
@@ -54,7 +57,10 @@ function toSessionUser(user: StoredUser): SessionUser {
     initials: initialsOf(user.displayName),
     clientNumber: user.clientNumber,
     relationshipSince: monthYear(user.createdAt),
-    lastLogin: lastLoginLabel(user.lastLoginAt)
+    lastLogin: lastLoginLabel(user.lastLoginAt),
+    status: user.status,
+    frozenReason: user.frozenReason,
+    frozenAt: user.frozenAt
   };
 }
 
