@@ -1,16 +1,31 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const SESSION_COOKIE = "pb_session";
+const CLIENT_COOKIE = "pb_session";
+const OPERATOR_COOKIE = "pb_operator";
 
 /**
- * Fast pre-check in front of the client area.
+ * Fast pre-check in front of both areas.
  *
- * Only the presence of the cookie is tested here; the signature and expiry are
- * verified server-side on every request. Keeping the cheap check here means an
- * unauthenticated visitor receives a real 307 instead of a streamed redirect.
+ * Only cookie presence is tested here; signatures and expiry are verified
+ * server-side on every request. Keeping the cheap check here means visitors
+ * receive a real 307 instead of a streamed redirect.
  */
 export function middleware(request: NextRequest) {
-  if (request.cookies.get(SESSION_COOKIE)?.value) {
+  const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/admin")) {
+    if (pathname === "/admin/login") return NextResponse.next();
+
+    if (!request.cookies.get(OPERATOR_COOKIE)?.value) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin/login";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next();
+  }
+
+  if (request.cookies.get(CLIENT_COOKIE)?.value) {
     return NextResponse.next();
   }
 
@@ -21,5 +36,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/client/:path*"]
+  matcher: ["/client/:path*", "/admin/:path*"]
 };

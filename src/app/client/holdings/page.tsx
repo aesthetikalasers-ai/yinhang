@@ -1,13 +1,23 @@
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
+import { TradePanel } from "@/components/trade-panel";
 import { WeightBar, Sparkline } from "@/components/charts";
 import { fxAsOf, isBase } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
+import { instruments } from "@/lib/ledger/instruments";
 import { formatMoney, formatPct, formatQty } from "@/lib/format";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 
+const ASSET_CLASS_LABELS: Record<string, string> = {
+  Equity: "Equities",
+  "Fixed income": "Fixed income",
+  Fund: "Funds",
+  Commodity: "Commodities",
+  Cash: "Cash"
+};
+
 export default async function ClientHoldingsPage() {
-  const { holdings, summary, client, investedBase } = await getClientDataset();
+  const { holdings, summary, client, investedBase, accounts } = await getClientDataset();
   const total = investedBase;
   const gainers = holdings.filter((h) => h.dayChangePct > 0).length;
   const losers = holdings.filter((h) => h.dayChangePct < 0).length;
@@ -57,6 +67,22 @@ export default async function ClientHoldingsPage() {
           <span className="kpi-foot">Against book cost</span>
         </article>
       </section>
+
+      <TradePanel
+        accounts={accounts
+          .filter((account) => account.type === "Current")
+          .map((account) => ({
+            id: account.id,
+            label: `${account.name} ${account.maskedNumber}`,
+            currency: account.currency
+          }))}
+        instruments={instruments.map((item) => ({
+          symbol: item.symbol,
+          name: item.name,
+          currency: item.currency,
+          price: item.price
+        }))}
+      />
 
       <div className="section-heading">
         <div>
@@ -125,7 +151,7 @@ export default async function ClientHoldingsPage() {
             const share = (value / total) * 100;
             return (
               <li key={label}>
-                <span className="exposure-label">{label}</span>
+                <span className="exposure-label">{ASSET_CLASS_LABELS[label] ?? label}</span>
                 <div className="exposure-bar">
                   <WeightBar value={share} max={100} />
                 </div>

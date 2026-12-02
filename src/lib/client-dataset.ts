@@ -12,6 +12,7 @@ import { getSessionUser, type SessionUser } from "@/lib/auth/user";
 import { toBase } from "@/lib/client-data";
 import type { Account, Currency, Holding, MessageBody, Statement, Transaction } from "@/lib/client-data";
 import { getLedger, type Ledger, type LedgerAccount, type LedgerTransaction } from "@/lib/ledger/store";
+import { instrumentBySymbol } from "@/lib/ledger/instruments";
 
 export type ClientProfile = {
   displayName: string;
@@ -69,6 +70,15 @@ export type ClientDataset = {
 
 const ADVISOR = "Elena Marchetti";
 const ADVISOR_INITIALS = "EM";
+
+/** Presentation metadata for the allocation donut, keyed by asset class. */
+const ASSET_CLASS_META_LABELS = [
+  { key: "Equity", label: "Equities", color: "#1f4938" },
+  { key: "Fixed income", label: "Fixed income", color: "#3c6f57" },
+  { key: "Fund", label: "Funds", color: "#7fa58d" },
+  { key: "Commodity", label: "Commodities", color: "#b69a62" },
+  { key: "Cash", label: "Cash", color: "#c9d5c9" }
+] as const;
 
 function emptyDataset(user: SessionUser): ClientDataset {
   const client: ClientProfile = {
@@ -243,21 +253,69 @@ function buildDataset(user: SessionUser, ledger: Ledger): ClientDataset {
 
   const change = wealthTrend[wealthTrend.length - 1] - wealthTrend[0];
 
+  // Positions are marked to the indicative catalogue price at render time.
+  const marked = ledger.holdings
+    .map((position) => {
+      const instrument = instrumentBySymbol(position.symbol);
+      if (!instrument) return null;
+      const value = round2(position.quantity * instrument.price);
+      return {
+        symbol: instrument.symbol,
+        name: instrument.name,
+        assetClass: instrument.assetClass,
+        quantity: position.quantity,
+        price: instrument.price,
+        value,
+        baseValue: toBase(value, instrument.currency),
+        weight: 0,
+        dayChangePct: instrument.dayChangePct,
+        currency: instrument.currency
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  const investedBase = marked.reduce((sum, item) => sum + item.baseValue, 0);
+
+  const holdings: Holding[] = marked.map((item) => ({
+    ...item,
+    weight: investedBase > 0 ? (item.baseValue / investedBase) * 100 : 0
+  }));
+
+  const allocation = ASSET_CLASS_META_LABELS.map(({ key, label, color }) => {
+    const amount = holdings
+      .filter((item) => item.assetClass === key)
+      .reduce((sum, item) => sum + item.baseValue, 0);
+    return { label, value: investedBase > 0 ? (amount / investedBase) * 100 : 0, amount, color };
+  })
+    .filter((slice) => slice.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+
+  const portfolioDayChange = holdings.reduce(
+    (sum, item) => sum + item.baseValue * (item.dayChangePct / 100),
+    0
+  );
+
   return {
     ...base,
     client: { ...base.client, valuationDate: shortDate() },
     accounts,
     transactions,
+    holdings,
+    allocation,
     summary: {
       ...base.summary,
-      totalWealth: assetsBase + liabilitiesBase,
+      totalWealth: assetsBase + liabilitiesBase + investedBase,
+      invested: investedBase,
       cash,
       deposits,
+      portfolioDayChange,
+      portfolioDayChangePct: investedBase > 0 ? (portfolioDayChange / investedBase) * 100 : 0,
       totalWealthChange: change,
       totalWealthChangePct: wealthTrend[0] > 0 ? (change / wealthTrend[0]) * 100 : 0,
       totalWealthChangePeriod: ordered.length > 0 ? "net contributions" : "this month",
       wealthTrend
     },
+    investedBase,
     assetsBase,
     liabilitiesBase
   };

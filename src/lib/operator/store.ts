@@ -1,0 +1,91 @@
+/**
+ * Operator accounts for the back-office console.
+ *
+ * Deliberately separate from client users: different file, different cookie,
+ * different signing key. An operator session can never reach the client area
+ * and a client session can never reach the console.
+ */
+
+import { randomUUID } from "node:crypto";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+
+export type Operator = {
+  id: string;
+  email: string;
+  displayName: string;
+  passwordHash: string;
+  createdAt: string;
+};
+
+const DATA_DIR = path.join(process.cwd(), ".data");
+const DATA_FILE = path.join(DATA_DIR, "operators.json");
+
+let queue: Promise<unknown> = Promise.resolve();
+
+function locked<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
+
+async function readAll(): Promise<Operator[]> {
+  try {
+    const raw = await fs.readFile(DATA_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as Operator[]) : [];
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+async function writeAll(operators: Operator[]): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(DATA_FILE, JSON.stringify(operators, null, 2), "utf8");
+}
+
+export function normalizeOperatorEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export async function findOperatorByEmail(email: string): Promise<Operator | null> {
+  const target = normalizeOperatorEmail(email);
+  const operators = await readAll();
+  return operators.find((item) => item.email === target) ?? null;
+}
+
+export async function findOperatorById(id: string): Promise<Operator | null> {
+  const operators = await readAll();
+  return operators.find((item) => item.id === id) ?? null;
+}
+
+export async function listOperators(): Promise<Operator[]> {
+  return readAll();
+}
+
+export function createOperator(input: {
+  email: string;
+  displayName: string;
+  passwordHash: string;
+}): Promise<Operator> {
+  return locked(async () => {
+    const operators = await readAll();
+    const email = normalizeOperatorEmail(input.email);
+    if (operators.some((item) => item.email === email)) throw new Error("EMAIL_TAKEN");
+
+    const operator: Operator = {
+      id: randomUUID(),
+      email,
+      displayName: input.displayName,
+      passwordHash: input.passwordHash,
+      createdAt: new Date().toISOString()
+    };
+
+    await writeAll([...operators, operator]);
+    return operator;
+  });
+}

@@ -11,6 +11,9 @@
     "user:list": "node scripts/user-admin.mjs list",
     "user:freeze": "node scripts/user-admin.mjs freeze",
     "user:unfreeze": "node scripts/user-admin.mjs unfreeze",
+    "operator:add": "node scripts/operator-admin.mjs add",
+    "operator:list": "node scripts/operator-admin.mjs list",
+    "db:check": "node scripts/db-check.mjs",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate"
   },

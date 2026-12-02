@@ -3,7 +3,7 @@
 瑞穗银行（Mizuho Bank）财富管理平台:安全优先、单一运营主体的私行与财富管理信息系统。
 
 ## Status
-Foundation build in progress. Architecture, data-model, API/security, and experience specifications are committed. A Next.js 15 application shell and populated Client/Admin interfaces are now present, covering profile, client servicing, KYC, portfolio oversight, products, reports, documents, audit, and system settings. Authentication, database connectivity, protected APIs, and production operations are not implemented. This repository is public temporarily by owner decision. Never commit secrets, real client data, identity documents, production exports, private keys, or environment files.
+Working application, file-backed. Registration, sign-in, session handling, per-client accounts/positions and an operator console are implemented and exercised end to end. Persistence uses JSON stores under `.data/` (git-ignored): `users.json`, `ledger.json`, `operators.json`. PostgreSQL is **not** connected - `DATABASE_URL` is still a placeholder, no migration has been applied, and `src/lib/db.ts` is a prepared seam rather than an active driver. Run `npm run db:check` to see the current state. This repository is public temporarily by owner decision. Never commit secrets, real client data, identity documents, production exports, private keys, or environment files.
 
 ## Product model
 - One human operator: SUPER_ADMIN
@@ -27,11 +27,16 @@ Next.js 15 App Router, React, strict TypeScript, Tailwind CSS, shadcn/ui, TanSta
 ## Application foundation
 
 The Next.js 15 App Router application lives under `src/app`, with a shared shell in `src/components/app-shell.tsx`.
-- `/` — product landing page
-- `/client` — client portal overview
-- `/client/[section]` — profile, accounts, portfolio, holdings, transactions, documents, statements, notifications, messages, settings
-- `/admin` — operator workspace overview
-- `/admin/[section]` — client directory, KYC & risk, portfolios, product catalogue, reports, documents, audit, system settings
+- `/` - client sign-in (and registration entry point)
+- `/register` - client self-registration
+- `/client` - client portal overview
+- `/client/accounts` - accounts, opening and funding
+- `/client/holdings` - positions and order entry
+- `/client/portfolio` - allocation and performance
+- `/client/transactions` | `/client/statements` | `/client/documents` - registers
+- `/client/notifications` | `/client/messages` | `/client/settings` | `/client/profile`
+- `/admin/login` - operator sign-in (separate cookie and signing key)
+- `/admin` - operator console: client list, freeze/unfreeze with a reason
 
 Responsive presentation:
 - Desktop keeps the full navigation rail, multi-column dashboard layouts, and wide data-table structure.
@@ -114,3 +119,34 @@ Quality gates:
 
 ## Scope boundary
 This is a wealth-management information system, not automatically a licensed bank, custodian, broker, payment institution, or source of guaranteed returns. Real-money custody, payment initiation, and trade execution require separately approved regulated integrations and legal review.
+
+## Local commands
+
+```bash
+npm install
+cp .env.example .env          # then set AUTH_SECRET (32+ characters)
+npm run dev                   # http://localhost:3000
+
+npm run typecheck
+npm run lint
+npm run build
+
+# operator console: create the first staff account
+npm run operator:add -- --email ops@example.com --password "change-me-please" --name "Operations Desk"
+npm run operator:list
+
+# client account administration
+npm run user:list
+npm run user:freeze   -- --email client@example.com --reason "KYC review pending"
+npm run user:unfreeze -- --email client@example.com
+
+# database readiness
+npm run db:check
+```
+
+Data lives in `.data/` and is git-ignored. Deleting that directory resets every account.
+
+Moving to PostgreSQL: provide a real `DATABASE_URL`, run `npm run db:check`, apply the schema with
+`npx prisma migrate dev --name init_core`, then reimplement the three stores
+(`src/lib/auth/store.ts`, `src/lib/ledger/store.ts`, `src/lib/operator/store.ts`) against
+`src/lib/db.ts`. Page and server-action code does not change.

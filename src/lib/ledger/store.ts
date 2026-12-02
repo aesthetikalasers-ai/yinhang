@@ -12,7 +12,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { Currency } from "@/lib/client-data";
+import { fxRates, type Currency } from "@/lib/client-data";
+import { instrumentBySymbol } from "./instruments";
 
 export type LedgerAccount = {
   id: string;
@@ -31,16 +32,24 @@ export type LedgerTransaction = {
   occurredAt: string;
   date: string;
   description: string;
-  type: "Deposit" | "Transfer" | "Fee";
+  type: "Deposit" | "Transfer" | "Fee" | "Buy" | "Sell";
   account: string;
   amount: number;
   currency: Currency;
   status: "Settled" | "Pending" | "Cancelled";
 };
 
+export type LedgerHolding = {
+  symbol: string;
+  quantity: number;
+  /** Average cost per unit, in the instrument's own currency. */
+  averageCost: number;
+};
+
 export type Ledger = {
   accounts: LedgerAccount[];
   transactions: LedgerTransaction[];
+  holdings: LedgerHolding[];
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -80,7 +89,13 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 
 export async function getLedger(userId: string): Promise<Ledger> {
   const all = await readAll();
-  return all[userId] ?? { accounts: [], transactions: [] };
+  const ledger = all[userId];
+  if (!ledger) return { accounts: [], transactions: [], holdings: [] };
+  return {
+    accounts: ledger.accounts ?? [],
+    transactions: ledger.transactions ?? [],
+    holdings: ledger.holdings ?? []
+  };
 }
 
 function nextMaskedNumber(existing: Set<string>): string {
@@ -98,7 +113,7 @@ export function openAccount(
 ): Promise<LedgerAccount> {
   return locked(async () => {
     const all = await readAll();
-    const ledger = all[userId] ?? { accounts: [], transactions: [] };
+    const ledger = all[userId] ?? { accounts: [], transactions: [], holdings: [] };
     const now = new Date().toISOString();
     const amount = round2(Math.max(0, input.openingAmount));
 
@@ -129,7 +144,7 @@ export function openAccount(
       });
     }
 
-    all[userId] = { accounts: [...ledger.accounts, account], transactions };
+    all[userId] = { accounts: [...ledger.accounts, account], transactions, holdings: ledger.holdings };
     await writeAll(all);
     return account;
   });
@@ -174,10 +189,105 @@ export function recordDeposit(
             }
           : item
       ),
-      transactions: [...ledger.transactions, transaction]
+      transactions: [...ledger.transactions, transaction],
+      holdings: ledger.holdings
     };
 
     await writeAll(all);
     return transaction;
+  });
+}
+
+/**
+ * Buy or sell a catalogue instrument.
+ *
+ * The trade is settled immediately against one cash account: the cash movement
+ * is converted into the account's currency, while the position itself is kept
+ * in the instrument's currency.
+ */
+export function trade(
+  userId: string,
+  input: { side: "Buy" | "Sell"; accountId: string; symbol: string; quantity: number }
+): Promise<{ transaction: LedgerTransaction; holding: LedgerHolding | null }> {
+  return locked(async () => {
+    const all = await readAll();
+    const ledger = all[userId];
+    if (!ledger) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const account = ledger.accounts.find((item) => item.id === input.accountId);
+    if (!account) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const instrument = instrumentBySymbol(input.symbol);
+    if (!instrument) throw new Error("INSTRUMENT_NOT_FOUND");
+
+    const quantity = round2(input.quantity);
+    if (!(quantity > 0)) throw new Error("INVALID_QUANTITY");
+
+    const gross = round2(quantity * instrument.price);
+    const settlement = round2((gross * fxRates[instrument.currency]) / fxRates[account.currency]);
+
+    const existing = ledger.holdings.find((item) => item.symbol === instrument.symbol) ?? null;
+    const now = new Date().toISOString();
+
+    let holdings: LedgerHolding[];
+    let settlementAmount: number;
+
+    if (input.side === "Buy") {
+      if (settlement > account.available + 0.005) throw new Error("INSUFFICIENT_FUNDS");
+
+      const heldQty = existing?.quantity ?? 0;
+      const heldCost = (existing?.averageCost ?? 0) * heldQty;
+      const nextQty = round2(heldQty + quantity);
+      const nextAverage = round2((heldCost + gross) / nextQty);
+
+      holdings = existing
+        ? ledger.holdings.map((item) =>
+            item.symbol === instrument.symbol ? { ...item, quantity: nextQty, averageCost: nextAverage } : item
+          )
+        : [...ledger.holdings, { symbol: instrument.symbol, quantity: nextQty, averageCost: nextAverage }];
+
+      settlementAmount = -settlement;
+    } else {
+      if (!existing || existing.quantity + 0.005 < quantity) throw new Error("INSUFFICIENT_POSITION");
+
+      const nextQty = round2(existing.quantity - quantity);
+      holdings =
+        nextQty > 0
+          ? ledger.holdings.map((item) =>
+              item.symbol === instrument.symbol ? { ...item, quantity: nextQty } : item
+            )
+          : ledger.holdings.filter((item) => item.symbol !== instrument.symbol);
+
+      settlementAmount = settlement;
+    }
+
+    const transaction: LedgerTransaction = {
+      id: randomUUID(),
+      occurredAt: now,
+      date: displayDate(now),
+      description: `${input.side === "Buy" ? "Purchase" : "Sale"} — ${instrument.name}`,
+      type: input.side,
+      account: account.maskedNumber,
+      amount: settlementAmount,
+      currency: account.currency,
+      status: "Settled"
+    };
+
+    all[userId] = {
+      accounts: ledger.accounts.map((item) =>
+        item.id === input.accountId
+          ? {
+              ...item,
+              balance: round2(item.balance + settlementAmount),
+              available: round2(item.available + settlementAmount)
+            }
+          : item
+      ),
+      transactions: [...ledger.transactions, transaction],
+      holdings
+    };
+
+    await writeAll(all);
+    return { transaction, holding: holdings.find((item) => item.symbol === instrument.symbol) ?? null };
   });
 }

@@ -133,3 +133,39 @@ export function recordLogin(id: string): Promise<void> {
     await writeAll(next);
   });
 }
+
+
+/** Client records exposed to the operator console. */
+
+export async function listUsers(): Promise<StoredUser[]> {
+  return readAll();
+}
+
+export function setUserFrozen(userId: string, reason: string): Promise<StoredUser | null> {
+  return locked(async () => {
+    const users = await readAll();
+    const index = users.findIndex((user) => user.id === userId);
+    if (index === -1) return null;
+
+    users[index] = {
+      ...users[index],
+      status: "frozen",
+      frozenReason: reason,
+      frozenAt: new Date().toISOString()
+    };
+    await writeAll(users);
+    return users[index];
+  });
+}
+
+export function setUserActive(userId: string): Promise<StoredUser | null> {
+  return locked(async () => {
+    const users = await readAll();
+    const index = users.findIndex((user) => user.id === userId);
+    if (index === -1) return null;
+
+    users[index] = { ...users[index], status: "active", frozenReason: null, frozenAt: null };
+    await writeAll(users);
+    return users[index];
+  });
+}

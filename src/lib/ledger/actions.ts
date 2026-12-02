@@ -11,7 +11,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/user";
 import { fxRates, type Currency } from "@/lib/client-data";
-import { openAccount, recordDeposit } from "./store";
+import { openAccount, recordDeposit, trade } from "./store";
 
 export type LedgerState = { error?: string; success?: string } | null;
 
@@ -77,4 +77,37 @@ export async function depositAction(_previous: LedgerState, formData: FormData):
 
   refreshViews();
   return { success: "Deposit recorded." };
+}
+
+export async function tradeAction(_previous: LedgerState, formData: FormData): Promise<LedgerState> {
+  const user = await getSessionUser();
+  if (!user) redirect("/");
+  if (user.status === "frozen") return { error: "This account is frozen." };
+
+  const side = String(formData.get("side") ?? "");
+  const accountId = String(formData.get("accountId") ?? "").trim();
+  const symbol = String(formData.get("symbol") ?? "").trim();
+  const quantity = parseAmount(formData.get("quantity"));
+
+  if (side !== "Buy" && side !== "Sell") return { error: "Choose buy or sell." };
+  if (!accountId) return { error: "Choose a settlement account." };
+  if (!symbol) return { error: "Choose an instrument." };
+  if (quantity === null || quantity <= 0) return { error: "Enter a quantity greater than zero." };
+
+  try {
+    await trade(user.id, { side, accountId, symbol, quantity });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (code === "INSUFFICIENT_FUNDS") return { error: "The settlement account does not have enough available cash." };
+    if (code === "INSUFFICIENT_POSITION") return { error: "You do not hold that many units." };
+    if (code === "INSTRUMENT_NOT_FOUND") return { error: "That instrument is not available." };
+    return { error: "The order could not be executed. Please try again." };
+  }
+
+  revalidatePath("/client");
+  revalidatePath("/client/accounts");
+  revalidatePath("/client/holdings");
+  revalidatePath("/client/portfolio");
+  revalidatePath("/client/transactions");
+  return { success: `${side === "Buy" ? "Bought" : "Sold"} ${quantity} ${symbol}.` };
 }
