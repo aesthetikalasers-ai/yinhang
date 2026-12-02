@@ -76,7 +76,8 @@ export function ClientSupportChat({
   contextPath,
   contextLabel,
   locale,
-  copy
+  copy,
+  attachmentsEnabled = false
 }: {
   initialMessages: SupportMessage[];
   clientName: string;
@@ -85,6 +86,8 @@ export function ClientSupportChat({
   contextLabel: string;
   locale: string;
   copy: SupportCopy;
+  /** False when object storage is not configured; the control is then hidden. */
+  attachmentsEnabled?: boolean;
 }) {
   const [messages, setMessages] = useState<SupportMessage[]>(initialMessages);
   const [draft, setDraft] = useState("");
@@ -363,7 +366,7 @@ export function ClientSupportChat({
 
       {error && <p className="form-error support-error" role="alert">{error}</p>}
 
-      {attachments.length > 0 && (
+      {attachmentsEnabled && attachments.length > 0 && (
         <div className="composer-attachments">
           {attachments.map((file) => (
             <span key={file.id} className="composer-file">
@@ -383,28 +386,34 @@ export function ClientSupportChat({
           ))}
         </div>
       )}
-      {attachError && <p className="form-error support-attach-error" role="alert">{attachError}</p>}
+      {attachmentsEnabled && attachError && (
+        <p className="form-error support-attach-error" role="alert">{attachError}</p>
+      )}
 
       <form className="support-composer" onSubmit={submit}>
-        <input
-          ref={fileRef}
-          className="attach-input"
-          type="file"
-          accept={ACCEPT}
-          multiple
-          onChange={addFiles}
-          tabIndex={-1}
-        />
-        <button
-          className="attach-button"
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          aria-label={copy.attach}
-          title={copy.attach}
-          disabled={attachments.length >= MAX_ATTACHMENTS}
-        >
-          <Paperclip size={14} aria-hidden="true" />
-        </button>
+        {attachmentsEnabled && (
+          <>
+            <input
+              ref={fileRef}
+              className="attach-input"
+              type="file"
+              accept={ACCEPT}
+              multiple
+              onChange={addFiles}
+              tabIndex={-1}
+            />
+            <button
+              className="attach-button"
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              aria-label={copy.attach}
+              title={copy.attach}
+              disabled={attachments.length >= MAX_ATTACHMENTS}
+            >
+              <Paperclip size={14} aria-hidden="true" />
+            </button>
+          </>
+        )}
         <textarea
           id="support-draft"
           rows={2}
@@ -424,7 +433,11 @@ export function ClientSupportChat({
           <Send size={14} aria-hidden="true" /> {copy.send}
         </button>
       </form>
-      <p className="support-footnote">{interpolate(copy.attachHint, { size: MAX_MB, max: MAX_ATTACHMENTS })}</p>
+      <p className="support-footnote">
+        {attachmentsEnabled
+          ? interpolate(copy.attachHint, { size: MAX_MB, max: MAX_ATTACHMENTS })
+          : copy.online}
+      </p>
     </section>
   );
 }

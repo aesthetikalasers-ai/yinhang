@@ -6,7 +6,8 @@ import { getClientDataset } from "@/lib/client-dataset";
 import { getSessionUser } from "@/lib/auth/user";
 import { getI18n } from "@/lib/i18n";
 import { supportFor } from "@/lib/i18n/support-copy";
-import { listMessages, markSupportRead } from "@/lib/support/store";
+import { listMessages, markSupportRead, withSignedUrls } from "@/lib/support/store";
+import { isStorageConfigured } from "@/lib/support/storage";
 
 export default async function ClientMessagesPage() {
   const user = await getSessionUser();
@@ -18,6 +19,7 @@ export default async function ClientMessagesPage() {
     getI18n(),
     listMessages(user.id)
   ]);
+  const history = await withSignedUrls(messages);
   const copy = supportFor(locale);
 
   return (
@@ -37,13 +39,14 @@ export default async function ClientMessagesPage() {
       </div>
 
       <ClientSupportChat
-        initialMessages={messages}
+        initialMessages={history}
         clientName={client.displayName}
         clientNumber={client.clientNumber}
         contextPath="/client/messages"
         contextLabel={copy.title}
         locale={locale}
         copy={copy}
+        attachmentsEnabled={isStorageConfigured()}
       />
     </AppShell>
   );
