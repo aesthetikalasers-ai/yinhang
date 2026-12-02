@@ -2347,6 +2347,105 @@ body:has(> .landing) {
   .ledger-form + .ledger-form { border-left:0; border-top:1px solid var(--line-2); }
 }
 
+/* ---------- Small screens: tables become cards ---------- */
+
+/*
+ * A seven-column table cannot be read on a 375px phone by scrolling sideways.
+ * Below 760px each row is laid out as a card instead, with the column name
+ * taken from `data-label` on the cell. Cells without a label stay inline.
+ */
+@media (max-width:760px) {
+  .table-scroll { overflow-x:visible; }
+
+  .data-table { display:block; min-width:0; white-space:normal; }
+  .data-table thead { display:none; }
+  .data-table tbody { display:block; }
+
+  .data-table tr.data-row {
+    display:block;
+    border:1px solid var(--line-2); border-radius:12px;
+    background:var(--surface);
+    padding:12px 14px; margin-bottom:10px;
+  }
+  .data-table tr.data-row:last-child { margin-bottom:0; }
+
+  .data-table td {
+    display:flex; align-items:baseline; justify-content:space-between;
+    gap:14px; padding:5px 0; border:0;
+    text-align:right;
+  }
+
+  .data-table td[data-label]::before {
+    content:attr(data-label);
+    flex:0 0 auto;
+    color:var(--muted-3);
+    font-size:10px; font-weight:600;
+    letter-spacing:.06em; text-transform:uppercase;
+    text-align:left;
+  }
+
+  /* The identifying cell becomes the card title. */
+  .data-table td:first-child {
+    display:block; text-align:left;
+    padding-bottom:8px; margin-bottom:4px;
+    border-bottom:1px solid var(--line-2);
+  }
+  .data-table td:first-child::before { display:none; }
+  .data-table td:first-child .cell-primary { font-size:13px; }
+  .data-table td:first-child .cell-muted { margin-top:2px; }
+
+  .data-table td.num { font-variant-numeric:tabular-nums; }
+
+  /* Trailing action cell spans the card. */
+  .data-table td:last-child:not([data-label]) { display:block; text-align:left; padding-top:8px; }
+  .data-table td:last-child:not([data-label])::before { display:none; }
+}
+
+
+/* ---------- Account hero (opening view) ---------- */
+
+/*
+ * The first thing a client should see: which account this is and how much is
+ * available. Kept separate from the KPI strip so it survives the small-screen
+ * layout instead of collapsing into a grid cell.
+ */
+.account-hero {
+  padding:22px 24px 20px; margin-bottom:14px;
+  background:linear-gradient(160deg, #1f4938 0%, #17392b 100%);
+  border-color:transparent;
+  color:#f2f7f2;
+}
+
+.account-hero-top { display:flex; align-items:baseline; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+.account-hero-label {
+  color:rgba(255,255,255,.66); font-size:10px; font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase;
+}
+.account-hero-number {
+  color:rgba(255,255,255,.72); font-size:11px; font-variant-numeric:tabular-nums;
+}
+
+.account-hero-balance {
+  display:block; margin:14px 0 2px;
+  font-family:Georgia, serif; font-size:34px; font-weight:400; line-height:1.1;
+  font-variant-numeric:tabular-nums; letter-spacing:-.01em;
+}
+.account-hero-caption { display:block; color:rgba(255,255,255,.6); font-size:10px; }
+
+.account-hero-meta {
+  display:flex; flex-wrap:wrap; gap:26px;
+  margin:18px 0 0; padding-top:14px; border-top:1px solid rgba(255,255,255,.14);
+}
+.account-hero-meta dt { color:rgba(255,255,255,.55); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; }
+.account-hero-meta dd { margin:4px 0 0; color:#fff; font-size:12px; font-weight:600; font-variant-numeric:tabular-nums; }
+
+@media (max-width:760px) {
+  .account-hero { padding:18px 18px 16px; }
+  .account-hero-balance { font-size:28px; }
+  .account-hero-meta { gap:18px; }
+  .account-hero-meta > div { flex:1 1 40%; }
+}
+
 /* ---------- Language switcher ---------- */
 
 .locale-switch {

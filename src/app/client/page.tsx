@@ -146,11 +146,11 @@ export default async function ClientPreviewPage() {
                     <span className="cell-primary">{acc.maskedNumber}</span>
                     <span className="cell-muted">{acc.name}</span>
                   </td>
-                  <td>{acc.type}</td>
-                  <td>{acc.currency}</td>
-                  <td className="num strong">{formatMoney(acc.balance, acc.currency)}</td>
-                  <td className="num">{formatMoney(acc.available, acc.currency)}</td>
-                  <td><Sparkline values={acc.trend} positive={acc.balance >= 0} /></td>
+                  <td data-label="Type">{acc.type}</td>
+                  <td data-label="Currency">{acc.currency}</td>
+                  <td className="num strong" data-label="Balance">{formatMoney(acc.balance, acc.currency)}</td>
+                  <td className="num" data-label="Available">{formatMoney(acc.available, acc.currency)}</td>
+                  <td data-label="Trend"><Sparkline values={acc.trend} positive={acc.balance >= 0} /></td>
                   <td>
                     <span className={`status-badge ${acc.status === "Active" ? "status-active" : "status-pending"}`}>{acc.status}</span>
                   </td>
@@ -189,10 +189,10 @@ export default async function ClientPreviewPage() {
                     <span className="cell-primary">{h.symbol}</span>
                     <span className="cell-muted">{h.name}</span>
                   </td>
-                  <td>{h.assetClass}</td>
-                  <td className="num">{formatQty(h.quantity)}</td>
-                  <td className="num">{h.price.toFixed(2)}</td>
-                  <td className="num strong">
+                  <td data-label="Class">{h.assetClass}</td>
+                  <td className="num" data-label="Quantity">{formatQty(h.quantity)}</td>
+                  <td className="num" data-label="Price">{h.price.toFixed(2)}</td>
+                  <td className="num strong" data-label="Market value">
                     {formatMoney(h.value, h.currency)}
                     {!isBase(h.currency) && (
                       <span className="amount-base">≈ {formatMoney(h.baseValue)}</span>
@@ -204,7 +204,7 @@ export default async function ClientPreviewPage() {
                       <span>{h.weight.toFixed(1)}%</span>
                     </div>
                   </td>
-                  <td className={`num ${h.dayChangePct >= 0 ? "positive" : "negative"}`}>{formatPct(h.dayChangePct)}</td>
+                  <td className={`num ${h.dayChangePct >= 0 ? "positive" : "negative"}`} data-label="Day">{formatPct(h.dayChangePct)}</td>
                 </tr>
               ))}
             </tbody>

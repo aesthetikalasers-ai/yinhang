@@ -130,15 +130,15 @@ export function TransactionsTable({ transactions }: { transactions: Transaction[
             <tbody>
               {rows.map((tx) => (
                 <tr key={tx.id} className="data-row">
-                  <td>{tx.date}</td>
-                  <td className="strong">{tx.description}</td>
-                  <td>{tx.type}</td>
-                  <td>{tx.account}</td>
-                  <td className={`num strong ${tx.amount >= 0 ? "positive" : ""}`}>
+                  <td data-label="Date">{tx.date}</td>
+                  <td className="strong" data-label="Description">{tx.description}</td>
+                  <td data-label="Type">{tx.type}</td>
+                  <td data-label="Account">{tx.account}</td>
+                  <td className={`num strong ${tx.amount >= 0 ? "positive" : ""}`} data-label="Amount">
                     {formatMoney(tx.amount, tx.currency)}
                   </td>
-                  <td>{tx.currency}</td>
-                  <td>
+                  <td data-label="Currency">{tx.currency}</td>
+                  <td data-label="Status">
                     <span className={`status-badge ${tx.status === "Settled" ? "status-active" : "status-pending"}`}>
                       {tx.status}
                     </span>

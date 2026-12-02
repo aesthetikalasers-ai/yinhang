@@ -16,6 +16,8 @@ const typeIcon = {
 
 export default async function ClientAccountsPage() {
   const { accounts, summary, client, assetsBase, liabilitiesBase } = await getClientDataset();
+  // One account per client; the current account is the one shown on opening.
+  const primary = accounts.find((item) => item.type === "Current") ?? accounts[0] ?? null;
 
   return (
     <AppShell area="client">
@@ -28,6 +30,22 @@ export default async function ClientAccountsPage() {
         </div>
         <span className="data-status"><span className="status-dot" /> Valued {client.valuationDate}</span>
       </div>
+
+      {primary && (
+        <section className="panel account-hero">
+          <div className="account-hero-top">
+            <span className="account-hero-label">Your account</span>
+            <span className="account-hero-number">{primary.maskedNumber} · {primary.currency}</span>
+          </div>
+          <strong className="account-hero-balance">{formatMoney(primary.available, primary.currency)}</strong>
+          <span className="account-hero-caption">Available to use</span>
+          <dl className="account-hero-meta">
+            <div><dt>Book balance</dt><dd>{formatMoney(primary.balance, primary.currency)}</dd></div>
+            <div><dt>Opened</dt><dd>{primary.openedOn}</dd></div>
+            <div><dt>Status</dt><dd>{primary.status}</dd></div>
+          </dl>
+        </section>
+      )}
 
       <section className="kpi-strip">
         <article className="panel kpi-card kpi-primary">
@@ -126,8 +144,8 @@ export default async function ClientAccountsPage() {
                     <span className="cell-primary">{acc.maskedNumber}</span>
                     <span className="cell-muted">{acc.name}</span>
                   </td>
-                  <td>{acc.type}</td>
-                  <td>{acc.currency}</td>
+                  <td data-label="Type">{acc.type}</td>
+                  <td data-label="Currency">{acc.currency}</td>
                   <td className={`num strong ${acc.balance < 0 ? "negative" : ""}`}>
                     {formatMoney(acc.balance, acc.currency)}
                     {!isBase(acc.currency) && (
@@ -140,7 +158,7 @@ export default async function ClientAccountsPage() {
                       <span className="amount-base">≈ {formatMoney(toBase(acc.available, acc.currency))}</span>
                     )}
                   </td>
-                  <td>{acc.openedOn}</td>
+                  <td data-label="Opened">{acc.openedOn}</td>
                   <td>
                     <span className={`status-badge ${acc.status === "Active" ? "status-active" : "status-pending"}`}>{acc.status}</span>
                   </td>

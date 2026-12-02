@@ -113,17 +113,17 @@ export default async function ClientHoldingsPage() {
                     <span className="cell-primary">{h.symbol}</span>
                     <span className="cell-muted">{h.name}</span>
                   </td>
-                  <td>{h.assetClass}</td>
-                  <td className="num">{formatQty(h.quantity)}</td>
-                  <td className="num">{h.price.toFixed(2)}</td>
-                  <td className="num strong">
+                  <td data-label="Class">{h.assetClass}</td>
+                  <td className="num" data-label="Quantity">{formatQty(h.quantity)}</td>
+                  <td className="num" data-label="Price">{h.price.toFixed(2)}</td>
+                  <td className="num strong" data-label="Market value">
                     {formatMoney(h.value, h.currency)}
                     {!isBase(h.currency) && (
                       <span className="amount-base">≈ {formatMoney(h.baseValue)}</span>
                     )}
                   </td>
-                  <td className="num">{h.weight.toFixed(1)}%</td>
-                  <td className={`num ${h.dayChangePct >= 0 ? "positive" : "negative"}`}>{formatPct(h.dayChangePct)}</td>
+                  <td className="num" data-label="Weight">{h.weight.toFixed(1)}%</td>
+                  <td className={`num ${h.dayChangePct >= 0 ? "positive" : "negative"}`} data-label="Day">{formatPct(h.dayChangePct)}</td>
                   <td>
                     <Sparkline
                       values={[h.price * 0.96, h.price * 0.985, h.price * 0.97, h.price * 1.01, h.price * 0.995, h.price]}
