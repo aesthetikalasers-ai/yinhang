@@ -20,7 +20,12 @@ const TYPE_ICON = {
   Credit: CreditCard
 } as const;
 
-export default async function ClientAccountsPage() {
+export default async function ClientAccountsPage({
+  searchParams
+}: {
+  searchParams: Promise<{ ok?: string }>;
+}) {
+  const { ok } = await searchParams;
   const [{ accounts, transactions, summary, client, assetsBase, liabilitiesBase }, { locale, t }] =
     await Promise.all([getClientDataset(), getI18n()]);
   const copy = clientFor(locale).accounts;
@@ -82,6 +87,13 @@ export default async function ClientAccountsPage() {
   return (
     <AppShell area="client">
       <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: copy.title }]} />
+      {ok === "deposit" && (
+        <p className="form-success" role="status">{copy.depositRecorded}</p>
+      )}
+      {ok === "transfer" && (
+        <p className="form-success" role="status">{copy.transferSubmitted}</p>
+      )}
+
       <div className="page-heading">
         <div>
           <div className="eyebrow">{copy.eyebrow}</div>

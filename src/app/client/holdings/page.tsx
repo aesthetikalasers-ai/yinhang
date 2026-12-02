@@ -20,7 +20,12 @@ const ASSET_CLASS_KEYS: Record<string, MessageKey> = {
   Cash: "asset.cash"
 };
 
-export default async function ClientHoldingsPage() {
+export default async function ClientHoldingsPage({
+  searchParams
+}: {
+  searchParams: Promise<{ ok?: string; m?: string }>;
+}) {
+  const { ok, m } = await searchParams;
   const [{ holdings, summary, client, investedBase, accounts }, { locale, t }] = await Promise.all([
     getClientDataset(),
     getI18n()
@@ -58,6 +63,10 @@ export default async function ClientHoldingsPage() {
           { label: copy.holdings.title }
         ]}
       />
+      {ok === "trade" && m && (
+        <p className="form-success" role="status">{m.slice(0, 200)}</p>
+      )}
+
       <div className="page-heading">
         <div>
           <div className="eyebrow">{copy.holdings.eyebrow}</div>

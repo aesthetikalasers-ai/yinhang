@@ -32,6 +32,15 @@ function fileFor(scope: string): string {
 
 let tableReady: Promise<void> | null = null;
 
+/** Postgres `undefined_table`; the only case that justifies creating the table. */
+const UNDEFINED_TABLE = "42P01";
+
+function isMissingTable(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  const message = error instanceof Error ? error.message : "";
+  return code === UNDEFINED_TABLE || /relation "?app_json_store"? does not exist/i.test(message);
+}
+
 function ensureTable(): Promise<void> {
   if (!tableReady) {
     tableReady = prisma
@@ -52,14 +61,27 @@ function ensureTable(): Promise<void> {
   return tableReady;
 }
 
+async function selectScope(scope: string): Promise<Array<{ payload: unknown }>> {
+  return prisma.$queryRawUnsafe<Array<{ payload: unknown }>>(
+    `SELECT payload FROM ${TABLE} WHERE scope = $1 LIMIT 1`,
+    scope
+  );
+}
+
 export async function readJson<T>(scope: string, fallback: T): Promise<T> {
   if (isDatabaseConfigured()) {
     try {
-      await ensureTable();
-      const rows = await prisma.$queryRawUnsafe<Array<{ payload: unknown }>>(
-        `SELECT payload FROM ${TABLE} WHERE scope = $1 LIMIT 1`,
-        scope
-      );
+      let rows: Array<{ payload: unknown }>;
+      try {
+        // No DDL on the read path: `CREATE TABLE IF NOT EXISTS` still takes a
+        // lock, and concurrent renders would queue behind it. The table is
+        // created by the migration, or on the first write below.
+        rows = await selectScope(scope);
+      } catch (error) {
+        if (!isMissingTable(error)) throw error;
+        await ensureTable();
+        rows = await selectScope(scope);
+      }
       if (rows.length === 0) return fallback;
       const payload = rows[0].payload;
       // Some drivers hand `jsonb` back as text; both shapes are accepted.
@@ -81,15 +103,23 @@ export async function readJson<T>(scope: string, fallback: T): Promise<T> {
 export async function writeJson<T>(scope: string, value: T): Promise<void> {
   if (isDatabaseConfigured()) {
     try {
-      await ensureTable();
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO ${TABLE} (scope, payload, updated_at)
-         VALUES ($1, $2::jsonb, now())
-         ON CONFLICT (scope)
-         DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-        scope,
-        JSON.stringify(value)
-      );
+      const upsert = () =>
+        prisma.$executeRawUnsafe(
+          `INSERT INTO ${TABLE} (scope, payload, updated_at)
+           VALUES ($1, $2::jsonb, now())
+           ON CONFLICT (scope)
+           DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+          scope,
+          JSON.stringify(value)
+        );
+
+      try {
+        await upsert();
+      } catch (error) {
+        if (!isMissingTable(error)) throw error;
+        await ensureTable();
+        await upsert();
+      }
       return;
     } catch (error) {
       console.error(`[json-store] write failed for "${scope}", falling back to file`, error);

@@ -1,0 +1,27 @@
+fix: stop releasing a held transfer, and make a slow start look like a start
+
+Reliability
+- `redirect()` throws, so calling it inside the try block of the transfer action
+  was caught as a failure: the hold was released while the request stayed in
+  the approval queue. The redirect now runs after the block, so an accepted
+  transfer keeps its hold.
+- The document store no longer runs `CREATE TABLE IF NOT EXISTS` on every read.
+  The statement takes a lock even when the table exists, and concurrent renders
+  queued behind it — a cold start could sit there until the request timed out.
+  The table is created by the migration, or on the first write.
+- On a serverless host the runtime connection now uses a one-connection pool
+  with a connect and pool timeout. Eight connections per invocation multiplies
+  across instances and ends in `P2024` or `too many clients`, which the client
+  sees as a failed page.
+- `/api/health?db=1` runs one round trip and reports its latency, so
+  "misconfigured" and "configured but slow" can be told apart from outside.
+
+Feedback
+- The page re-renders after a write, which discarded the confirmation. Deposit,
+  transfer and order now report through the URL, so the client sees that money
+  moved.
+- The error screen keeps the brand, offers a retry and a route back to sign-in,
+  and shows the Next digest as a support reference instead of a dead end.
+- Loading states are branded skeletons: a neutral one for the first paint and
+  one that keeps the workspace chrome while a client page fetches.
+- The client dataset fetches valuations and controls together.

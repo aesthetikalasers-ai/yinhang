@@ -79,9 +79,11 @@ export async function transferAction(_previous: LedgerState, formData: FormData)
       holdTransactionId
     });
 
-    refreshViews();
-    return { success: copy.ledger.success.transferPending };
   } catch (error) {
+    // Anything that throws before the request is queued has to give the hold
+    // back. `redirect()` is deliberately *not* called in here: it signals by
+    // throwing, so a catch block would release a hold for a transfer that had
+    // in fact been accepted.
     if (holdTransactionId) {
       await releaseTransfer(user.id, holdTransactionId).catch(() => undefined);
     }
@@ -93,6 +95,9 @@ export async function transferAction(_previous: LedgerState, formData: FormData)
     if (code === "ACCOUNT_NOT_FOUND") return { error: copy.ledger.errors.account };
     return { error: copy.ledger.errors.generic };
   }
+
+  refreshViews();
+  redirect("/client/accounts?ok=transfer");
 }
 
 export async function depositAction(_previous: LedgerState, formData: FormData): Promise<LedgerState> {
@@ -120,7 +125,9 @@ export async function depositAction(_previous: LedgerState, formData: FormData):
   }
 
   refreshViews();
-  return { success: copy.ledger.success.deposit };
+  // The page re-renders after the write, which drops component state, so the
+  // confirmation travels in the URL and is rendered by the page.
+  redirect("/client/accounts?ok=deposit");
 }
 
 export async function tradeAction(_previous: LedgerState, formData: FormData): Promise<LedgerState> {
@@ -158,10 +165,9 @@ export async function tradeAction(_previous: LedgerState, formData: FormData): P
   revalidatePath("/client/holdings");
   revalidatePath("/client/portfolio");
   revalidatePath("/client/transactions");
-  return {
-    success: interpolate(
-      side === "Buy" ? copy.ledger.success.buy : copy.ledger.success.sell,
-      { quantity, symbol }
-    )
-  };
+  const confirmation = interpolate(
+    side === "Buy" ? copy.ledger.success.buy : copy.ledger.success.sell,
+    { quantity, symbol }
+  );
+  redirect(`/client/holdings?ok=trade&m=${encodeURIComponent(confirmation)}`);
 }

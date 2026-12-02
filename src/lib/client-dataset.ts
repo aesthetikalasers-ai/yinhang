@@ -415,7 +415,11 @@ export async function getClientDataset(): Promise<ClientDataset> {
   const snapshot = await getClientSnapshot();
   if (!snapshot) redirect("/");
 
-  const valuations = await getValuationHistory(snapshot.user.id);
-  const controls = await getClientControls(snapshot.user.id);
+  // Two independent reads; issuing them together saves a round trip on a
+  // hosted database, where each one is tens of milliseconds.
+  const [valuations, controls] = await Promise.all([
+    getValuationHistory(snapshot.user.id),
+    getClientControls(snapshot.user.id)
+  ]);
   return buildDataset(toSessionUser(snapshot.user), snapshot.ledger, valuations, controls);
 }

@@ -74,6 +74,8 @@ export type ClientCopy = {
     liquidityNote: string;
     fundFirstTitle: string;
     fundFirstBody: string;
+    depositRecorded: string;
+    transferSubmitted: string;
   };
   transactions: {
     eyebrow: string;
@@ -262,6 +264,8 @@ const enAccounts: ClientCopy["accounts"] = {
     held: "Held for approval",
     ratio: "Liquidity ratio",
     liquidityNote: "Held amounts are released if the transfer is rejected and settled if approved.",
+  depositRecorded: "Deposit recorded. The amount is available to use now.",
+  transferSubmitted: "Transfer submitted. Your relationship team reviews it before the money moves.",
   fundFirstTitle: "Transfers open once the account is funded",
   fundFirstBody:
     "Record the opening deposit below; your relationship team confirms it and transfers become available. Outgoing transfers stay closed until then."
@@ -330,6 +334,8 @@ const zhAccounts: ClientCopy["accounts"] = {
   held: "待审批冻结",
   ratio: "流动性比例",
   liquidityNote: "转账被驳回时冻结金额自动释放；审批通过后完成结算扣款。",
+  depositRecorded: "入资已记录，金额已可用于交易。",
+  transferSubmitted: "转账申请已提交，客户顾问团队审核后资金才会转出。",
   fundFirstTitle: "入资后可发起转账",
   fundFirstBody: "请先在下方登记开户入资，客户顾问团队确认后即可发起转账；在此之前转出功能暂不开放。"
 };

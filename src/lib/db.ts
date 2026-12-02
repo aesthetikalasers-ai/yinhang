@@ -28,8 +28,41 @@ const globalForPrisma = globalThis as unknown as {
  * (port 5432, `DIRECT_URL`) pins one backend for the whole transaction, so it is
  * preferred here; `DATABASE_URL` remains the fallback for plain PostgreSQL.
  */
+/**
+ * Connection parameters for a serverless host.
+ *
+ * Every invocation is its own process, so a pool of eight connections per
+ * instance multiplies into hundreds of backends and Supabase answers with
+ * `too many clients` or a pool timeout (`P2024`) — which surfaces to the client
+ * as a failed page. One connection per instance plus a short wait is the
+ * documented pairing for Prisma on serverless Postgres.
+ *
+ * Values already present in the connection string win, so an operator can still
+ * override them deliberately.
+ */
+function tunedUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    const serverless = Boolean(process.env.VERCEL) || Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
+    const set = (key: string, value: string) => {
+      if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+    };
+
+    // Fail fast instead of hanging when the database is unreachable.
+    set("connect_timeout", "10");
+    if (serverless) {
+      set("connection_limit", "1");
+      set("pool_timeout", "10");
+    }
+    return url.toString();
+  } catch {
+    return raw;
+  }
+}
+
 export function runtimeUrl(): string | undefined {
-  return process.env.DIRECT_URL || process.env.DATABASE_URL;
+  const raw = process.env.DIRECT_URL || process.env.DATABASE_URL;
+  return raw ? tunedUrl(raw) : undefined;
 }
 
 const url = runtimeUrl();
