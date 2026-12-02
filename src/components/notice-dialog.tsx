@@ -34,15 +34,6 @@ export function NoticeDialog({ notices }: { notices: ClientNotice[] }) {
     if (current) confirmRef.current?.focus();
   }, [current]);
 
-  useEffect(() => {
-    if (!current) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") event.preventDefault();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [current]);
-
   if (!current) return null;
 
   const meta = LEVEL_META[current.level] ?? LEVEL_META.info;

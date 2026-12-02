@@ -10,32 +10,41 @@ import { NoticeDialog } from "./notice-dialog";
  * Server shell: resolves the signed-in account before anything renders, and
  * sends visitors without a valid session back to the sign-in page.
  *
- * A frozen account keeps its session but loses the workspace: the page content
- * is never rendered, so no balances or documents reach the browser.
- *
- * An unread operator notice takes precedence over the page for the same
- * reason — the client acknowledges it before any account data is mounted.
+ * A frozen account, and a client with an unread operator notice, get the
+ * blocking card *instead of* the workspace chrome — not on top of it. Rendering
+ * the sidebar underneath would leave eleven focusable links behind a dialog
+ * that claims `aria-modal`, and would still ship the navigation structure to a
+ * client who is supposed to have lost access.
  */
 export async function AppShell({ children }: { area?: "client" | "admin"; children: ReactNode }) {
   const user = await getSessionUser();
   if (!user) redirect("/");
 
-  const frozen = user.status === "frozen";
-  const unread = frozen
-    ? []
-    : (await listNotices(user.id))
-        .filter((notice) => !notice.readAt)
-        .map((notice) => ({
-          id: notice.id,
-          title: notice.title,
-          body: notice.body,
-          level: notice.level,
-          createdAt: new Date(notice.createdAt).toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-          })
-        }));
+  if (user.status === "frozen") {
+    return (
+      <FrozenDialog
+        reason={user.frozenReason}
+        clientNumber={user.clientNumber}
+        frozenAt={user.frozenAt}
+      />
+    );
+  }
+
+  const unread = (await listNotices(user.id))
+    .filter((notice) => !notice.readAt)
+    .map((notice) => ({
+      id: notice.id,
+      title: notice.title,
+      body: notice.body,
+      level: notice.level,
+      createdAt: new Date(notice.createdAt).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      })
+    }));
+
+  if (unread.length > 0) return <NoticeDialog notices={unread} />;
 
   return (
     <AppShellChrome
@@ -46,17 +55,7 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
         segment: "Private Client"
       }}
     >
-      {frozen ? (
-        <FrozenDialog
-          reason={user.frozenReason}
-          clientNumber={user.clientNumber}
-          frozenAt={user.frozenAt}
-        />
-      ) : unread.length > 0 ? (
-        <NoticeDialog notices={unread} />
-      ) : (
-        children
-      )}
+      {children}
     </AppShellChrome>
   );
 }

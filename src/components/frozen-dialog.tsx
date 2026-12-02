@@ -1,10 +1,17 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import { ShieldAlert } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 
 /**
- * Blocking notice shown in place of the whole client workspace once an
- * operator freezes the account. The reason text is entered by the operator
- * and rendered verbatim.
+ * Blocking page shown instead of the whole client workspace once an operator
+ * freezes the account. The reason text is entered by the operator and rendered
+ * verbatim.
+ *
+ * It replaces the workspace rather than covering it, so there is no background
+ * to trap focus against; the card still takes focus on mount so a screen reader
+ * announces it before the sign-out button.
  */
 export function FrozenDialog({
   reason,
@@ -15,6 +22,12 @@ export function FrozenDialog({
   clientNumber: string;
   frozenAt: string | null;
 }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    cardRef.current?.focus();
+  }, []);
+
   const frozenOn = frozenAt
     ? new Date(frozenAt).toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -24,8 +37,20 @@ export function FrozenDialog({
     : null;
 
   return (
-    <div className="frozen-overlay" role="dialog" aria-modal="true" aria-labelledby="frozen-title" aria-describedby="frozen-reason">
-      <div className="frozen-dialog">
+    <div className="frozen-overlay">
+      <div
+        ref={cardRef}
+        className="frozen-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="frozen-title"
+        aria-describedby="frozen-reason"
+        tabIndex={-1}
+      >
+        <div className="frozen-brand">
+          <span className="brand-mark">瑞</span>
+          <span className="brand-name">瑞穗银行</span>
+        </div>
         <span className="frozen-badge"><ShieldAlert size={22} aria-hidden="true" /></span>
         <h2 id="frozen-title" className="frozen-title">Account unavailable</h2>
         <p className="frozen-lead">

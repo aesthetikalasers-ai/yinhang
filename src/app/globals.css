@@ -2117,21 +2117,43 @@ body:has(> .landing) {
 
 /* ---------- Frozen account notice ---------- */
 
+/*
+ * Rendered as the whole page (the workspace chrome is not mounted), so the
+ * overlay paints the page background rather than dimming content behind it.
+ */
 .frozen-overlay {
   position:fixed; inset:0; z-index:120;
   display:flex; align-items:center; justify-content:center;
   padding:24px;
-  background:rgba(18,26,22,.46);
-  backdrop-filter:blur(2px);
+  background:var(--canvas);
+  overflow-y:auto;
 }
 
 .frozen-dialog {
   width:100%; max-width:460px;
+  max-height:calc(100vh - 48px);
+  overflow-y:auto;
   border:1px solid #eccdcd; border-radius:16px;
   padding:30px 30px 24px;
   background:var(--surface);
-  box-shadow:0 24px 60px rgba(18,26,22,.22);
+  box-shadow:0 24px 60px rgba(18,26,22,.12);
   text-align:center;
+}
+
+.frozen-dialog:focus { outline:none; }
+.frozen-dialog:focus-visible { outline:2px solid var(--forest); outline-offset:3px; }
+
+.frozen-brand {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  margin-bottom:18px;
+}
+.frozen-brand .brand-mark {
+  display:grid; width:24px; height:24px; place-items:center;
+  border-radius:7px; background:var(--forest); color:#fff;
+  font-family:Georgia, serif; font-size:13px;
+}
+.frozen-brand .brand-name {
+  color:var(--ink-soft); font-family:Georgia, serif; font-size:13px; letter-spacing:.02em;
 }
 
 .frozen-badge {
@@ -2397,14 +2419,16 @@ body:has(> .landing) {
 .notice-overlay {
   position:fixed; inset:0; z-index:130;
   display:flex; align-items:center; justify-content:center;
-  padding:24px; background:rgba(18,26,22,.46); backdrop-filter:blur(2px);
+  padding:24px; background:var(--canvas); overflow-y:auto;
 }
 
 .notice-card {
   width:100%; max-width:480px;
+  max-height:calc(100vh - 48px);
+  overflow-y:auto;
   border:1px solid var(--forest-line); border-radius:16px;
   padding:28px 30px 24px; background:var(--surface);
-  box-shadow:0 24px 60px rgba(18,26,22,.22);
+  box-shadow:0 24px 60px rgba(18,26,22,.12);
 }
 
 .notice-badge {
