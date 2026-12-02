@@ -57,7 +57,7 @@ const TYPE_FROM_DB: Record<string, LedgerTransaction["type"]> = {
   FEE: "Fee",
   TAX: "Fee",
   DEPOSIT_RECORDED: "Deposit",
-  WITHDRAWAL_RECORDED: "Deposit",
+  WITHDRAWAL_RECORDED: "Withdrawal",
   TRANSFER_IN: "Transfer",
   TRANSFER_OUT: "Transfer",
   ADJUSTMENT: "Transfer",
@@ -477,8 +477,8 @@ export async function adjustBalance(
       data: {
         ownerId: userId,
         accountId: account.id,
-        description: reference.trim() || (value > 0 ? "Operator credit" : "Operator debit"),
-        type: value > 0 ? "TRANSFER_IN" : "TRANSFER_OUT",
+        description: reference.trim() || (value > 0 ? "Cash deposit" : "Cash withdrawal"),
+        type: value > 0 ? "DEPOSIT_RECORDED" : "WITHDRAWAL_RECORDED",
         amount: value,
         currency: account.currency,
         status: "POSTED"

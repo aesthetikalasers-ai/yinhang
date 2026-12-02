@@ -32,7 +32,7 @@ export type LedgerTransaction = {
   occurredAt: string;
   date: string;
   description: string;
-  type: "Deposit" | "Transfer" | "Fee" | "Buy" | "Sell";
+  type: "Deposit" | "Withdrawal" | "Transfer" | "Fee" | "Buy" | "Sell";
   account: string;
   amount: number;
   currency: Currency;
@@ -172,7 +172,7 @@ function fileRecordDeposit(
       occurredAt: now,
       date: displayDate(now),
       description: reference.trim() || "Incoming transfer",
-      type: "Deposit",
+      type: value > 0 ? "Deposit" : "Withdrawal",
       account: account.maskedNumber,
       amount: value,
       currency: account.currency,
@@ -323,8 +323,8 @@ function fileAdjustBalance(
       id: randomUUID(),
       occurredAt: now,
       date: displayDate(now),
-      description: reference.trim() || (value > 0 ? "Operator credit" : "Operator debit"),
-      type: "Transfer",
+      description: reference.trim() || (value > 0 ? "Cash deposit" : "Cash withdrawal"),
+      type: "Deposit",
       account: account.maskedNumber,
       amount: value,
       currency: account.currency,

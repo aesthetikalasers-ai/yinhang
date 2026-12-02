@@ -13,7 +13,10 @@
 
 import { PrismaClient } from "@prisma/client";
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const globalForPrisma = globalThis as unknown as {
+  prisma?: unknown;
+  basePrisma?: PrismaClient;
+};
 
 /**
  * Connection string used for queries at runtime.
@@ -31,10 +34,51 @@ export function runtimeUrl(): string | undefined {
 
 const url = runtimeUrl();
 
-export const prisma =
-  globalForPrisma.prisma ?? (url ? new PrismaClient({ datasourceUrl: url }) : new PrismaClient());
+/**
+ * Connection-level failures that mean "the statement never ran".
+ *
+ * Supabase's pooler closes idle backends, so a pooled socket can be dead while
+ * Prisma still holds it. The first statement on such a socket fails with
+ * `P1017` (server closed the connection), `P1001` (cannot reach) or `P2024`
+ * (pool timeout) without having executed anything, so running it again once is
+ * safe. Everything else — constraint violations, `P2028` transaction loss —
+ * propagates untouched.
+ */
+const RETRYABLE = new Set(["P1017", "P1001", "P1002", "P2024"]);
+
+const isRetryable = (error: unknown): boolean => {
+  const code = (error as { code?: string } | null)?.code;
+  return typeof code === "string" && RETRYABLE.has(code);
+};
+
+const basePrisma = globalForPrisma.basePrisma ?? (url ? new PrismaClient({ datasourceUrl: url }) : new PrismaClient());
+
+/**
+ * A single retry around every model operation.
+ *
+ * Interactive transactions are deliberately *not* covered: Prisma does not
+ * apply query extensions to the `tx` client, which is the behaviour we want —
+ * a half-finished money movement must surface to the caller rather than be
+ * replayed behind its back.
+ */
+const extended = basePrisma.$extends({
+  name: "retry-transient-connections",
+  query: {
+    async $allOperations({ args, query }) {
+      try {
+        return await query(args);
+      } catch (error) {
+        if (!isRetryable(error)) throw error;
+        return query(args);
+      }
+    }
+  }
+});
+
+export const prisma: typeof extended = (globalForPrisma.prisma as typeof extended) ?? extended;
 
 if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.basePrisma = basePrisma;
   globalForPrisma.prisma = prisma;
 }
 

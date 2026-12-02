@@ -68,7 +68,7 @@ export type Transaction = {
   id: string;
   date: string;
   description: string;
-  type: "Buy" | "Sell" | "Dividend" | "Coupon" | "Fee" | "Transfer" | "Deposit";
+  type: "Buy" | "Sell" | "Dividend" | "Coupon" | "Fee" | "Transfer" | "Deposit" | "Withdrawal";
   account: string;
   amount: number;
   currency: Currency;

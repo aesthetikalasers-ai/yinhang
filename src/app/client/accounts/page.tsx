@@ -15,9 +15,12 @@ const typeIcon = {
 } as const;
 
 export default async function ClientAccountsPage() {
-  const { accounts, summary, client, assetsBase, liabilitiesBase } = await getClientDataset();
+  const { accounts, transactions, summary, client, assetsBase, liabilitiesBase } = await getClientDataset();
   // One account per client; the current account is the one shown on opening.
   const primary = accounts.find((item) => item.type === "Current") ?? accounts[0] ?? null;
+  // No entries yet means the relationship team has not funded the account, which
+  // is different from a balance that happens to be zero.
+  const awaitingFunding = Boolean(primary) && transactions.length === 0;
 
   return (
     <AppShell area="client">
@@ -37,8 +40,19 @@ export default async function ClientAccountsPage() {
             <span className="account-hero-label">Your account</span>
             <span className="account-hero-number">{primary.maskedNumber} · {primary.currency}</span>
           </div>
-          <strong className="account-hero-balance">{formatMoney(primary.available, primary.currency)}</strong>
-          <span className="account-hero-caption">Available to use</span>
+          {awaitingFunding ? (
+            <>
+              <strong className="account-hero-balance">Awaiting funding</strong>
+              <span className="account-hero-caption">
+                Your relationship team is completing the opening deposit. It appears here as soon as it is booked.
+              </span>
+            </>
+          ) : (
+            <>
+              <strong className="account-hero-balance">{formatMoney(primary.available, primary.currency)}</strong>
+              <span className="account-hero-caption">Available to use</span>
+            </>
+          )}
           <dl className="account-hero-meta">
             <div><dt>Book balance</dt><dd>{formatMoney(primary.balance, primary.currency)}</dd></div>
             <div><dt>Opened</dt><dd>{primary.openedOn}</dd></div>

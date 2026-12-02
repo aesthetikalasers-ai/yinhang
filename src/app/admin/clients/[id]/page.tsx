@@ -30,7 +30,7 @@ const KYC_LABELS: Record<string, string> = {
 
 const OK_MESSAGES: Record<string, string> = {
   profile: "Client record updated.",
-  balance: "Balance adjusted and booked to the ledger.",
+  balance: "Entry booked. The client sees it on their next request.",
   notice: "Notice sent to this client."
 };
 
@@ -41,7 +41,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   account: "Choose one of the client's accounts.",
   amount: "Enter an amount greater than zero.",
   funds: "The debit is larger than the available balance.",
-  balance: "The adjustment could not be booked.",
+  balance: "The entry could not be booked.",
   notice: "A notice needs both a title and a message."
 };
 
@@ -67,6 +67,9 @@ export default async function AdminClientPage({
   const notices = await listNotices(user.id);
   const unread = notices.filter((notice) => !notice.readAt).length;
   const frozen = user.status === "frozen";
+  // An account with no entries has never been funded: this is the moment the
+  // operator decides what the client sees when they first sign in.
+  const unfunded = ledger.accounts.length > 0 && ledger.transactions.length === 0;
 
   return (
     <main className="admin-shell">
@@ -187,13 +190,17 @@ export default async function AdminClientPage({
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">Credit / debit</h2>
-                <p className="section-caption">Books an operator transfer against one account</p>
+                <h2 className="panel-title">{unfunded ? "Fund this account" : "Deposits & withdrawals"}</h2>
+                <p className="section-caption">
+                  {unfunded
+                    ? "The account is open but empty. The first deposit is what the client sees when they sign in."
+                    : "Credited as a cash deposit, debited as a cash withdrawal"}
+                </p>
               </div>
             </div>
             {ledger.accounts.length === 0 ? (
               <p className="ledger-empty ledger-pad">
-                This client has no accounts yet — they open one themselves in the portal.
+                This client has no account yet. It is created when they register.
               </p>
             ) : (
               <form className="admin-client-form" action={adjustClientBalance}>
@@ -226,7 +233,7 @@ export default async function AdminClientPage({
                   <span>Reference</span>
                   <input name="reference" type="text" maxLength={200} placeholder="Shown to the client in their statement" />
                 </label>
-                <button className="primary-action" type="submit">Post adjustment</button>
+                <button className="primary-action" type="submit">{unfunded ? "Open with this deposit" : "Post entry"}</button>
               </form>
             )}
           </section>
