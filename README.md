@@ -176,8 +176,14 @@ Manual equivalent:
    DIRECT_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
    ```
 
+   The app queries through `DIRECT_URL` (session mode, port 5432). Ledger writes run
+   inside `prisma.$transaction`, and the transaction pooler may route the statements
+   of one interactive transaction to different backends under load, which fails with
+   `P2028: Transaction not found`. `DATABASE_URL` stays configured for serverless
+   deployments that only issue single statements.
+
 4. Verify the connection: `npm run db:check`
-5. Apply the schema: `npx prisma migrate deploy` (or `npx prisma migrate dev --name init_core` on a fresh database)
+5. Apply the schema: `npm run db:migrate` (or `npx prisma migrate dev --name init_core` on a fresh database)
 6. Create the first operator: `npm run operator:add -- --email ops@example.com --password "..." --name "Operations Desk"`
 7. Restart the app: `npm run build && npm start`
 

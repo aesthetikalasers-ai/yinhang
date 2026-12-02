@@ -111,6 +111,12 @@ async function discoverHost(ref, region) {
   return null;
 }
 
+/**
+ * The app runs on the session-mode connection (5432) because the ledger relies on
+ * interactive transactions, which the transaction pooler (6543) cannot keep on a
+ * single backend under load. The pooled URL is still written for serverless
+ * deployments that only issue single statements.
+ */
 function buildUrls(host, ref, password) {
   const user = encodeURIComponent(`postgres.${ref}`);
   const pass = encodeURIComponent(password);

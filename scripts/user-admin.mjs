@@ -18,6 +18,21 @@ const DATA_FILE = path.join(process.cwd(), ".data", "users.json");
 const normaliseEmail = (value) => String(value ?? "").trim().toLowerCase();
 
 /** True when the app is running against PostgreSQL rather than the JSON files. */
+/** Load .env so the CLI sees the same configuration as the app. */
+async function loadEnv() {
+  const { readFile } = await import("node:fs/promises");
+  const path = await import("node:path");
+  try {
+    const raw = await readFile(path.join(process.cwd(), ".env"), "utf8");
+    for (const line of raw.split("\n")) {
+      const match = /^([A-Z0-9_]+)="?(.*?)"?$/.exec(line.trim());
+      if (match && !process.env[match[1]]) process.env[match[1]] = match[2];
+    }
+  } catch {
+    /* no .env */
+  }
+}
+
 function databaseEnabled() {
   const url = process.env.DATABASE_URL ?? "";
   return /^postgres(ql)?:\/\//.test(url) && !url.includes("placeholder");
@@ -73,6 +88,8 @@ function usage() {
     ].join("\n")
   );
 }
+
+await loadEnv();
 
 async function main() {
   const { command, flags } = parseArgs(process.argv.slice(2));
