@@ -52,22 +52,22 @@ export function normalizeOperatorEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-export async function findOperatorByEmail(email: string): Promise<Operator | null> {
+async function fileFindOperatorByEmail(email: string): Promise<Operator | null> {
   const target = normalizeOperatorEmail(email);
   const operators = await readAll();
   return operators.find((item) => item.email === target) ?? null;
 }
 
-export async function findOperatorById(id: string): Promise<Operator | null> {
+async function fileFindOperatorById(id: string): Promise<Operator | null> {
   const operators = await readAll();
   return operators.find((item) => item.id === id) ?? null;
 }
 
-export async function listOperators(): Promise<Operator[]> {
+async function fileListOperators(): Promise<Operator[]> {
   return readAll();
 }
 
-export function createOperator(input: {
+function fileCreateOperator(input: {
   email: string;
   displayName: string;
   passwordHash: string;
@@ -88,4 +88,39 @@ export function createOperator(input: {
     await writeAll([...operators, operator]);
     return operator;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Backend selection
+// ---------------------------------------------------------------------------
+
+function databaseEnabled(): boolean {
+  const url = process.env.DATABASE_URL ?? "";
+  return /^postgres(ql)?:\/\//.test(url) && !url.includes("placeholder");
+}
+
+const dbStore = () => import("./store-db");
+
+export async function findOperatorByEmail(email: string): Promise<Operator | null> {
+  if (databaseEnabled()) return (await dbStore()).findOperatorByEmail(normalizeOperatorEmail(email));
+  return fileFindOperatorByEmail(email);
+}
+
+export async function findOperatorById(id: string): Promise<Operator | null> {
+  if (databaseEnabled()) return (await dbStore()).findOperatorById(id);
+  return fileFindOperatorById(id);
+}
+
+export async function listOperators(): Promise<Operator[]> {
+  if (databaseEnabled()) return (await dbStore()).listOperators();
+  return fileListOperators();
+}
+
+export async function createOperator(input: {
+  email: string;
+  displayName: string;
+  passwordHash: string;
+}): Promise<Operator> {
+  if (databaseEnabled()) return (await dbStore()).createOperator(input);
+  return fileCreateOperator(input);
 }

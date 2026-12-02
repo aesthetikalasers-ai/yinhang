@@ -146,7 +146,28 @@ npm run db:check
 
 Data lives in `.data/` and is git-ignored. Deleting that directory resets every account.
 
-Moving to PostgreSQL: provide a real `DATABASE_URL`, run `npm run db:check`, apply the schema with
-`npx prisma migrate dev --name init_core`, then reimplement the three stores
-(`src/lib/auth/store.ts`, `src/lib/ledger/store.ts`, `src/lib/operator/store.ts`) against
-`src/lib/db.ts`. Page and server-action code does not change.
+## Connecting Supabase (PostgreSQL)
+
+1. Create a project at supabase.com, then open **Project Settings -> Database**.
+2. Copy the two connection strings:
+   - **Connection pooling** (port `6543`) -> `DATABASE_URL`. Append `?pgbouncer=true`.
+   - **Direct connection** (port `5432`) -> `DIRECT_URL`. Migrations need this; the pooler cannot run DDL.
+3. Put them in `.env`:
+
+   ```bash
+   DATABASE_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true"
+   DIRECT_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
+   ```
+
+4. Verify the connection: `npm run db:check`
+5. Apply the schema: `npx prisma migrate deploy` (or `npx prisma migrate dev --name init_core` on a fresh database)
+6. Create the first operator: `npm run operator:add -- --email ops@example.com --password "..." --name "Operations Desk"`
+7. Restart the app: `npm run build && npm start`
+
+With `DATABASE_URL` set, every store switches to PostgreSQL automatically — no code change is
+required. The JSON files under `.data/` are ignored in that mode and can be deleted once the data
+has been re-keyed.
+
+The operational tables are namespaced `app_*` (`app_accounts`, `app_operators`,
+`app_bank_accounts`, `app_positions`, `app_transactions`). The remaining models in
+`prisma/schema.prisma` are the long-term design and are created but currently unused.

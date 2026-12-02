@@ -83,18 +83,18 @@ function generateClientNumber(existing: Set<string>): string {
   return `PB-${year}-${Date.now().toString().slice(-4)}`;
 }
 
-export async function findUserByEmail(email: string): Promise<StoredUser | null> {
+async function fileFindUserByEmail(email: string): Promise<StoredUser | null> {
   const target = normalizeEmail(email);
   const users = await readAll();
   return users.find((user) => user.email === target) ?? null;
 }
 
-export async function findUserById(id: string): Promise<StoredUser | null> {
+async function fileFindUserById(id: string): Promise<StoredUser | null> {
   const users = await readAll();
   return users.find((user) => user.id === id) ?? null;
 }
 
-export function createUser(input: {
+function fileCreateUser(input: {
   email: string;
   displayName: string;
   passwordHash: string;
@@ -124,7 +124,7 @@ export function createUser(input: {
   });
 }
 
-export function recordLogin(id: string): Promise<void> {
+function fileRecordLogin(id: string): Promise<void> {
   return locked(async () => {
     const users = await readAll();
     const next = users.map((user) =>
@@ -137,11 +137,11 @@ export function recordLogin(id: string): Promise<void> {
 
 /** Client records exposed to the operator console. */
 
-export async function listUsers(): Promise<StoredUser[]> {
+async function fileListUsers(): Promise<StoredUser[]> {
   return readAll();
 }
 
-export function setUserFrozen(userId: string, reason: string): Promise<StoredUser | null> {
+function fileSetUserFrozen(userId: string, reason: string): Promise<StoredUser | null> {
   return locked(async () => {
     const users = await readAll();
     const index = users.findIndex((user) => user.id === userId);
@@ -158,7 +158,7 @@ export function setUserFrozen(userId: string, reason: string): Promise<StoredUse
   });
 }
 
-export function setUserActive(userId: string): Promise<StoredUser | null> {
+function fileSetUserActive(userId: string): Promise<StoredUser | null> {
   return locked(async () => {
     const users = await readAll();
     const index = users.findIndex((user) => user.id === userId);
@@ -168,4 +168,58 @@ export function setUserActive(userId: string): Promise<StoredUser | null> {
     await writeAll(users);
     return users[index];
   });
+}
+
+// ---------------------------------------------------------------------------
+// Backend selection
+//
+// The application runs on JSON files under `.data/` until a real DATABASE_URL is
+// configured, at which point every call is served from PostgreSQL. The Prisma
+// module is imported lazily so file-only deployments never load it.
+// ---------------------------------------------------------------------------
+
+function databaseEnabled(): boolean {
+  const url = process.env.DATABASE_URL ?? "";
+  return /^postgres(ql)?:\/\//.test(url) && !url.includes("placeholder");
+}
+
+const dbStore = () => import("./store-db");
+
+export async function findUserByEmail(email: string): Promise<StoredUser | null> {
+  if (databaseEnabled()) return (await dbStore()).findUserByEmail(normalizeEmail(email));
+  return fileFindUserByEmail(email);
+}
+
+export async function findUserById(id: string): Promise<StoredUser | null> {
+  if (databaseEnabled()) return (await dbStore()).findUserById(id);
+  return fileFindUserById(id);
+}
+
+export async function createUser(input: {
+  email: string;
+  displayName: string;
+  passwordHash: string;
+}): Promise<StoredUser> {
+  if (databaseEnabled()) return (await dbStore()).createUser(input);
+  return fileCreateUser(input);
+}
+
+export async function recordLogin(id: string): Promise<void> {
+  if (databaseEnabled()) return (await dbStore()).recordLogin(id);
+  return fileRecordLogin(id);
+}
+
+export async function listUsers(): Promise<StoredUser[]> {
+  if (databaseEnabled()) return (await dbStore()).listUsers();
+  return fileListUsers();
+}
+
+export async function setUserFrozen(userId: string, reason: string): Promise<StoredUser | null> {
+  if (databaseEnabled()) return (await dbStore()).setUserFrozen(userId, reason);
+  return fileSetUserFrozen(userId, reason);
+}
+
+export async function setUserActive(userId: string): Promise<StoredUser | null> {
+  if (databaseEnabled()) return (await dbStore()).setUserActive(userId);
+  return fileSetUserActive(userId);
 }

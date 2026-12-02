@@ -5,6 +5,9 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  // Supabase: DATABASE_URL points at the transaction pooler (port 6543), which
+  // cannot run migrations. DIRECT_URL points at the direct connection (5432).
+  directUrl = env("DIRECT_URL")
 }
 
 // Auth.js uses JWT sessions in the application configuration.
@@ -1005,3 +1008,103 @@ model OutboxEvent {
   @@index([aggregateType, aggregateId])
   @@map("outbox_events")
 }
+
+// =============================================================================
+// Operational schema — the tables the running application actually uses.
+//
+// The models above are the long-term target design (KYC, MFA, audit, reporting
+// and so on) and remain the reference for future work. The models below are
+// deliberately narrow: they cover exactly what the portal reads and writes
+// today, so the first migration can be applied and verified end to end.
+// Table names are namespaced with `app_` to avoid colliding with the design.
+// =============================================================================
+
+model AppAccount {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique @db.VarChar(320)
+  passwordHash String     @db.VarChar(255)
+  displayName  String     @db.VarChar(160)
+  clientNumber String     @unique @db.VarChar(40)
+  status       UserStatus @default(ACTIVE)
+  frozenReason String?    @db.VarChar(500)
+  frozenAt     DateTime?  @db.Timestamptz(6)
+  lastLoginAt  DateTime?  @db.Timestamptz(6)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(6)
+
+  bankAccounts AppBankAccount[]
+  positions    AppPosition[]
+  transactions AppTransaction[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("app_accounts")
+}
+
+model AppOperator {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(320)
+  displayName  String   @db.VarChar(160)
+  passwordHash String   @db.VarChar(255)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("app_operators")
+}
+
+model AppBankAccount {
+  id           String        @id @default(uuid()) @db.Uuid
+  ownerId      String        @db.Uuid
+  maskedNumber String        @db.VarChar(32)
+  name         String        @db.VarChar(120)
+  type         String        @db.VarChar(24)
+  currency     String        @db.Char(3)
+  balance      Decimal       @default(0) @db.Decimal(24, 2)
+  available    Decimal       @default(0) @db.Decimal(24, 2)
+  status       AccountStatus @default(ACTIVE)
+  openedAt     DateTime      @default(now()) @db.Timestamptz(6)
+
+  owner        AppAccount       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  transactions AppTransaction[]
+
+  @@unique([ownerId, maskedNumber])
+  @@index([ownerId])
+  @@map("app_bank_accounts")
+}
+
+model AppPosition {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String   @db.Uuid
+  symbol      String   @db.VarChar(24)
+  quantity    Decimal  @db.Decimal(28, 10)
+  averageCost Decimal  @db.Decimal(28, 10)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+
+  owner AppAccount @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, symbol])
+  @@index([ownerId])
+  @@map("app_positions")
+}
+
+model AppTransaction {
+  id          String            @id @default(uuid()) @db.Uuid
+  ownerId     String            @db.Uuid
+  accountId   String?           @db.Uuid
+  description String            @db.VarChar(200)
+  type        TransactionType
+  amount      Decimal           @db.Decimal(24, 2)
+  currency    String            @db.Char(3)
+  status      TransactionStatus @default(PENDING)
+  occurredAt  DateTime          @default(now()) @db.Timestamptz(6)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+
+  owner   AppAccount      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  account AppBankAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId, occurredAt])
+  @@index([accountId])
+  @@map("app_transactions")
+}
+

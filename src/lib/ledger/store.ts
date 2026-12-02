@@ -87,7 +87,7 @@ const displayDate = (iso: string) =>
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-export async function getLedger(userId: string): Promise<Ledger> {
+async function fileGetLedger(userId: string): Promise<Ledger> {
   const all = await readAll();
   const ledger = all[userId];
   if (!ledger) return { accounts: [], transactions: [], holdings: [] };
@@ -107,7 +107,7 @@ function nextMaskedNumber(existing: Set<string>): string {
   return `•••• ${Date.now().toString().slice(-4)}`;
 }
 
-export function openAccount(
+function fileOpenAccount(
   userId: string,
   input: { type: "Current" | "Deposit"; currency: Currency; openingAmount: number }
 ): Promise<LedgerAccount> {
@@ -150,7 +150,7 @@ export function openAccount(
   });
 }
 
-export function recordDeposit(
+function fileRecordDeposit(
   userId: string,
   accountId: string,
   amount: number,
@@ -205,7 +205,7 @@ export function recordDeposit(
  * is converted into the account's currency, while the position itself is kept
  * in the instrument's currency.
  */
-export function trade(
+function fileTrade(
   userId: string,
   input: { side: "Buy" | "Sell"; accountId: string; symbol: string; quantity: number }
 ): Promise<{ transaction: LedgerTransaction; holding: LedgerHolding | null }> {
@@ -290,4 +290,49 @@ export function trade(
     await writeAll(all);
     return { transaction, holding: holdings.find((item) => item.symbol === instrument.symbol) ?? null };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Backend selection
+//
+// JSON files under `.data/` until a real DATABASE_URL is configured; then every
+// call is served from PostgreSQL inside a database transaction.
+// ---------------------------------------------------------------------------
+
+function databaseEnabled(): boolean {
+  const url = process.env.DATABASE_URL ?? "";
+  return /^postgres(ql)?:\/\//.test(url) && !url.includes("placeholder");
+}
+
+const dbStore = () => import("./store-db");
+
+export async function getLedger(userId: string): Promise<Ledger> {
+  if (databaseEnabled()) return (await dbStore()).getLedger(userId);
+  return fileGetLedger(userId);
+}
+
+export async function openAccount(
+  userId: string,
+  input: { type: "Current" | "Deposit"; currency: Currency; openingAmount: number }
+): Promise<LedgerAccount> {
+  if (databaseEnabled()) return (await dbStore()).openAccount(userId, input);
+  return fileOpenAccount(userId, input);
+}
+
+export async function recordDeposit(
+  userId: string,
+  accountId: string,
+  amount: number,
+  reference: string
+): Promise<LedgerTransaction> {
+  if (databaseEnabled()) return (await dbStore()).recordDeposit(userId, accountId, amount, reference);
+  return fileRecordDeposit(userId, accountId, amount, reference);
+}
+
+export async function trade(
+  userId: string,
+  input: { side: "Buy" | "Sell"; accountId: string; symbol: string; quantity: number }
+): Promise<{ transaction: LedgerTransaction; holding: LedgerHolding | null }> {
+  if (databaseEnabled()) return (await dbStore()).trade(userId, input);
+  return fileTrade(userId, input);
 }

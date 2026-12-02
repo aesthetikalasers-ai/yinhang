@@ -17,6 +17,18 @@ import path from "node:path";
 const DATA_FILE = path.join(process.cwd(), ".data", "users.json");
 const normaliseEmail = (value) => String(value ?? "").trim().toLowerCase();
 
+/** True when the app is running against PostgreSQL rather than the JSON files. */
+function databaseEnabled() {
+  const url = process.env.DATABASE_URL ?? "";
+  return /^postgres(ql)?:\/\//.test(url) && !url.includes("placeholder");
+}
+
+async function prismaClient() {
+  const { PrismaClient } = await import("@prisma/client");
+  return new PrismaClient();
+}
+
+
 function parseArgs(argv) {
   const [command, ...rest] = argv;
   const flags = {};
@@ -68,6 +80,75 @@ async function main() {
   if (!command || command === "help" || command === "--help") {
     usage();
     return 0;
+  }
+
+  if (databaseEnabled()) {
+    const prisma = await prismaClient();
+    try {
+      if (command === "list") {
+        const rows = await prisma.appAccount.findMany({ orderBy: { createdAt: "desc" } });
+        if (rows.length === 0) {
+          console.log("No accounts yet.");
+          return 0;
+        }
+        console.log("EMAIL".padEnd(32) + "CLIENT".padEnd(15) + "STATUS".padEnd(8) + "REASON");
+        console.log("-".repeat(88));
+        for (const row of rows) {
+          const status = row.status === "SUSPENDED" ? "frozen" : "active";
+          console.log(
+            String(row.email).padEnd(32) +
+              String(row.clientNumber ?? "-").padEnd(15) +
+              status.padEnd(8) +
+              (row.frozenReason ?? "")
+          );
+        }
+        return 0;
+      }
+
+      const email = normaliseEmail(flags.email);
+      if (!email) {
+        console.error("Missing --email");
+        usage();
+        return 2;
+      }
+
+      const user = await prisma.appAccount.findUnique({ where: { email } });
+      if (!user) {
+        console.error(`No account found for ${email}`);
+        return 1;
+      }
+
+      if (command === "freeze") {
+        const reason = String(flags.reason ?? "").trim();
+        if (!reason) {
+          console.error('Missing --reason "..."');
+          usage();
+          return 2;
+        }
+        await prisma.appAccount.update({
+          where: { id: user.id },
+          data: { status: "SUSPENDED", frozenReason: reason, frozenAt: new Date() }
+        });
+        console.log(`Frozen  ${user.email} (${user.clientNumber})`);
+        console.log(`Reason  ${reason}`);
+        return 0;
+      }
+
+      if (command === "unfreeze") {
+        await prisma.appAccount.update({
+          where: { id: user.id },
+          data: { status: "ACTIVE", frozenReason: null, frozenAt: null }
+        });
+        console.log(`Unfrozen ${user.email} (${user.clientNumber})`);
+        return 0;
+      }
+
+      console.error(`Unknown command: ${command}`);
+      usage();
+      return 2;
+    } finally {
+      await prisma.$disconnect();
+    }
   }
 
   const users = await readUsers();

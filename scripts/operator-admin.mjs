@@ -18,6 +18,18 @@ const scrypt = promisify(scryptCallback);
 const DATA_FILE = path.join(process.cwd(), ".data", "operators.json");
 const MIN_PASSWORD_LENGTH = 10;
 
+/** True when the app is running against PostgreSQL rather than the JSON files. */
+function databaseEnabled() {
+  const url = process.env.DATABASE_URL ?? "";
+  return /^postgres(ql)?:\/\//.test(url) && !url.includes("placeholder");
+}
+
+async function prismaClient() {
+  const { PrismaClient } = await import("@prisma/client");
+  return new PrismaClient();
+}
+
+
 function parseArgs(argv) {
   const [command, ...rest] = argv;
   const flags = {};
@@ -70,6 +82,68 @@ function usage() {
 
 async function main() {
   const { command, flags } = parseArgs(process.argv.slice(2));
+  const createOperatorInDb = async (flagsArg, passwordHashArg) => {
+    const prisma = await prismaClient();
+    try {
+      const email = String(flagsArg.email ?? "").trim().toLowerCase();
+      const name = String(flagsArg.name ?? "").trim();
+      const existing = await prisma.appOperator.findUnique({ where: { email } });
+      if (existing) {
+        console.error(`An operator with ${email} already exists.`);
+        return 1;
+      }
+      await prisma.appOperator.create({
+        data: { email, displayName: name, passwordHash: passwordHashArg }
+      });
+      console.log(`Created operator ${email} (${name})`);
+      return 0;
+    } finally {
+      await prisma.$disconnect();
+    }
+  };
+
+  if (databaseEnabled() && command === "list") {
+    const prisma = await prismaClient();
+    try {
+      const rows = await prisma.appOperator.findMany({ orderBy: { createdAt: "asc" } });
+      if (rows.length === 0) {
+        console.log("No operators yet.");
+        return 0;
+      }
+      console.log("EMAIL".padEnd(34) + "NAME".padEnd(24) + "CREATED");
+      console.log("-".repeat(80));
+      for (const row of rows) {
+        console.log(
+          String(row.email).padEnd(34) +
+            String(row.displayName).padEnd(24) +
+            new Date(row.createdAt).toISOString().slice(0, 10)
+        );
+      }
+      return 0;
+    } finally {
+      await prisma.$disconnect();
+    }
+  }
+
+  if (databaseEnabled() && command === "add") {
+    const email = String(flags.email ?? "").trim().toLowerCase();
+    const password = String(flags.password ?? "");
+    const name = String(flags.name ?? "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      console.error("A valid --email is required.");
+      return 2;
+    }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      console.error(`--password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return 2;
+    }
+    if (name.length < 2) {
+      console.error("A --name of at least 2 characters is required.");
+      return 2;
+    }
+    return createOperatorInDb({ email, name }, await hashPassword(password));
+  }
+
   const operators = await readAll();
 
   if (command === "list") {

@@ -28,5 +28,14 @@ if (process.env.NODE_ENV !== "production") {
 export function isDatabaseConfigured(): boolean {
   const url = process.env.DATABASE_URL ?? "";
   if (!/^postgres(ql)?:\/\//.test(url)) return false;
-  return !url.includes("placeholder");
+  if (url.includes("placeholder")) return false;
+  return true;
+}
+
+/**
+ * URL used by migrations. Supabase's pooler (port 6543) cannot run DDL, so
+ * `prisma migrate` must use the direct connection.
+ */
+export function migrationUrl(): string | undefined {
+  return process.env.DIRECT_URL || process.env.DATABASE_URL;
 }
