@@ -1,18 +1,38 @@
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
-import { getClientDataset } from "@/lib/client-dataset";
-import { Bell, ShieldCheck, FileText, TrendingUp } from "lucide-react";
+import { getSessionUser } from "@/lib/auth/user";
+import { listNotices } from "@/lib/notification/store";
+import { redirect } from "next/navigation";
+import { Bell, ShieldCheck, FileText, TrendingUp, AlertTriangle } from "lucide-react";
 
 const categoryIcon = {
   Statement: FileText,
   Valuation: TrendingUp,
   Security: ShieldCheck,
-  Service: Bell
+  Service: Bell,
+  Warning: AlertTriangle
 } as const;
 
+const LEVEL_LABEL = { info: "Service", warning: "Warning", critical: "Security" } as const;
+
 export default async function ClientNotificationsPage() {
-  const { notifications } = await getClientDataset();
-  const unread = notifications.filter((n) => !n.read).length;
+  const user = await getSessionUser();
+  if (!user) redirect("/");
+
+  const notices = await listNotices(user.id);
+  const unread = notices.filter((n) => !n.readAt).length;
+
+  const notifications = notices.map((notice) => ({
+    id: notice.id,
+    title: notice.title,
+    category: LEVEL_LABEL[notice.level],
+    receivedOn: new Date(notice.createdAt).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    }),
+    read: Boolean(notice.readAt)
+  }));
 
   return (
     <AppShell area="client">

@@ -292,6 +292,64 @@ function fileTrade(
   });
 }
 
+/**
+ * Operator-driven credit (positive) or debit (negative).
+ *
+ * Unlike a client deposit this moves money on the client's behalf, so it is
+ * booked as TRANSFER_IN / TRANSFER_OUT and refuses to take an account below
+ * zero — a debit larger than the available balance is rejected instead of
+ * silently creating a liability.
+ */
+function fileAdjustBalance(
+  userId: string,
+  accountId: string,
+  amount: number,
+  reference: string
+): Promise<LedgerTransaction> {
+  return locked(async () => {
+    const all = await readAll();
+    const ledger = all[userId];
+    if (!ledger) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const account = ledger.accounts.find((item) => item.id === accountId);
+    if (!account) throw new Error("ACCOUNT_NOT_FOUND");
+
+    const value = round2(amount);
+    if (!Number.isFinite(value) || value === 0) throw new Error("INVALID_AMOUNT");
+    if (value < 0 && round2(account.available + value) < 0) throw new Error("INSUFFICIENT_FUNDS");
+
+    const now = new Date().toISOString();
+    const transaction: LedgerTransaction = {
+      id: randomUUID(),
+      occurredAt: now,
+      date: displayDate(now),
+      description: reference.trim() || (value > 0 ? "Operator credit" : "Operator debit"),
+      type: "Transfer",
+      account: account.maskedNumber,
+      amount: value,
+      currency: account.currency,
+      status: "Settled"
+    };
+
+    all[userId] = {
+      accounts: ledger.accounts.map((item) =>
+        item.id === accountId
+          ? {
+              ...item,
+              balance: round2(item.balance + value),
+              available: round2(item.available + value)
+            }
+          : item
+      ),
+      transactions: [...ledger.transactions, transaction],
+      holdings: ledger.holdings
+    };
+
+    await writeAll(all);
+    return transaction;
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Backend selection
 //
@@ -335,4 +393,14 @@ export async function trade(
 ): Promise<{ transaction: LedgerTransaction; holding: LedgerHolding | null }> {
   if (databaseEnabled()) return (await dbStore()).trade(userId, input);
   return fileTrade(userId, input);
+}
+
+export async function adjustBalance(
+  userId: string,
+  accountId: string,
+  amount: number,
+  reference: string
+): Promise<LedgerTransaction> {
+  if (databaseEnabled()) return (await dbStore()).adjustBalance(userId, accountId, amount, reference);
+  return fileAdjustBalance(userId, accountId, amount, reference);
 }

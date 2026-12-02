@@ -5,8 +5,13 @@
  */
 
 export function maskPhone(value: string): string {
-  const prefix = value.trim().split(/\s+/)[0] ?? "";
-  const digits = value.replace(/\D/g, "");
+  const trimmed = value.trim();
+  if (!trimmed) return "Not provided";
+
+  const prefix = trimmed.split(/\s+/)[0] ?? "";
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length < 4) return trimmed;
+
   return `${prefix} **** ${digits.slice(-4)}`;
 }
 
@@ -22,16 +27,17 @@ export function maskYear(value: string): string {
 
 /** Dispatch on the field label used in the profile tables. */
 export function maskField(label: string, value: string): string {
-  if (!value.trim()) return "Not provided";
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === "Not provided") return "Not provided";
 
   switch (label) {
     case "Email":
-      return maskEmail(value);
+      return maskEmail(trimmed);
     case "Mobile":
-      return maskPhone(value);
+      return maskPhone(trimmed);
     case "Date of birth":
-      return maskYear(value);
+      return maskYear(trimmed);
     default:
-      return value;
+      return trimmed;
   }
 }

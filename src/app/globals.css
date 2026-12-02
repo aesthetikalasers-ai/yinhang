@@ -2324,3 +2324,121 @@ body:has(> .landing) {
   .ledger-grid { grid-template-columns:1fr; }
   .ledger-form + .ledger-form { border-left:0; border-top:1px solid var(--line-2); }
 }
+
+/* ---------- Operator console: client record ---------- */
+
+.admin-success {
+  margin:0 0 16px; border:1px solid var(--forest-line); border-radius:9px;
+  padding:10px 13px; color:var(--forest-mid); background:var(--forest-wash); font-size:10px;
+}
+
+.admin-back {
+  display:inline-flex; align-items:center; gap:6px;
+  margin-bottom:14px; color:var(--muted); font-size:10px; text-decoration:none;
+}
+.admin-back:hover { color:var(--forest); }
+
+.admin-client-head {
+  display:flex; align-items:flex-end; justify-content:space-between; gap:18px;
+  flex-wrap:wrap; margin-bottom:18px;
+}
+.admin-client-head .page-title { margin:4px 0 0; }
+.admin-client-badges { display:flex; gap:8px; flex-wrap:wrap; }
+
+.admin-client-grid {
+  display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
+  gap:14px; align-items:start; margin-bottom:14px;
+}
+.admin-side-stack { display:grid; gap:14px; }
+
+.admin-client-form { display:grid; gap:12px; padding:18px 20px 20px; }
+.admin-form-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+
+.admin-client-form .ledger-field textarea,
+.admin-notice-form .ledger-field textarea {
+  min-height:74px; resize:vertical; line-height:1.55;
+  border:1px solid var(--line-4); border-radius:8px;
+  padding:8px 10px; color:var(--text-1); background:var(--surface);
+  font-family:inherit; font-size:11px;
+}
+.admin-client-form .ledger-field textarea:focus-visible,
+.admin-notice-form .ledger-field textarea:focus-visible {
+  outline:2px solid var(--forest); outline-offset:1px;
+}
+
+.admin-row-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.admin-row-actions form { display:inline-flex; }
+
+.admin-notice-form {
+  display:grid; grid-template-columns:minmax(0,1fr) 170px; gap:12px;
+  padding:18px 20px 20px; align-items:start;
+}
+.admin-notice-body { grid-column:1 / -1; }
+.admin-notice-form .primary-action { grid-column:1 / -1; justify-self:start; }
+
+.primary-action.danger {
+  border-color:#e0bdbd; background:#fdf2f2; color:#9c2020;
+}
+.primary-action.danger:hover { background:#fbe8e8; }
+
+@media (max-width:900px) {
+  .admin-client-grid { grid-template-columns:1fr; }
+  .admin-notice-form { grid-template-columns:1fr; }
+}
+
+@media (max-width:520px) {
+  .admin-form-row { grid-template-columns:1fr; }
+  .admin-client-form { padding:16px; }
+  .admin-notice-form { padding:16px; }
+}
+
+/* ---------- Operator notice dialog (client side) ---------- */
+
+.notice-overlay {
+  position:fixed; inset:0; z-index:130;
+  display:flex; align-items:center; justify-content:center;
+  padding:24px; background:rgba(18,26,22,.46); backdrop-filter:blur(2px);
+}
+
+.notice-card {
+  width:100%; max-width:480px;
+  border:1px solid var(--forest-line); border-radius:16px;
+  padding:28px 30px 24px; background:var(--surface);
+  box-shadow:0 24px 60px rgba(18,26,22,.22);
+}
+
+.notice-badge {
+  display:grid; width:44px; height:44px; margin-bottom:14px;
+  place-items:center; border-radius:50%;
+  border:1px solid var(--forest-line); background:var(--forest-wash); color:var(--forest);
+}
+
+.notice-title {
+  margin:6px 0 10px; color:var(--ink-strong);
+  font-family:Georgia, serif; font-size:22px; font-weight:400; line-height:1.25;
+}
+
+.notice-body {
+  margin:0 0 20px; color:var(--text-2); font-size:12px; line-height:1.65;
+  white-space:pre-wrap; overflow-wrap:anywhere;
+}
+
+.notice-foot { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.notice-count { color:var(--muted-2); font-size:10px; }
+
+.notice-overlay.level-warning .notice-card { border-color:#e4d3ac; }
+.notice-overlay.level-warning .notice-badge {
+  border-color:#e4d3ac; background:var(--gold-tint); color:var(--gold-ink);
+}
+
+.notice-overlay.level-critical .notice-card { border-color:#eccdcd; }
+.notice-overlay.level-critical .notice-badge {
+  border-color:#f0cccc; background:#fdf1f1; color:#a01818;
+}
+.notice-overlay.level-critical .notice-title { color:#a01818; }
+
+@media (max-width:520px) {
+  .notice-card { padding:24px 20px 20px; }
+  .notice-title { font-size:19px; }
+}
+

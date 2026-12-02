@@ -1019,6 +1019,13 @@ model OutboxEvent {
 // Table names are namespaced with `app_` to avoid colliding with the design.
 // =============================================================================
 
+/// Severity of an operator notice shown to the client as a dialog.
+enum NotificationLevel {
+  INFO
+  WARNING
+  CRITICAL
+}
+
 model AppAccount {
   id           String     @id @default(uuid()) @db.Uuid
   email        String     @unique @db.VarChar(320)
@@ -1032,13 +1039,43 @@ model AppAccount {
   createdAt    DateTime   @default(now()) @db.Timestamptz(6)
   updatedAt    DateTime   @updatedAt @db.Timestamptz(6)
 
-  bankAccounts AppBankAccount[]
-  positions    AppPosition[]
-  transactions AppTransaction[]
+  // Client profile, editable from the operator console. Null means "not
+  // collected yet" and is rendered as such instead of as a blank field.
+  mobile             String?  @db.VarChar(40)
+  dateOfBirth        String?  @db.VarChar(20)
+  nationality        String?  @db.VarChar(80)
+  countryOfResidence String?  @db.VarChar(80)
+  advisor            String?  @db.VarChar(160)
+  riskProfile        String?  @db.VarChar(60)
+  preferredLanguage  String   @default("English") @db.VarChar(40)
+  kycStatus          KycStatus @default(NOT_STARTED)
+
+  bankAccounts  AppBankAccount[]
+  positions     AppPosition[]
+  transactions  AppTransaction[]
+  notifications AppNotification[]
 
   @@index([status])
   @@index([createdAt])
   @@map("app_accounts")
+}
+
+/// Operator notice. `ownerId` null means it is broadcast to every client.
+model AppNotification {
+  id        String            @id @default(uuid()) @db.Uuid
+  ownerId   String?           @db.Uuid
+  title     String            @db.VarChar(160)
+  body      String            @db.VarChar(2000)
+  level     NotificationLevel @default(INFO)
+  createdBy String?           @db.VarChar(160)
+  createdAt DateTime          @default(now()) @db.Timestamptz(6)
+  readAt    DateTime?         @db.Timestamptz(6)
+
+  owner AppAccount? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, readAt])
+  @@index([createdAt])
+  @@map("app_notifications")
 }
 
 model AppOperator {

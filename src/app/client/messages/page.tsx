@@ -13,7 +13,10 @@ export default async function ClientMessagesPage() {
         <div>
           <div className="eyebrow">Client portal · Messages</div>
           <h1 className="page-title">Messages</h1>
-          <p className="page-subtitle">Secure correspondence with {client.advisor}, your relationship manager.</p>
+          <p className="page-subtitle">
+            Secure correspondence with{" "}
+            {client.advisor === "Not assigned" ? "your relationship team" : `${client.advisor}, your relationship manager`}.
+          </p>
         </div>
         <span className="data-status"><span className="status-dot" /> Secure channel</span>
       </div>

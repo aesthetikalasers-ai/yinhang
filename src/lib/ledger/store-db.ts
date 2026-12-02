@@ -45,6 +45,31 @@ const displayDate = (date: Date) =>
 const statusFromDb = (status: string) =>
   status === "POSTED" ? "Settled" : status === "CANCELLED" ? "Cancelled" : "Pending";
 
+/**
+ * Schema enum -> the vocabulary the portal renders and filters on.
+ *
+ * Without this the transactions table would print `BUY` / `DEPOSIT_RECORDED`
+ * and the Buys / Sells filter chips would never match.
+ */
+const TYPE_FROM_DB: Record<string, LedgerTransaction["type"]> = {
+  BUY: "Buy",
+  SELL: "Sell",
+  FEE: "Fee",
+  TAX: "Fee",
+  DEPOSIT_RECORDED: "Deposit",
+  WITHDRAWAL_RECORDED: "Deposit",
+  TRANSFER_IN: "Transfer",
+  TRANSFER_OUT: "Transfer",
+  ADJUSTMENT: "Transfer",
+  REVERSAL: "Transfer",
+  INTEREST: "Deposit",
+  COUPON: "Deposit",
+  DIVIDEND: "Deposit",
+  OTHER: "Transfer"
+};
+
+const typeFromDb = (type: string): LedgerTransaction["type"] => TYPE_FROM_DB[type] ?? "Transfer";
+
 function toAccount(row: AccountRow): LedgerAccount {
   return {
     id: row.id,
@@ -65,7 +90,7 @@ function toTransaction(row: TxRow): LedgerTransaction {
     occurredAt: row.occurredAt.toISOString(),
     date: displayDate(row.occurredAt),
     description: row.description,
-    type: row.type as LedgerTransaction["type"],
+    type: typeFromDb(row.type),
     account: row.account?.maskedNumber ?? "",
     amount: num(row.amount),
     currency: row.currency as Currency,
@@ -316,4 +341,47 @@ export async function trade(
         }
       : null
   };
+}
+
+/**
+ * Operator-driven credit (positive) or debit (negative) against one account.
+ * The debit path refuses to push the available balance below zero.
+ */
+export async function adjustBalance(
+  userId: string,
+  accountId: string,
+  amount: number,
+  reference: string
+): Promise<LedgerTransaction> {
+  const value = round2(amount);
+  if (!Number.isFinite(value) || value === 0) throw new Error("INVALID_AMOUNT");
+
+  const created = await prisma.$transaction(async (tx) => {
+    const account = await tx.appBankAccount.findFirst({ where: { id: accountId, ownerId: userId } });
+    if (!account) throw new Error("ACCOUNT_NOT_FOUND");
+
+    if (value < 0 && round2(num(account.available) + value) < 0) {
+      throw new Error("INSUFFICIENT_FUNDS");
+    }
+
+    await tx.appBankAccount.update({
+      where: { id: account.id },
+      data: { balance: { increment: value }, available: { increment: value } }
+    });
+
+    return tx.appTransaction.create({
+      data: {
+        ownerId: userId,
+        accountId: account.id,
+        description: reference.trim() || (value > 0 ? "Operator credit" : "Operator debit"),
+        type: value > 0 ? "TRANSFER_IN" : "TRANSFER_OUT",
+        amount: value,
+        currency: account.currency,
+        status: "POSTED"
+      },
+      select: transactionSelect
+    });
+  });
+
+  return toTransaction(created);
 }

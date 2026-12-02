@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOperator } from "@/lib/operator/current";
-import { freezeClient, operatorSignOut, unfreezeClient } from "@/lib/operator/actions";
+import { freezeClient, operatorSignOut, sendNotice, unfreezeClient } from "@/lib/operator/actions";
 import { listUsers } from "@/lib/auth/store";
 
 export const metadata = {
@@ -10,7 +11,8 @@ export const metadata = {
 
 const ERROR_MESSAGES: Record<string, string> = {
   reason: "A reason is required — it is shown to the client, so it must be meaningful.",
-  client: "That client could not be found."
+  client: "That client could not be found.",
+  notice: "A notice needs both a title and a message."
 };
 
 const shortDate = (iso: string) =>
@@ -19,12 +21,12 @@ const shortDate = (iso: string) =>
 export default async function AdminPage({
   searchParams
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; ok?: string; n?: string }>;
 }) {
   const operator = await getOperator();
   if (!operator) redirect("/admin/login");
 
-  const { error } = await searchParams;
+  const { error, ok, n } = await searchParams;
   const users = [...(await listUsers())].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const frozenCount = users.filter((user) => user.status === "frozen").length;
 
@@ -53,6 +55,12 @@ export default async function AdminPage({
         <p className="admin-alert" role="alert">{ERROR_MESSAGES[error]}</p>
       )}
 
+      {ok === "notice" && (
+        <p className="admin-success" role="status">
+          Notice delivered to {n ?? "0"} client{n === "1" ? "" : "s"}.
+        </p>
+      )}
+
       <div className="admin-summary">
         <article className="panel kpi-card">
           <span className="kpi-label">Clients</span>
@@ -67,6 +75,43 @@ export default async function AdminPage({
           <strong className="kpi-value">{users.length - frozenCount}</strong>
         </article>
       </div>
+
+      <section className="panel admin-notice-panel">
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">Notify all clients</h2>
+            <p className="section-caption">
+              Shown as a dialog the next time each client opens the portal
+            </p>
+          </div>
+        </div>
+        <form className="admin-notice-form" action={sendNotice}>
+          <input type="hidden" name="audience" value="all" />
+          <label className="ledger-field">
+            <span>Title</span>
+            <input name="title" type="text" maxLength={160} required placeholder="Scheduled maintenance" />
+          </label>
+          <label className="ledger-field">
+            <span>Severity</span>
+            <select name="level" defaultValue="info">
+              <option value="info">Information</option>
+              <option value="warning">Warning</option>
+              <option value="critical">Critical</option>
+            </select>
+          </label>
+          <label className="ledger-field admin-notice-body">
+            <span>Message</span>
+            <textarea
+              name="body"
+              rows={3}
+              maxLength={2000}
+              required
+              placeholder="What changed, and what the client needs to do."
+            />
+          </label>
+          <button className="primary-action" type="submit">Send to everyone</button>
+        </form>
+      </section>
 
       <section className="panel table-panel">
         <div className="panel-head">
@@ -114,25 +159,28 @@ export default async function AdminPage({
                         )}
                       </td>
                       <td>
-                        {frozen ? (
-                          <form action={unfreezeClient}>
-                            <input type="hidden" name="userId" value={user.id} />
-                            <button className="row-action" type="submit">Unfreeze</button>
-                          </form>
-                        ) : (
-                          <form className="admin-freeze" action={freezeClient}>
-                            <input type="hidden" name="userId" value={user.id} />
-                            <input
-                              name="reason"
-                              type="text"
-                              placeholder="Reason shown to the client"
-                              maxLength={200}
-                              required
-                              aria-label={`Freeze reason for ${user.displayName}`}
-                            />
-                            <button className="row-action" type="submit">Freeze</button>
-                          </form>
-                        )}
+                        <div className="admin-row-actions">
+                          <Link className="row-action" href={`/admin/clients/${user.id}`}>Manage</Link>
+                          {frozen ? (
+                            <form action={unfreezeClient}>
+                              <input type="hidden" name="userId" value={user.id} />
+                              <button className="row-action" type="submit">Unfreeze</button>
+                            </form>
+                          ) : (
+                            <form className="admin-freeze" action={freezeClient}>
+                              <input type="hidden" name="userId" value={user.id} />
+                              <input
+                                name="reason"
+                                type="text"
+                                placeholder="Reason shown to the client"
+                                maxLength={200}
+                                required
+                                aria-label={`Freeze reason for ${user.displayName}`}
+                              />
+                              <button className="row-action" type="submit">Freeze</button>
+                            </form>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

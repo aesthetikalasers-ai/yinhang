@@ -3,7 +3,7 @@
 瑞穗银行（Mizuho Bank）财富管理平台:安全优先、单一运营主体的私行与财富管理信息系统。
 
 ## Status
-Working application, file-backed. Registration, sign-in, session handling, per-client accounts/positions and an operator console are implemented and exercised end to end. Persistence uses JSON stores under `.data/` (git-ignored): `users.json`, `ledger.json`, `operators.json`. PostgreSQL is **not** connected - `DATABASE_URL` is still a placeholder, no migration has been applied, and `src/lib/db.ts` is a prepared seam rather than an active driver. Run `npm run db:check` to see the current state. This repository is public temporarily by owner decision. Never commit secrets, real client data, identity documents, production exports, private keys, or environment files.
+Working application. Registration, sign-in, session handling, per-client accounts/positions and an operator console are implemented and exercised end to end. Persistence switches at runtime: when `DATABASE_URL` holds a real `postgres(ql)://` string every store runs against PostgreSQL through Prisma, otherwise the same interfaces are served from the JSON files under `.data/` (git-ignored) — `users.json`, `ledger.json`, `operators.json`. Run `npm run db:check` to see which backend is active. This repository is public temporarily by owner decision. Never commit secrets, real client data, identity documents, production exports, private keys, or environment files.
 
 ## Product model
 - One human operator: SUPER_ADMIN
@@ -36,7 +36,10 @@ The Next.js 15 App Router application lives under `src/app`, with a shared shell
 - `/client/transactions` | `/client/statements` | `/client/documents` - registers
 - `/client/notifications` | `/client/messages` | `/client/settings` | `/client/profile`
 - `/admin/login` - operator sign-in (separate cookie and signing key)
-- `/admin` - operator console: client list, freeze/unfreeze with a reason
+- `/admin` - operator console: client list, freeze/unfreeze with a reason, broadcast notice
+- `/admin/clients/[id]` - client record: edit identity/contact/KYC fields, credit or debit an account, send a notice to that client, freeze or restore access, review accounts and activity
+
+Operator notices are stored per client (`app_notifications`) and shown as a blocking dialog on the client's next request — the portal content is not rendered until the notice is acknowledged, the same way a frozen account is handled.
 
 Responsive presentation:
 - Desktop keeps the full navigation rail, multi-column dashboard layouts, and wide data-table structure.

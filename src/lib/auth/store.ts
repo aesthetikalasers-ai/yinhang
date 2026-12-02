@@ -13,6 +13,9 @@ import path from "node:path";
 
 export type UserStatus = "active" | "frozen";
 
+/** Identity verification state, edited from the operator console. */
+export type KycStatus = "not_started" | "pending" | "verified" | "rejected";
+
 export type StoredUser = {
   id: string;
   email: string;
@@ -26,7 +29,30 @@ export type StoredUser = {
   /** Shown verbatim to the client in the blocking dialog. */
   frozenReason: string | null;
   frozenAt: string | null;
+  /** Profile fields maintained from the console; null means not collected. */
+  mobile: string | null;
+  dateOfBirth: string | null;
+  nationality: string | null;
+  countryOfResidence: string | null;
+  advisor: string | null;
+  riskProfile: string | null;
+  preferredLanguage: string;
+  kycStatus: KycStatus;
 };
+
+/** Editable subset of a client record. Omitted keys are left untouched. */
+export type UserProfilePatch = Partial<{
+  email: string;
+  displayName: string;
+  mobile: string | null;
+  dateOfBirth: string | null;
+  nationality: string | null;
+  countryOfResidence: string | null;
+  advisor: string | null;
+  riskProfile: string | null;
+  preferredLanguage: string;
+  kycStatus: KycStatus;
+}>;
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "users.json");
@@ -43,13 +69,21 @@ function locked<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-/** Records written before the freeze feature existed default to active. */
+/** Records written before a feature existed get its default value. */
 function withDefaults(user: StoredUser): StoredUser {
   return {
     ...user,
     status: user.status === "frozen" ? "frozen" : "active",
     frozenReason: user.frozenReason ?? null,
-    frozenAt: user.frozenAt ?? null
+    frozenAt: user.frozenAt ?? null,
+    mobile: user.mobile ?? null,
+    dateOfBirth: user.dateOfBirth ?? null,
+    nationality: user.nationality ?? null,
+    countryOfResidence: user.countryOfResidence ?? null,
+    advisor: user.advisor ?? null,
+    riskProfile: user.riskProfile ?? null,
+    preferredLanguage: user.preferredLanguage ?? "English",
+    kycStatus: user.kycStatus ?? "not_started"
   };
 }
 
@@ -116,7 +150,15 @@ function fileCreateUser(input: {
       lastLoginAt: null,
       status: "active",
       frozenReason: null,
-      frozenAt: null
+      frozenAt: null,
+      mobile: null,
+      dateOfBirth: null,
+      nationality: null,
+      countryOfResidence: null,
+      advisor: null,
+      riskProfile: null,
+      preferredLanguage: "English",
+      kycStatus: "not_started"
     };
 
     await writeAll([...users, user]);
@@ -167,6 +209,24 @@ function fileSetUserActive(userId: string): Promise<StoredUser | null> {
     users[index] = { ...users[index], status: "active", frozenReason: null, frozenAt: null };
     await writeAll(users);
     return users[index];
+  });
+}
+
+function fileUpdateUserProfile(userId: string, patch: UserProfilePatch): Promise<StoredUser | null> {
+  return locked(async () => {
+    const users = await readAll();
+    const index = users.findIndex((user) => user.id === userId);
+    if (index === -1) return null;
+
+    const nextEmail = patch.email ? normalizeEmail(patch.email) : undefined;
+    if (nextEmail && users.some((user) => user.email === nextEmail && user.id !== userId)) {
+      throw new Error("EMAIL_TAKEN");
+    }
+
+    const updated: StoredUser = { ...users[index], ...patch, ...(nextEmail ? { email: nextEmail } : {}) };
+    users[index] = updated;
+    await writeAll(users);
+    return updated;
   });
 }
 
@@ -222,4 +282,12 @@ export async function setUserFrozen(userId: string, reason: string): Promise<Sto
 export async function setUserActive(userId: string): Promise<StoredUser | null> {
   if (databaseEnabled()) return (await dbStore()).setUserActive(userId);
   return fileSetUserActive(userId);
+}
+
+export async function updateUserProfile(
+  userId: string,
+  patch: UserProfilePatch
+): Promise<StoredUser | null> {
+  if (databaseEnabled()) return (await dbStore()).updateUserProfile(userId, patch);
+  return fileUpdateUserProfile(userId, patch);
 }

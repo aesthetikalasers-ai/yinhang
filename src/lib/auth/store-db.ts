@@ -10,7 +10,7 @@
 
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/db";
-import type { StoredUser, UserStatus } from "./store";
+import type { KycStatus, StoredUser, UserProfilePatch, UserStatus } from "./store";
 
 type Row = {
   id: string;
@@ -23,6 +23,36 @@ type Row = {
   status: string;
   frozenReason: string | null;
   frozenAt: Date | null;
+  mobile: string | null;
+  dateOfBirth: string | null;
+  nationality: string | null;
+  countryOfResidence: string | null;
+  advisor: string | null;
+  riskProfile: string | null;
+  preferredLanguage: string;
+  kycStatus: string;
+};
+
+/**
+ * The schema enum has the full KYC lifecycle; the console exposes four states.
+ * The three we do not surface are all treated as "pending" when read back.
+ */
+const KYC_FROM_DB: Record<string, KycStatus> = {
+  NOT_STARTED: "not_started",
+  DRAFT: "pending",
+  SUBMITTED: "pending",
+  UNDER_REVIEW: "pending",
+  ADDITIONAL_INFORMATION_REQUIRED: "pending",
+  APPROVED: "verified",
+  REJECTED: "rejected",
+  EXPIRED: "rejected"
+};
+
+const KYC_TO_DB: Record<KycStatus, string> = {
+  not_started: "NOT_STARTED",
+  pending: "UNDER_REVIEW",
+  verified: "APPROVED",
+  rejected: "REJECTED"
 };
 
 function toStored(row: Row): StoredUser {
@@ -36,7 +66,15 @@ function toStored(row: Row): StoredUser {
     lastLoginAt: row.lastLoginAt ? row.lastLoginAt.toISOString() : null,
     status: (row.status === "SUSPENDED" ? "frozen" : "active") as UserStatus,
     frozenReason: row.frozenReason,
-    frozenAt: row.frozenAt ? row.frozenAt.toISOString() : null
+    frozenAt: row.frozenAt ? row.frozenAt.toISOString() : null,
+    mobile: row.mobile,
+    dateOfBirth: row.dateOfBirth,
+    nationality: row.nationality,
+    countryOfResidence: row.countryOfResidence,
+    advisor: row.advisor,
+    riskProfile: row.riskProfile,
+    preferredLanguage: row.preferredLanguage,
+    kycStatus: KYC_FROM_DB[row.kycStatus] ?? "not_started"
   };
 }
 
@@ -108,6 +146,40 @@ export async function setUserActive(id: string): Promise<StoredUser | null> {
   const row = await prisma.appAccount.update({
     where: { id },
     data: { status: "ACTIVE", frozenReason: null, frozenAt: null }
+  });
+  return toStored(row);
+}
+
+export async function updateUserProfile(
+  id: string,
+  patch: UserProfilePatch
+): Promise<StoredUser | null> {
+  const exists = await prisma.appAccount.findUnique({ where: { id } });
+  if (!exists) return null;
+
+  if (patch.email && patch.email !== exists.email) {
+    const clash = await prisma.appAccount.findUnique({ where: { email: patch.email } });
+    if (clash) throw new Error("EMAIL_TAKEN");
+  }
+
+  const row = await prisma.appAccount.update({
+    where: { id },
+    data: {
+      ...(patch.email !== undefined ? { email: patch.email } : {}),
+      ...(patch.displayName !== undefined ? { displayName: patch.displayName } : {}),
+      ...(patch.mobile !== undefined ? { mobile: patch.mobile } : {}),
+      ...(patch.dateOfBirth !== undefined ? { dateOfBirth: patch.dateOfBirth } : {}),
+      ...(patch.nationality !== undefined ? { nationality: patch.nationality } : {}),
+      ...(patch.countryOfResidence !== undefined
+        ? { countryOfResidence: patch.countryOfResidence }
+        : {}),
+      ...(patch.advisor !== undefined ? { advisor: patch.advisor } : {}),
+      ...(patch.riskProfile !== undefined ? { riskProfile: patch.riskProfile } : {}),
+      ...(patch.preferredLanguage !== undefined
+        ? { preferredLanguage: patch.preferredLanguage }
+        : {}),
+      ...(patch.kycStatus !== undefined ? { kycStatus: KYC_TO_DB[patch.kycStatus] as never } : {})
+    }
   });
   return toStored(row);
 }

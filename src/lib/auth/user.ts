@@ -21,6 +21,15 @@ export type SessionUser = {
   status: "active" | "frozen";
   frozenReason: string | null;
   frozenAt: string | null;
+  /** Profile fields maintained by the operator console. */
+  mobile: string | null;
+  dateOfBirth: string | null;
+  nationality: string | null;
+  countryOfResidence: string | null;
+  advisor: string | null;
+  riskProfile: string | null;
+  preferredLanguage: string;
+  kycStatus: "not_started" | "pending" | "verified" | "rejected";
 };
 
 function initialsOf(displayName: string): string {
@@ -60,7 +69,15 @@ function toSessionUser(user: StoredUser): SessionUser {
     lastLogin: lastLoginLabel(user.lastLoginAt),
     status: user.status,
     frozenReason: user.frozenReason,
-    frozenAt: user.frozenAt
+    frozenAt: user.frozenAt,
+    mobile: user.mobile,
+    dateOfBirth: user.dateOfBirth,
+    nationality: user.nationality,
+    countryOfResidence: user.countryOfResidence,
+    advisor: user.advisor,
+    riskProfile: user.riskProfile,
+    preferredLanguage: user.preferredLanguage,
+    kycStatus: user.kycStatus
   };
 }
 

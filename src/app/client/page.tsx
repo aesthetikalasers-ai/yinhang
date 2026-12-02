@@ -29,7 +29,9 @@ export default async function ClientPreviewPage() {
           <div className="eyebrow">Client portal · {client.segment}</div>
           <h1 className="page-title">Good morning, {client.displayName.split(" ")[0]}.</h1>
           <p className="page-subtitle">
-            {summary.mandate} mandate · advised by {client.advisor} · last sign-in {client.lastLogin}
+            {summary.mandate} mandate ·{" "}
+            {client.advisor === "Not assigned" ? "advisor to be assigned" : `advised by ${client.advisor}`} ·
+            last sign-in {client.lastLogin}
           </p>
         </div>
         <span className="data-status"><span className="status-dot" /> Valued {client.valuationDate}</span>

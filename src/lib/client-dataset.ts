@@ -68,8 +68,12 @@ export type ClientDataset = {
   liabilitiesBase: number;
 };
 
-const ADVISOR = "Elena Marchetti";
-const ADVISOR_INITIALS = "EM";
+const KYC_LABELS: Record<string, string> = {
+  not_started: "Not started",
+  pending: "Pending review",
+  verified: "Verified",
+  rejected: "Rejected"
+};
 
 /** Presentation metadata for the allocation donut, keyed by asset class. */
 const ASSET_CLASS_META_LABELS = [
@@ -81,18 +85,29 @@ const ASSET_CLASS_META_LABELS = [
 ] as const;
 
 function emptyDataset(user: SessionUser): ClientDataset {
+  const advisorLabel = user.advisor?.trim() ? user.advisor : "Not assigned";
+  const advisorInitials = user.advisor?.trim()
+    ? user.advisor
+        .trim()
+        .split(/\s+/)
+        .map((part) => part[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "—";
+
   const client: ClientProfile = {
     displayName: user.displayName,
     initials: user.initials,
     clientNumber: user.clientNumber,
     email: user.email,
-    mobile: "",
+    mobile: user.mobile ?? "",
     segment: "Private Client",
     relationshipSince: user.relationshipSince,
-    riskProfile: "Not assessed",
+    riskProfile: user.riskProfile?.trim() ? user.riskProfile : "Not assessed",
     baseCurrency: "USD",
-    advisor: ADVISOR,
-    advisorInitials: ADVISOR_INITIALS,
+    advisor: advisorLabel,
+    advisorInitials,
     valuationDate: "Not yet valued",
     lastLogin: user.lastLogin
   };
@@ -134,17 +149,17 @@ function emptyDataset(user: SessionUser): ClientDataset {
         title: "Identity",
         rows: [
           ["Full name", user.displayName],
-          ["Date of birth", "Not provided"],
-          ["Nationality", "Not provided"],
-          ["Country of residence", "Not provided"]
+          ["Date of birth", user.dateOfBirth ?? "Not provided"],
+          ["Nationality", user.nationality ?? "Not provided"],
+          ["Country of residence", user.countryOfResidence ?? "Not provided"]
         ]
       },
       {
         title: "Contact",
         rows: [
           ["Email", user.email],
-          ["Mobile", "Not provided"],
-          ["Preferred language", "English"],
+          ["Mobile", user.mobile ?? "Not provided"],
+          ["Preferred language", user.preferredLanguage],
           ["Preferred contact", "Secure message"]
         ]
       },
@@ -153,17 +168,17 @@ function emptyDataset(user: SessionUser): ClientDataset {
         rows: [
           ["Client number", user.clientNumber],
           ["Relationship since", user.relationshipSince],
-          ["Advisor", ADVISOR],
+          ["Advisor", advisorLabel],
           ["Service tier", client.segment]
         ]
       },
       {
         title: "Compliance",
         rows: [
-          ["KYC status", "Not started"],
+          ["KYC status", KYC_LABELS[user.kycStatus] ?? "Not started"],
           ["KYC review due", "—"],
           ["Risk profile", client.riskProfile],
-          ["Source of funds", "Not provided"]
+          ["Source of funds", "Provided on request"]
         ]
       }
     ],
