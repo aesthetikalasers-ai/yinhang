@@ -1,1 +1,0 @@
-chore: drop the commit message file
