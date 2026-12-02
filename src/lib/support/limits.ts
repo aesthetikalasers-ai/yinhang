@@ -5,7 +5,11 @@
  */
 
 export const MAX_ATTACHMENTS = 3;
-export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+/**
+ * 4 MB, not 5: the file passes through a serverless function on its way to
+ * storage, and those cap the request body at 4.5 MB.
+ */
+export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 
 export const ALLOWED_ATTACHMENT_TYPES = [
   "image/png",

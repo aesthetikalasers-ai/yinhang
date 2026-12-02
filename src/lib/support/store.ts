@@ -13,6 +13,7 @@
 import { randomUUID } from "node:crypto";
 import { listUsers } from "@/lib/auth/store";
 import { readJson, writeJson } from "@/lib/storage/json-store";
+import { signAttachment } from "./storage";
 import {
   ALLOWED_ATTACHMENT_TYPES,
   MAX_ATTACHMENTS,
@@ -35,7 +36,12 @@ export type SupportAttachment = {
   name: string;
   type: string;
   size: number;
-  data: string;
+  /** Object path in the private bucket, when the file lives in storage. */
+  path?: string | null;
+  /** Inline data URL, only for messages written before storage existed. */
+  data?: string | null;
+  /** Short-lived signed URL, added when a thread is read; never persisted. */
+  url?: string | null;
 };
 
 export type SupportMessage = {
@@ -107,17 +113,28 @@ function normaliseAttachments(input: unknown): SupportAttachment[] {
   if (!Array.isArray(input)) return [];
   return input
     .slice(0, MAX_ATTACHMENTS)
-    .map((item) => {
+    .map((item): SupportAttachment | null => {
       if (!item || typeof item !== "object") return null;
       const candidate = item as Partial<SupportAttachment>;
       const type = typeof candidate.type === "string" ? candidate.type : "";
       const data = typeof candidate.data === "string" ? candidate.data : "";
       const name = typeof candidate.name === "string" ? candidate.name.slice(0, 120) : "attachment";
       const size = typeof candidate.size === "number" ? candidate.size : 0;
+      const path = typeof candidate.path === "string" ? candidate.path : "";
       if (!isAllowedAttachmentType(type)) return null;
-      if (!data.startsWith(`data:${type};base64,`)) return null;
       if (size <= 0 || size > MAX_ATTACHMENT_BYTES) return null;
-      return { id: candidate.id ?? randomUUID(), name, type, size, data };
+
+      const storedInBucket = path.length > 0 && path.length <= 400 && !path.includes("..");
+      const inlineLegacy = data.startsWith(`data:${type};base64,`);
+      if (!storedInBucket && !inlineLegacy) return null;
+
+      return {
+        id: candidate.id ?? randomUUID(),
+        name,
+        type,
+        size,
+        ...(storedInBucket ? { path } : { data })
+      };
     })
     .filter((item): item is SupportAttachment => item !== null);
 }
@@ -178,6 +195,21 @@ export async function markSupportRead(clientId: string, role: SupportRole): Prom
     all[clientId] = next;
     await writeAll(all);
   });
+}
+
+/** Replace stored paths with short-lived download URLs for one read. */
+export async function withSignedUrls(messages: SupportMessage[]): Promise<SupportMessage[]> {
+  return Promise.all(
+    messages.map(async (message) => {
+      if (!message.attachments.some((attachment) => attachment.path)) return message;
+      const attachments = await Promise.all(
+        message.attachments.map(async (attachment) =>
+          attachment.path ? { ...attachment, url: await signAttachment(attachment.path) } : attachment
+        )
+      );
+      return { ...message, attachments };
+    })
+  );
 }
 
 function summarise(

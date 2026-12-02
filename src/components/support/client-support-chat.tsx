@@ -17,6 +17,13 @@ import {
 
 type DeliveryState = "sending" | "failed";
 
+/** An attachment picked in this browser: local preview plus its uploaded path. */
+type PendingAttachment = SupportAttachment & {
+  /** Local data URL, only used to show the thumbnail while composing. */
+  preview?: string;
+  uploading?: boolean;
+};
+
 const ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf";
 const MAX_MB = Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024));
 
@@ -43,12 +50,16 @@ function AttachmentList({ files }: { files: SupportAttachment[] }) {
         <a
           key={file.id}
           className="bubble-attachment"
-          href={file.data}
+          href={file.url ?? file.data ?? "#"}
           download={file.name}
           target="_blank"
           rel="noreferrer"
         >
-          {file.type.startsWith("image/") ? <img src={file.data} alt="" /> : <FileText size={18} aria-hidden="true" />}
+          {file.type.startsWith("image/") ? (
+            <img src={file.url ?? file.data ?? ""} alt="" />
+          ) : (
+            <FileText size={18} aria-hidden="true" />
+          )}
           <span>
             {file.name}
             <small>{formatFileSize(file.size)}</small>
@@ -77,7 +88,7 @@ export function ClientSupportChat({
 }) {
   const [messages, setMessages] = useState<SupportMessage[]>(initialMessages);
   const [draft, setDraft] = useState("");
-  const [attachments, setAttachments] = useState<SupportAttachment[]>([]);
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [attachError, setAttachError] = useState<string | null>(null);
   const [delivery, setDelivery] = useState<Record<string, DeliveryState>>({});
   const [error, setError] = useState<string | null>(null);
@@ -160,6 +171,15 @@ export function ClientSupportChat({
     const text = body.trim();
     if (!text && files.length === 0) return;
 
+    // Only the stored descriptors travel; previews stay in the browser.
+    const payloadFiles = files.map((file) => ({
+      id: file.id,
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      ...(file.path ? { path: file.path } : { data: file.data ?? "" })
+    }));
+
     const tempId = temporaryId ?? `temp-${Date.now()}`;
     const temporary: SupportMessage = {
       id: tempId,
@@ -171,7 +191,7 @@ export function ClientSupportChat({
       createdAt: new Date().toISOString(),
       contextPath,
       contextLabel,
-      attachments: files,
+      attachments: payloadFiles,
       readByClientAt: new Date().toISOString(),
       readByOperatorAt: null
     };
@@ -184,7 +204,7 @@ export function ClientSupportChat({
       const response = await fetch("/api/support/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: text, contextPath, contextLabel, attachments: files })
+        body: JSON.stringify({ body: text, contextPath, contextLabel, attachments: payloadFiles })
       });
       if (!response.ok) throw new Error("FAILED");
       const data = (await response.json()) as { message: SupportMessage };
@@ -206,7 +226,7 @@ export function ClientSupportChat({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void deliver(draft, undefined, attachments);
+    void deliver(draft, undefined, readyAttachments);
   };
 
   const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -215,7 +235,7 @@ export function ClientSupportChat({
     if (files.length === 0) return;
 
     setAttachError(null);
-    const accepted: SupportAttachment[] = [];
+    const accepted: PendingAttachment[] = [];
 
     for (const file of files) {
       if (attachments.length + accepted.length >= MAX_ATTACHMENTS) {
@@ -231,22 +251,43 @@ export function ClientSupportChat({
         continue;
       }
       try {
-        const data = await readAsDataUrl(file);
-        accepted.push({
-          id: `${Date.now()}-${accepted.length}`,
+        // Local preview first, then the upload, so the chip appears immediately.
+        const preview = await readAsDataUrl(file);
+        const id = `${Date.now()}-${accepted.length}`;
+        const placeholder: PendingAttachment = {
+          id,
           name: file.name,
           type: file.type,
           size: file.size,
-          data
-        });
+          preview,
+          uploading: true
+        };
+        accepted.push(placeholder);
+        setAttachments((current) => [...current, placeholder].slice(0, MAX_ATTACHMENTS));
+
+        const uploaded = await uploadFile(file);
+        setAttachments((current) =>
+          current.map((item) =>
+            item.id === id
+              ? { ...item, path: uploaded.path, uploading: false }
+              : item
+          )
+        );
       } catch {
         setAttachError(copy.error);
+        setAttachments((current) => current.filter((item) => item.uploading !== true));
       }
     }
 
-    if (accepted.length > 0) {
-      setAttachments((current) => [...current, ...accepted].slice(0, MAX_ATTACHMENTS));
-    }
+  };
+
+  const uploadFile = async (file: File): Promise<{ path: string }> => {
+    const body = new FormData();
+    body.append("file", file);
+    const response = await fetch("/api/support/attachments", { method: "POST", body });
+    if (!response.ok) throw new Error("UPLOAD_FAILED");
+    const data = (await response.json()) as { attachment: { path: string } };
+    return { path: data.attachment.path };
   };
 
   const removeFile = (id: string) => {
@@ -254,7 +295,10 @@ export function ClientSupportChat({
     setAttachError(null);
   };
 
-  const canSend = draft.trim().length > 0 || attachments.length > 0;
+  const uploading = attachments.some((file) => file.uploading);
+  const readyAttachments = attachments.filter((file) => Boolean(file.path));
+  const canSend =
+    !uploading && (draft.trim().length > 0 || readyAttachments.length > 0);
 
   return (
     <section className="panel support-panel">
@@ -323,10 +367,14 @@ export function ClientSupportChat({
         <div className="composer-attachments">
           {attachments.map((file) => (
             <span key={file.id} className="composer-file">
-              {file.type.startsWith("image/") ? <img src={file.data} alt="" /> : <FileText size={18} aria-hidden="true" />}
+              {file.type.startsWith("image/") && file.preview ? (
+                <img src={file.preview} alt="" />
+              ) : (
+                <FileText size={18} aria-hidden="true" />
+              )}
               <span>
                 {file.name}
-                <small>{formatFileSize(file.size)}</small>
+                <small>{file.uploading ? copy.attachUploading : formatFileSize(file.size)}</small>
               </span>
               <button type="button" onClick={() => removeFile(file.id)} aria-label={copy.attachRemove}>
                 <X size={11} aria-hidden="true" />

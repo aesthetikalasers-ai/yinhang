@@ -210,6 +210,16 @@ A serverless deployment mounts the build output read-only and gives each instanc
   `npm run db:migrate` as well.
 - **Writable directory fallback.** `DATA_DIR` overrides where files are written; if the working
   directory is read-only, the file stores fall back to the OS temp directory instead of failing.
+- **Attachments in object storage.** Message files are uploaded to the private Supabase Storage
+  bucket `support-attachments` (created on first use) and only the object path is kept in the
+  thread. Readers receive a signed URL valid for one hour. This keeps a thread document small and
+  avoids the 4.5 MB request limit that a serverless function applies to an inline upload, which is
+  why the per-file cap is 4 MB. Configure `SUPABASE_SECRET_KEY` (and `SUPABASE_URL` when it cannot
+  be derived from `DATABASE_URL`); without them attachments stay inline and only work on a
+  writable host.
+
+`GET /api/health` reports which of these are active on the running instance, and the operator
+console shows the same answer next to the navigation as `数据源 · PostgreSQL` or `数据源 · 临时文件`.
 
 Operator access on a host without a shell: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and optionally
 `ADMIN_NAME`). The console then authenticates against those values, and the operator identity is
@@ -224,4 +234,6 @@ DIRECT_URL="postgresql://...:5432/postgres"
 ADMIN_EMAIL="ops@example.com"
 ADMIN_PASSWORD="<long unique password>"
 ADMIN_NAME="运营管理员"   # optional
+SUPABASE_SECRET_KEY="sb_secret_..."   # attachments; bucket is created on demand
+SUPABASE_URL="https://<project-ref>.supabase.co"   # optional, derived from DATABASE_URL
 ```

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth/user";
-import { getOperator } from "@/lib/operator/current";
+import { resolveSupportActor } from "@/lib/support/actor";
 import {
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS,
@@ -8,6 +7,7 @@ import {
   listMessages,
   markSupportRead,
   sendSupportMessage,
+  withSignedUrls,
   type SupportAttachment
 } from "@/lib/support/store";
 
@@ -22,38 +22,8 @@ export const runtime = "nodejs";
  * SSE stream uses the same store, and POST appends one message.
  */
 
-async function resolveActor(request: Request) {
-  const url = new URL(request.url);
-  const requestedClientId = url.searchParams.get("clientId")?.trim() ?? "";
-
-  const operator = await getOperator();
-  if (operator) {
-    if (!requestedClientId) {
-      return { error: NextResponse.json({ error: "CLIENT_REQUIRED" }, { status: 400 }) };
-    }
-    return {
-      role: "operator" as const,
-      clientId: requestedClientId,
-      actorId: operator.id,
-      actorName: operator.displayName
-    };
-  }
-
-  const user = await getSessionUser();
-  if (!user) {
-    return { error: NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 }) };
-  }
-
-  return {
-    role: "client" as const,
-    clientId: user.id,
-    actorId: user.id,
-    actorName: user.displayName
-  };
-}
-
 export async function GET(request: Request) {
-  const actor = await resolveActor(request);
+  const actor = await resolveSupportActor(request);
   if ("error" in actor) return actor.error;
 
   await markSupportRead(actor.clientId, actor.role);
@@ -68,13 +38,13 @@ export async function GET(request: Request) {
     : messages;
 
   return NextResponse.json(
-    { messages: visible, thread, serverTime: new Date().toISOString() },
+    { messages: await withSignedUrls(visible), thread, serverTime: new Date().toISOString() },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
 
 export async function POST(request: Request) {
-  const actor = await resolveActor(request);
+  const actor = await resolveSupportActor(request);
   if ("error" in actor) return actor.error;
 
   let payload: {
@@ -118,6 +88,7 @@ export async function POST(request: Request) {
     attachments
   });
 
+  const [signed] = await withSignedUrls([message]);
   const thread = await getSupportThread(actor.clientId);
-  return NextResponse.json({ message, thread }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ message: signed, thread }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -278,13 +278,13 @@ export function AdminSupportInbox({
                           <a
                             key={file.id}
                             className="bubble-attachment"
-                            href={file.data}
+                            href={file.url ?? file.data ?? "#"}
                             download={file.name}
                             target="_blank"
                             rel="noreferrer"
                           >
                             {file.type.startsWith("image/") ? (
-                              <img src={file.data} alt="" />
+                              <img src={file.url ?? file.data ?? ""} alt="" />
                             ) : (
                               <FileText size={18} aria-hidden="true" />
                             )}
