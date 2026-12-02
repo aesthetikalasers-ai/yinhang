@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { OperatorLoginForm } from "@/components/operator-login-form";
 import { getOperator } from "@/lib/operator/current";
+import { BrandLockup } from "@/components/brand-logo";
 
 export const metadata = {
   title: "Operator console · 瑞穗银行",
@@ -15,11 +16,7 @@ export default async function AdminLoginPage() {
     <main className="admin-auth">
       <div className="admin-auth-card">
         <div className="admin-auth-brand">
-          <span className="brand-mark">瑞</span>
-          <span>
-            <span className="brand-name block">瑞穗银行</span>
-            <span className="brand-caption block">Operator console</span>
-          </span>
+          <BrandLockup caption="Operator console" height={38} />
         </div>
         <h1 className="admin-auth-title">Staff sign in</h1>
         <p className="admin-auth-sub">

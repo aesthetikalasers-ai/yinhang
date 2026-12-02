@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock, ShieldCheck } from "lucide-react";
 import { RegisterForm } from "@/components/auth-forms";
+import { BrandLockup } from "@/components/brand-logo";
 import { getSessionUser } from "@/lib/auth/user";
 
 export const metadata = {
@@ -16,11 +17,7 @@ export default async function RegisterPage() {
     <main className="landing">
       <header className="landing-nav">
         <Link href="/" className="brand" style={{ padding: 0 }}>
-          <span className="brand-mark">瑞</span>
-          <span>
-            <span className="brand-name block">瑞穗银行</span>
-            <span className="brand-caption block">Mizuho Bank · Wealth</span>
-          </span>
+          <BrandLockup caption="Private banking" height={42} />
         </Link>
         <span className="landing-nav-note">Client onboarding · 24/7</span>
       </header>

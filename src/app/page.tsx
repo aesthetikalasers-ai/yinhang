@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { ShieldCheck, PieChart, FileText, Users, Lock } from "lucide-react";
 import { SignInForm } from "@/components/auth-forms";
+import { BrandLockup } from "@/components/brand-logo";
 import { getSessionUser } from "@/lib/auth/user";
 
 const capabilities = [
@@ -18,11 +19,7 @@ export default async function HomePage() {
     <main className="landing">
       <header className="landing-nav">
         <div className="brand" style={{ padding: 0 }}>
-          <span className="brand-mark">瑞</span>
-          <span>
-            <span className="brand-name block">瑞穗银行</span>
-            <span className="brand-caption block">Mizuho Bank · Wealth</span>
-          </span>
+          <BrandLockup caption="Private banking" height={42} />
         </div>
         <span className="landing-nav-note">Secure client access · 24/7</span>
       </header>

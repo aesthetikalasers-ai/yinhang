@@ -93,6 +93,10 @@ a { color: inherit; text-decoration: none; }
 
 .brand { display:flex; align-items:center; gap:12px; padding: 2px 10px 30px; }
 
+.brand-lockup { display:grid; gap:9px; justify-items:start; }
+.brand-lockup svg { display:block; }
+.brand-compact { display:none; }
+
 .brand-mark {
   display:grid; place-items:center; width:36px; height:36px; border-radius:11px;
   color:#fff; background:var(--forest);
@@ -102,7 +106,7 @@ a { color: inherit; text-decoration: none; }
 
 .brand-name { font-family:Georgia,"Songti SC","SimSun","Noto Serif SC","Source Han Serif SC","MS Mincho",serif; font-size:17px; letter-spacing:.04em; }
 
-.brand-caption { margin-top:3px; color:var(--muted); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; }
+.brand-caption { display:block; margin:0; color:var(--muted); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; }
 
 .nav-label { padding: 12px 10px 9px; color:var(--muted-4); font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
 
@@ -654,7 +658,9 @@ a { color: inherit; text-decoration: none; }
     padding:22px 10px 16px;
   }
   .brand { justify-content:center; padding:0 0 28px; }
-  .brand > span:last-child,.nav-label,.sidebar-foot { display:none; }
+  .brand-full,.brand-caption,.nav-label,.sidebar-foot { display:none; }
+  .brand-compact { display:block; }
+  .brand-lockup { justify-items:center; }
   .nav-list { width:100%; gap:8px; }
   .nav-link {
     width:54px;
@@ -2144,16 +2150,8 @@ body:has(> .landing) {
 .frozen-dialog:focus-visible { outline:2px solid var(--forest); outline-offset:3px; }
 
 .frozen-brand {
-  display:flex; align-items:center; justify-content:center; gap:8px;
+  display:flex; align-items:center; justify-content:center;
   margin-bottom:18px;
-}
-.frozen-brand .brand-mark {
-  display:grid; width:24px; height:24px; place-items:center;
-  border-radius:7px; background:var(--forest); color:#fff;
-  font-family:Georgia, serif; font-size:13px;
-}
-.frozen-brand .brand-name {
-  color:var(--ink-soft); font-family:Georgia, serif; font-size:13px; letter-spacing:.02em;
 }
 
 .frozen-badge {

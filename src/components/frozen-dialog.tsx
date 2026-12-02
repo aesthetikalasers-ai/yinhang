@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { ShieldAlert } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
+import { BrandLogo } from "@/components/brand-logo";
 
 /**
  * Blocking page shown instead of the whole client workspace once an operator
@@ -48,8 +49,7 @@ export function FrozenDialog({
         tabIndex={-1}
       >
         <div className="frozen-brand">
-          <span className="brand-mark">瑞</span>
-          <span className="brand-name">瑞穗银行</span>
+          <BrandLogo height={34} />
         </div>
         <span className="frozen-badge"><ShieldAlert size={22} aria-hidden="true" /></span>
         <h2 id="frozen-title" className="frozen-title">Account unavailable</h2>

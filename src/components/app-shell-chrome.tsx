@@ -9,6 +9,7 @@ import {
   Wallet, UserRound
 } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
+import { BrandLockup } from "@/components/brand-logo";
 
 export type ShellUser = {
   displayName: string;
@@ -91,12 +92,8 @@ export function AppShellChrome({ user, children }: { user: ShellUser; children: 
     <div className="shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <aside className="sidebar">
-        <Link href="/client" className="brand" aria-label="瑞穗银行 home">
-          <span className="brand-mark">瑞</span>
-          <span>
-            <span className="brand-name block">瑞穗银行</span>
-            <span className="brand-caption block">Mizuho Bank · Wealth</span>
-          </span>
+        <Link href="/client" className="brand" aria-label="瑞穗银行 — Mizuho Bank">
+          <BrandLockup caption="Private wealth" />
         </Link>
         <div className="nav-label">Client workspace</div>
         <nav className="nav-list" aria-label="Client navigation">

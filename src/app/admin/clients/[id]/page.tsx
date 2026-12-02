@@ -14,6 +14,7 @@ import {
   updateClientProfile
 } from "@/lib/operator/actions";
 import { formatMoney } from "@/lib/format";
+import { BrandLockup } from "@/components/brand-logo";
 
 export const metadata = {
   title: "Client record · 瑞穗银行",
@@ -71,11 +72,7 @@ export default async function AdminClientPage({
     <main className="admin-shell">
       <header className="admin-bar">
         <div className="admin-auth-brand">
-          <span className="brand-mark">瑞</span>
-          <span>
-            <span className="brand-name block">瑞穗银行</span>
-            <span className="brand-caption block">Operator console</span>
-          </span>
+          <BrandLockup caption="Operator console" height={38} />
         </div>
         <div className="admin-bar-right">
           <span className="admin-operator">
