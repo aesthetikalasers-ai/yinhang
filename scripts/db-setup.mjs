@@ -1,24 +1,29 @@
 #!/usr/bin/env node
 /**
- * Configure the database from a single connection string.
+ * Configure the Supabase database connection.
  *
- * Supabase exposes several URLs and it is easy to pick the wrong one. This
- * script takes whichever PostgreSQL URI you paste, derives the pooled and
- * direct variants, writes them to `.env`, then tests the connection.
+ * Two modes:
  *
- *   npm run db:setup -- --url "postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
+ *   1. You have the full URI (Dashboard -> Connect -> URI):
+ *        npm run db:setup -- --url "postgresql://postgres.<ref>:<pw>@...:5432/postgres"
  *
- * Accepts, in order of preference:
- *   - the session/direct pooler URI (port 5432)
- *   - the transaction pooler URI (port 6543)
- *   - the legacy db.<ref>.supabase.co URI
+ *   2. You only have the database password:
+ *        npm run db:setup -- --password "<pw>" [--ref <project-ref>]
+ *      The script finds which pooler host owns the project by speaking the
+ *      PostgreSQL handshake and looking for the tenant, then derives both URLs.
+ *
+ * Nothing is written to `.env` unless the connection is verified.
  */
 
 import { promises as fs } from "node:fs";
+import net from "node:net";
 import path from "node:path";
+import tls from "node:tls";
 import { PrismaClient } from "@prisma/client";
 
 const ENV_FILE = path.join(process.cwd(), ".env");
+const DEFAULT_REF = "wsoetrqzznasiqpzfwkp";
+const DEFAULT_REGION = "us-east-1";
 
 function parseArgs(argv) {
   const flags = {};
@@ -37,47 +42,100 @@ function parseArgs(argv) {
   return flags;
 }
 
-function derive(url) {
+function startupMessage(user, database) {
+  const params = Buffer.from(`user\0${user}\0database\0${database}\0\0`, "utf8");
+  const head = Buffer.alloc(4);
+  head.writeInt32BE(params.length + 8, 0);
+  const code = Buffer.alloc(4);
+  code.writeInt32BE(196608, 0);
+  return Buffer.concat([head, code, params]);
+}
+
+/** Does this pooler host own the tenant? "tenant" when it asks for a password. */
+function probeHost(host, ref) {
+  return new Promise((resolve) => {
+    let done = false;
+    const socket = net.connect({ host, port: 5432, timeout: 5000 });
+    let secure = null;
+
+    const finish = (verdict) => {
+      if (done) return;
+      done = true;
+      try {
+        secure?.destroy();
+        socket.destroy();
+      } catch {
+        /* ignore */
+      }
+      resolve(verdict);
+    };
+
+    socket.on("connect", () => {
+      const request = Buffer.alloc(8);
+      request.writeInt32BE(8, 0);
+      request.writeInt32BE(80877103, 4);
+      socket.write(request);
+    });
+
+    socket.on("data", (chunk) => {
+      if (chunk[0] === 0x53 && !secure) {
+        secure = tls.connect({ socket, servername: host, rejectUnauthorized: false }, () => {
+          secure.write(startupMessage(`postgres.${ref}`, "postgres"));
+        });
+        secure.on("data", (payload) => {
+          const type = String.fromCharCode(payload[0]);
+          if (type === "R") finish("tenant");
+          else if (type === "E") finish("none");
+        });
+        secure.on("error", () => finish("none"));
+        return;
+      }
+      if (chunk[0] === 0x4e) finish("none");
+    });
+
+    socket.on("timeout", () => finish("none"));
+    socket.on("error", () => finish("none"));
+  });
+}
+
+async function discoverHost(ref, region) {
+  const candidates = ["aws-2", "aws-1", "aws-0", "aws-3"].map(
+    (prefix) => `${prefix}-${region}.pooler.supabase.com`
+  );
+  for (const host of candidates) {
+    process.stdout.write(`probing ${host} ... `);
+    const verdict = await probeHost(host, ref);
+    console.log(verdict === "tenant" ? "tenant found" : "no tenant");
+    if (verdict === "tenant") return host;
+  }
+  return null;
+}
+
+function buildUrls(host, ref, password) {
+  const user = encodeURIComponent(`postgres.${ref}`);
+  const pass = encodeURIComponent(password);
+  const base = `postgresql://${user}:${pass}@${host}`;
+  return {
+    databaseUrl: `${base}:6543/postgres?pgbouncer=true&sslmode=require`,
+    directUrl: `${base}:5432/postgres?sslmode=require`
+  };
+}
+
+function deriveFromUri(url) {
   const parsed = new URL(url);
   if (!/^postgres(ql)?:$/.test(parsed.protocol)) {
     throw new Error("Expected a postgresql:// connection string.");
   }
-
-  const host = parsed.hostname;
-
-  // Pooler host: aws-0-<region>.pooler.supabase.com
-  if (host.endsWith(".pooler.supabase.com")) {
+  if (parsed.hostname.endsWith(".pooler.supabase.com")) {
     const direct = new URL(url);
     direct.port = "5432";
     direct.searchParams.delete("pgbouncer");
-
     const pooled = new URL(url);
     pooled.port = "6543";
     pooled.searchParams.set("pgbouncer", "true");
-
-    return {
-      databaseUrl: pooled.toString(),
-      directUrl: direct.toString(),
-      note: `pooler host detected (${host})`
-    };
+    return { databaseUrl: pooled.toString(), directUrl: direct.toString() };
   }
-
-  // Legacy direct host: db.<ref>.supabase.co — migrations only, IPv6-only DNS.
-  if (/^db\.[a-z0-9]+\.supabase\.co$/.test(host)) {
-    const direct = new URL(url);
-    direct.port = "5432";
-    return {
-      databaseUrl: direct.toString(),
-      directUrl: direct.toString(),
-      note: `legacy direct host detected (${host}); resolves over IPv6 only`
-    };
-  }
-
-  return {
-    databaseUrl: url,
-    directUrl: url,
-    note: `host ${host} is not a Supabase pooler; using it for both`
-  };
+  return { databaseUrl: url, directUrl: url };
 }
 
 async function writeEnv(databaseUrl, directUrl) {
@@ -91,77 +149,88 @@ async function writeEnv(databaseUrl, directUrl) {
   const set = (source, key, value) => {
     const line = `${key}="${value}"`;
     const pattern = new RegExp(`^${key}=.*$`, "m");
-    return pattern.test(source) ? source.replace(pattern, line) : `${source.replace(/\s*$/, "")}\n${line}\n`;
+    return pattern.test(source)
+      ? source.replace(pattern, line)
+      : `${source.replace(/\s*$/, "")}\n${line}\n`;
   };
 
-  let next = text;
-  next = set(next, "DATABASE_URL", databaseUrl);
+  let next = set(text, "DATABASE_URL", databaseUrl);
   next = set(next, "DIRECT_URL", directUrl);
-
   if (!/^AUTH_SECRET=/m.test(next)) {
     const { randomBytes } = await import("node:crypto");
     next = set(next, "AUTH_SECRET", randomBytes(32).toString("hex"));
   }
-
   await fs.writeFile(ENV_FILE, next.replace(/\n{3,}/g, "\n\n"), "utf8");
 }
 
-const mask = (raw) => {
+const mask = (raw) => raw.replace(/\/\/([^:]+):([^@]+)@/, "//$1:****@");
+
+async function verify(databaseUrl) {
+  const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
   try {
-    const url = new URL(raw);
-    return `${url.protocol}//${url.username ? url.username + ":****@" : ""}${url.hostname}:${url.port}${url.pathname}`;
-  } catch {
-    return "(unparseable)";
+    await prisma.$connect();
+    const rows = await prisma.$queryRaw`
+      SELECT current_database() AS db, count(t.*)::int AS tables
+      FROM information_schema.tables t
+      WHERE t.table_schema = 'public'
+    `;
+    return { ok: true, db: rows[0]?.db, tables: rows[0]?.tables ?? 0 };
+  } catch (error) {
+    return { ok: false, error: String(error?.message ?? error).split("\n").filter(Boolean).pop() };
+  } finally {
+    await prisma.$disconnect().catch(() => {});
   }
-};
+}
 
 async function main() {
   const flags = parseArgs(process.argv.slice(2));
-  const url = String(flags.url ?? "").trim();
+  const ref = String(flags.ref ?? DEFAULT_REF);
+  const region = String(flags.region ?? DEFAULT_REGION);
+  const password = flags.password ? String(flags.password) : null;
+  const url = flags.url ? String(flags.url).trim() : null;
 
-  if (!url) {
-    console.error('Missing --url "postgresql://..."');
-    console.error("\nCopy it from Supabase: Project Settings -> Database -> Connection string -> URI");
+  let urls;
+  if (url) {
+    urls = deriveFromUri(url);
+  } else if (password) {
+    const host = await discoverHost(ref, region);
+    if (!host) {
+      console.error(`\nNo pooler host in ${region} owns project ${ref}.`);
+      console.error("Try: npm run db:setup -- --password \"...\" --region <your-region>");
+      return 1;
+    }
+    console.log(`\nhost          ${host}`);
+    urls = buildUrls(host, ref, password);
+  } else {
+    console.error("Usage:");
+    console.error('  npm run db:setup -- --password "<database password>" [--ref <project-ref>]');
+    console.error('  npm run db:setup -- --url "postgresql://..."');
     return 2;
   }
 
-  let derived;
-  try {
-    derived = derive(url);
-  } catch (error) {
-    console.error(`Invalid connection string: ${error.message}`);
-    return 2;
-  }
+  console.log(`DATABASE_URL  ${mask(urls.databaseUrl)}`);
+  console.log(`DIRECT_URL    ${mask(urls.directUrl)}`);
 
-  console.log(`source        ${derived.note}`);
-  console.log(`DATABASE_URL  ${mask(derived.databaseUrl)}`);
-  console.log(`DIRECT_URL    ${mask(derived.directUrl)}`);
-
-  process.env.DATABASE_URL = derived.databaseUrl;
-  process.env.DIRECT_URL = derived.directUrl;
-  const prisma = new PrismaClient();
-
-  try {
-    await prisma.$connect();
-    const [{ ok }] = await prisma.$queryRaw`SELECT 1 AS ok`;
-    const [{ count }] = await prisma.$queryRaw`
-      SELECT count(*)::int AS count
-      FROM information_schema.tables
-      WHERE table_schema = 'public'
-    `;
-    console.log(`connection    ok (SELECT 1 -> ${ok})`);
-    console.log(`public tables ${count}`);
-  } catch (error) {
-    console.error(`connection    failed: ${error.message}`);
-    console.error("\nNothing was written to .env. Check the password and the host.");
+  process.stdout.write("verifying ... ");
+  const result = await verify(urls.directUrl);
+  if (!result.ok) {
+    console.log("failed");
+    if (!url && password) {
+      console.error(
+        "\nThe project was found on this host but the password was rejected.\n" +
+          "Check the database password (Supabase: Project Settings -> Database -> Reset database password)."
+      );
+    } else {
+      console.error(`\n${result.error}`);
+    }
+    console.error("\nNothing was written to .env.");
     return 1;
-  } finally {
-    await prisma.$disconnect();
   }
+  console.log(`ok (database "${result.db}", ${result.tables} public table(s))`);
 
-  await writeEnv(derived.databaseUrl, derived.directUrl);
-  console.log(`\nWritten to .env  ${ENV_FILE}`);
-  console.log("Next:  npx prisma migrate deploy");
+  await writeEnv(urls.databaseUrl, urls.directUrl);
+  console.log(`\nWritten to .env: ${ENV_FILE}`);
+  console.log(result.tables === 0 ? "Next:  npx prisma migrate deploy" : "Next:  npm run build");
   return 0;
 }
 
