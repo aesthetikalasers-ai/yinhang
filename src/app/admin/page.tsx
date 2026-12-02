@@ -6,6 +6,7 @@ import { listUsers } from "@/lib/auth/store";
 import { listTransferRequests } from "@/lib/transfers/store";
 import { listAudit } from "@/lib/audit/store";
 import { BrandLockup } from "@/components/brand-logo";
+import { isDatabaseConfigured } from "@/lib/db";
 
 export const metadata = {
   title: "运营控制台 · 瑞穗银行",
@@ -42,6 +43,12 @@ export default async function AdminPage({
           <BrandLockup caption="运营控制台" height={38} />
         </div>
         <div className="admin-bar-right">
+          <span
+            className={`status-badge ${isDatabaseConfigured() ? "status-active" : "status-pending"}`}
+            title="当前实例使用的数据源"
+          >
+            {isDatabaseConfigured() ? "数据源 · PostgreSQL" : "数据源 · 临时文件"}
+          </span>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
           <Link className="row-action" href="/admin/transfers">转账审批{pendingTransfers > 0 ? `（${pendingTransfers}）` : ""}</Link>
           <span className="admin-operator">
