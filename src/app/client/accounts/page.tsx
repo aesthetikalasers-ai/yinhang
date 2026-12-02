@@ -1,6 +1,7 @@
 import { Wallet, ArrowUpRight, ArrowDownRight, Landmark, CreditCard, PiggyBank } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
+import { AccountActions } from "@/components/account-actions";
 import { Sparkline } from "@/components/charts";
 import { fxAsOf, isBase, toBase } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
@@ -52,6 +53,14 @@ export default async function ClientAccountsPage() {
           <span className="kpi-foot">Immediately available</span>
         </article>
       </section>
+
+      <AccountActions
+        accounts={accounts.map((account) => ({
+          id: account.id,
+          label: `${account.name} ${account.maskedNumber}`,
+          currency: account.currency
+        }))}
+      />
 
       <div className="account-card-grid">
         {accounts.map((acc) => {

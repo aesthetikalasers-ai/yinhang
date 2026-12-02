@@ -39,10 +39,12 @@ export default async function ClientPreviewPage() {
         <article className="panel kpi-card kpi-primary">
           <span className="kpi-label">Total wealth</span>
           <strong className="kpi-value">{formatMoney(summary.totalWealth)}</strong>
-          <span className="kpi-delta positive">
-            <ArrowUpRight size={14} /> {formatMoney(summary.totalWealthChange)} ({formatPct(summary.totalWealthChangePct)}) this month
+          <span className={`kpi-delta ${summary.totalWealthChange >= 0 ? "positive" : "negative"}`}>
+            <ArrowUpRight size={14} /> {formatMoney(summary.totalWealthChange)} ({formatPct(summary.totalWealthChangePct)}) {summary.totalWealthChangePeriod}
           </span>
-          <Sparkline values={summary.wealthTrend} width={180} height={38} />
+          {summary.wealthTrend.length > 1 && (
+            <Sparkline values={summary.wealthTrend} width={180} height={38} />
+          )}
         </article>
         <article className="panel kpi-card">
           <span className="kpi-label">Year to date</span>

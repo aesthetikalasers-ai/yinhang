@@ -9,7 +9,9 @@
 
 import { redirect } from "next/navigation";
 import { getSessionUser, type SessionUser } from "@/lib/auth/user";
+import { toBase } from "@/lib/client-data";
 import type { Account, Currency, Holding, MessageBody, Statement, Transaction } from "@/lib/client-data";
+import { getLedger, type Ledger, type LedgerAccount, type LedgerTransaction } from "@/lib/ledger/store";
 
 export type ClientProfile = {
   displayName: string;
@@ -161,9 +163,111 @@ function emptyDataset(user: SessionUser): ClientDataset {
   };
 }
 
+const shortDate = () =>
+  new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/** Balance path for one account, oldest movement first. */
+function accountTrend(account: LedgerAccount, transactions: LedgerTransaction[]): number[] {
+  const movements = transactions
+    .filter((tx) => tx.account === account.maskedNumber)
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+
+  if (movements.length === 0) return [account.balance, account.balance];
+
+  let running = 0;
+  const points = movements.map((tx) => {
+    running = round2(running + tx.amount);
+    return running;
+  });
+
+  return points.length >= 2 ? points : [0, points[0]];
+}
+
+/**
+ * Turn the client's own ledger into the view model the pages consume.
+ * Every total is translated into the base currency before aggregation.
+ */
+function buildDataset(user: SessionUser, ledger: Ledger): ClientDataset {
+  const base = emptyDataset(user);
+  if (ledger.accounts.length === 0) return base;
+
+  const accounts: Account[] = ledger.accounts.map((item) => ({
+    id: item.id,
+    maskedNumber: item.maskedNumber,
+    name: item.name,
+    type: item.type,
+    currency: item.currency,
+    status: "Active",
+    balance: item.balance,
+    available: item.available,
+    openedOn: item.openedOn,
+    trend: accountTrend(item, ledger.transactions)
+  }));
+
+  const transactions: Transaction[] = [...ledger.transactions]
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+    .map((tx) => ({
+      id: tx.id,
+      date: tx.date,
+      description: tx.description,
+      type: tx.type,
+      account: tx.account,
+      amount: tx.amount,
+      currency: tx.currency,
+      status: tx.status
+    }));
+
+  const assetsBase = accounts
+    .filter((account) => account.balance >= 0)
+    .reduce((sum, account) => sum + toBase(account.balance, account.currency), 0);
+
+  const liabilitiesBase = accounts
+    .filter((account) => account.balance < 0)
+    .reduce((sum, account) => sum + toBase(account.balance, account.currency), 0);
+
+  const cash = accounts
+    .filter((account) => account.type === "Current")
+    .reduce((sum, account) => sum + toBase(account.available, account.currency), 0);
+
+  const deposits = accounts
+    .filter((account) => account.type === "Deposit")
+    .reduce((sum, account) => sum + toBase(account.balance, account.currency), 0);
+
+  // Cumulative net contributions in base currency; starts at zero so the
+  // first movement is visible as a step rather than as the baseline.
+  const ordered = [...ledger.transactions].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  let running = 0;
+  const wealthTrend = [0, ...ordered.map((tx) => (running = round2(running + toBase(tx.amount, tx.currency))))];
+
+  const change = wealthTrend[wealthTrend.length - 1] - wealthTrend[0];
+
+  return {
+    ...base,
+    client: { ...base.client, valuationDate: shortDate() },
+    accounts,
+    transactions,
+    summary: {
+      ...base.summary,
+      totalWealth: assetsBase + liabilitiesBase,
+      cash,
+      deposits,
+      totalWealthChange: change,
+      totalWealthChangePct: wealthTrend[0] > 0 ? (change / wealthTrend[0]) * 100 : 0,
+      totalWealthChangePeriod: ordered.length > 0 ? "net contributions" : "this month",
+      wealthTrend
+    },
+    assetsBase,
+    liabilitiesBase
+  };
+}
+
 /** Resolve the dataset for the signed-in account, or send the visitor to sign in. */
 export async function getClientDataset(): Promise<ClientDataset> {
   const user = await getSessionUser();
   if (!user) redirect("/");
-  return emptyDataset(user);
+
+  const ledger = await getLedger(user.id);
+  return buildDataset(user, ledger);
 }
