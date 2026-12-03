@@ -3925,3 +3925,113 @@ table.data-table { font-variant-numeric: tabular-nums; }
   /* The console's profile cards stack the same way. */
   .profile-heading h1 { font-size: 23px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Declutter pass
+   One hairline instead of border + shadow + tint. Metrics share a single bar so
+   the eye reads four figures rather than four boxes.
+   --------------------------------------------------------------------------- */
+
+/* Cards are defined by a hairline, not by elevation. */
+.panel,
+.table-panel,
+.profile-card {
+  box-shadow: none;
+}
+
+/* Metrics: one bordered bar, four cells, separated by a rule. */
+.kpi-strip {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.kpi-strip .kpi-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 20px 22px;
+}
+
+.kpi-strip .kpi-card + .kpi-card {
+  border-left: 1px solid var(--line-2);
+}
+
+/* The lead metric keeps a tint, not a gradient, so it stays calm. */
+.kpi-strip .kpi-primary {
+  background: var(--forest-tint);
+  border-color: transparent;
+}
+
+.kpi-strip .kpi-primary .kpi-label { color: var(--forest-soft); }
+.kpi-strip .kpi-primary .kpi-value { color: var(--ink); }
+.kpi-strip .kpi-primary .kpi-delta { color: var(--forest-soft); }
+.kpi-strip .kpi-primary .kpi-foot { color: var(--muted); }
+
+/* Statement headers read as labels, not as filled bands. */
+.data-table th {
+  background: transparent;
+  border-bottom: 1px solid var(--line-2);
+  padding: 11px 18px;
+}
+
+/* A table inside a panel already has a frame; no extra divider above it. */
+.table-panel .panel-head + .table-scroll { border-top: 0; }
+
+/* Section headings: a rule above, tighter rhythm. */
+.section-heading {
+  margin: 26px 0 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-2);
+}
+
+/* The first section heading of a page does not need the rule. */
+.page-heading + .section-heading { border-top: 0; padding-top: 0; margin-top: 18px; }
+
+@media (max-width: 900px) {
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-strip .kpi-card:nth-child(3) { border-left: 0; }
+  .kpi-strip .kpi-card:nth-child(n + 3) { border-top: 1px solid var(--line-2); }
+}
+
+@media (max-width: 560px) {
+  .kpi-strip { grid-template-columns: minmax(0, 1fr); }
+  .kpi-strip .kpi-card { border-left: 0 !important; }
+  .kpi-strip .kpi-card + .kpi-card { border-top: 1px solid var(--line-2); }
+}
+
+/* ---------------------------------------------------------------------------
+   Heading hierarchy on client pages
+   Page title (serif, 30px) > section title (serif, 19px) > panel title (sans,
+   13px, quiet). Three sizes, no fourth weight to compete with them.
+   --------------------------------------------------------------------------- */
+
+.section-title {
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.panel-title {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 620;
+  letter-spacing: 0.01em;
+  color: var(--text-1);
+}
+
+/* Panel headers carry less chrome than section headers. */
+.panel-head {
+  padding: 16px 20px 14px;
+}
+
+.panel-head .section-caption {
+  margin-top: 3px;
+}
+
+/* Table cells breathe a little more without growing the rows much. */
+.data-table td {
+  padding: 12px 18px;
+}
