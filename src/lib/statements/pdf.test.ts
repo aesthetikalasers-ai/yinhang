@@ -19,7 +19,7 @@ const data: StatementData = {
         {
           date: "2026-11-05",
           description: "Transfer to PB-2026-0002",
-          account: "•••• 6707",
+          account: "MHZB-2841-6707",
           amount: -250,
           balance: 750,
           currency: "USD"
@@ -27,7 +27,7 @@ const data: StatementData = {
         {
           date: "2026-11-20",
           description: "账户对账单测试",
-          account: "•••• 6707",
+          account: "MHZB-2841-6707",
           amount: 0.5,
           balance: 750.5,
           currency: "USD"

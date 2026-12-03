@@ -67,7 +67,7 @@ async function createClient(label) {
       emailVerifiedAt: new Date(),
       bankAccounts: {
         create: {
-          maskedNumber: label === "a" ? "•••• 9401" : "•••• 9402",
+          maskedNumber: label === "a" ? "MHZB-7029-9401" : "MHZB-9116-9402",
           name: "Current",
           type: "Current",
           currency: "USD",

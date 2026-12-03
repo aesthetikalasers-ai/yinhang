@@ -66,7 +66,7 @@ export async function addBeneficiaryAction(
     return { error: known.includes(code) ? code : "GENERIC" };
   }
 
-  revalidatePath("/client/beneficiaries");
+  revalidatePath("/client/payees");
   revalidatePath("/client/accounts");
   return { success: "added" };
 }
@@ -99,6 +99,6 @@ export async function removeBeneficiaryAction(formData: FormData): Promise<void>
     });
   }
 
-  revalidatePath("/client/beneficiaries");
+  revalidatePath("/client/payees");
   revalidatePath("/client/accounts");
 }

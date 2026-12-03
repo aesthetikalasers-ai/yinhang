@@ -22,8 +22,8 @@ const LANGUAGE_TO_LOCALE: Record<string, string> = {
 const PATH_BY_KIND: Record<ClientEventKind, string> = {
   "account.frozen": "/client",
   "account.unfrozen": "/client",
-  "beneficiary.added": "/client/beneficiaries",
-  "beneficiary.removed": "/client/beneficiaries",
+  "beneficiary.added": "/client/payees",
+  "beneficiary.removed": "/client/payees",
   "transfer.settled": "/client/accounts",
   "transfer.rejected": "/client/accounts",
   "statement.ready": "/client/statements"

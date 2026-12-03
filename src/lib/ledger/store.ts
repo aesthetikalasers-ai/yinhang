@@ -110,13 +110,20 @@ async function fileGetLedger(userId: string): Promise<Ledger> {
   };
 }
 
-function nextMaskedNumber(existing: Set<string>): string {
+/**
+ * Full account number, e.g. `MHZB-4821-6707`.
+ *
+ * The client sees their own account in full — only the stored *field name* is a
+ * legacy of when this string was masked. Never render it shortened.
+ */
+function nextAccountNumber(existing: Set<string>): string {
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const digits = randomBytes(2).readUInt16BE(0).toString().padStart(5, "0").slice(-4);
-    const candidate = `•••• ${digits}`;
+    const first = randomBytes(2).readUInt16BE(0).toString().padStart(5, "0").slice(-4);
+    const second = randomBytes(2).readUInt16BE(0).toString().padStart(5, "0").slice(-4);
+    const candidate = `MHZB-${first}-${second}`;
     if (!existing.has(candidate)) return candidate;
   }
-  return `•••• ${Date.now().toString().slice(-4)}`;
+  return `MHZB-${Date.now().toString().slice(-4)}-${randomBytes(2).readUInt16BE(0).toString().padStart(5, "0").slice(-4)}`;
 }
 
 function fileOpenAccount(
@@ -131,7 +138,7 @@ function fileOpenAccount(
 
     const account: LedgerAccount = {
       id: randomUUID(),
-      maskedNumber: nextMaskedNumber(new Set(ledger.accounts.map((item) => item.maskedNumber))),
+      maskedNumber: nextAccountNumber(new Set(ledger.accounts.map((item) => item.maskedNumber))),
       name: input.type === "Current" ? "Private Current Account" : "Term Deposit",
       type: input.type,
       currency: input.currency,
@@ -393,7 +400,7 @@ function fileEnsureClientAccount(userId: string): Promise<LedgerAccount> {
     const now = new Date().toISOString();
     const account: LedgerAccount = {
       id: randomUUID(),
-      maskedNumber: nextMaskedNumber(new Set(ledger.accounts.map((item) => item.maskedNumber))),
+      maskedNumber: nextAccountNumber(new Set(ledger.accounts.map((item) => item.maskedNumber))),
       name: "Private Current Account",
       type: "Current",
       currency: "USD",

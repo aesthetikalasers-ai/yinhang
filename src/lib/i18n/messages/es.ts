@@ -73,7 +73,7 @@ export const es: Messages = {
   "nav.accounts": "Cuentas",
   "nav.portfolio": "Cartera",
   "nav.holdings": "Posiciones",
-  "nav.beneficiaries": "Beneficiarios",
+  "nav.payees": "Agenda de transferencias",
   "nav.transactions": "Movimientos",
   "nav.documents": "Documentos",
   "nav.statements": "Extractos",

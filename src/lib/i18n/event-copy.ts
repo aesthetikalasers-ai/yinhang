@@ -28,11 +28,11 @@ const en: Copy = {
   "beneficiary.added": {
     subject: "New payee added",
     body:
-      "Hello {name},\n\n{beneficiary} was added to your payees.\nFor your protection, transfers to a new payee are blocked until {date}.\n\n{link}"
+      "Hello {name},\n\n{beneficiary} was added to your transfer address book.\nFor your protection, transfers to a new payee are blocked until {date}.\n\n{link}"
   },
   "beneficiary.removed": {
     subject: "Payee removed",
-    body: "Hello {name},\n\n{beneficiary} was removed from your payees.\n\n{link}"
+    body: "Hello {name},\n\n{beneficiary} was removed from your transfer address book.\n\n{link}"
   },
   "transfer.settled": {
     subject: "Transfer completed · {amount}",
@@ -64,11 +64,11 @@ const zh: Copy = {
   "beneficiary.added": {
     subject: "已添加新的收款人",
     body:
-      "您好 {name}：\n\n{beneficiary} 已添加到您的收款人名单。\n为保障资金安全，在 {date} 之前无法向该收款人转账。\n\n{link}"
+      "您好 {name}：\n\n{beneficiary} 已添加到您的转账地址簿。\n为保障资金安全，在 {date} 之前无法向该收款地址转账。\n\n{link}"
   },
   "beneficiary.removed": {
     subject: "已移除收款人",
-    body: "您好 {name}：\n\n{beneficiary} 已从您的收款人名单中移除。\n\n{link}"
+    body: "您好 {name}：\n\n{beneficiary} 已从您的转账地址簿中移除。\n\n{link}"
   },
   "transfer.settled": {
     subject: "转账已完成 · {amount}",
@@ -95,13 +95,13 @@ const ja: Copy = {
     body: "{name} 様\n\n口座サービスがご利用いただける状態に戻りました。\n\n{link}"
   },
   "beneficiary.added": {
-    subject: "新しい受取人を登録しました",
+    subject: "振込先アドレス帳に追加しました",
     body:
-      "{name} 様\n\n{beneficiary} を受取人に追加しました。\n安全のため、{date} までこの受取人への送金はできません。\n\n{link}"
+      "{name} 様\n\n{beneficiary} を振込先アドレス帳に追加しました。\n安全のため、{date} までこの振込先への送金はできません。\n\n{link}"
   },
   "beneficiary.removed": {
-    subject: "受取人を削除しました",
-    body: "{name} 様\n\n{beneficiary} を受取人から削除しました。\n\n{link}"
+    subject: "振込先アドレス帳から削除しました",
+    body: "{name} 様\n\n{beneficiary} を振込先アドレス帳から削除しました。\n\n{link}"
   },
   "transfer.settled": {
     subject: "送金完了 · {amount}",
@@ -128,13 +128,13 @@ const es: Copy = {
     body: "Hola {name}:\n\nLos servicios de su cuenta vuelven a estar disponibles.\n\n{link}"
   },
   "beneficiary.added": {
-    subject: "Nuevo beneficiario añadido",
+    subject: "Destinatario añadido a la agenda",
     body:
-      "Hola {name}:\n\n{beneficiary} se añadió a sus beneficiarios.\nPor seguridad, las transferencias a este beneficiario están bloqueadas hasta el {date}.\n\n{link}"
+      "Hola {name}:\n\n{beneficiary} se añadió a su agenda de transferencias.\nPor seguridad, las transferencias a este destinatario están bloqueadas hasta el {date}.\n\n{link}"
   },
   "beneficiary.removed": {
-    subject: "Beneficiario eliminado",
-    body: "Hola {name}:\n\n{beneficiary} se eliminó de sus beneficiarios.\n\n{link}"
+    subject: "Destinatario eliminado de la agenda",
+    body: "Hola {name}:\n\n{beneficiary} se eliminó de su agenda de transferencias.\n\n{link}"
   },
   "transfer.settled": {
     subject: "Transferencia completada · {amount}",

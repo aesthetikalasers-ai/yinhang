@@ -13,7 +13,7 @@ import { beneficiaryCopyFor } from "@/lib/i18n/beneficiary-copy";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
-  return { title: t("nav.beneficiaries") };
+  return { title: t("nav.payees") };
 }
 
 export default async function BeneficiariesPage() {

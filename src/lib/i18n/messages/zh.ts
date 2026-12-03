@@ -73,7 +73,7 @@ export const zh: Messages = {
   "nav.accounts": "账户",
   "nav.portfolio": "投资组合",
   "nav.holdings": "持仓",
-  "nav.beneficiaries": "受益人",
+  "nav.payees": "转账地址簿",
   "nav.transactions": "交易",
   "nav.documents": "文档",
   "nav.statements": "对账单",

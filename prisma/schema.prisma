@@ -1102,6 +1102,8 @@ model AppOperator {
 model AppBankAccount {
   id           String        @id @default(uuid()) @db.Uuid
   ownerId      String        @db.Uuid
+  /// Full account number shown to its owner, e.g. `MHZB-4821-6707`.
+  /// The column keeps its historical name; the value is no longer masked.
   maskedNumber String        @db.VarChar(32)
   name         String        @db.VarChar(120)
   type         String        @db.VarChar(24)

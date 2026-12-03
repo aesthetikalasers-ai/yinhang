@@ -73,7 +73,7 @@ export const ja: Messages = {
   "nav.accounts": "口座",
   "nav.portfolio": "ポートフォリオ",
   "nav.holdings": "保有銘柄",
-  "nav.beneficiaries": "受取人",
+  "nav.payees": "振込先アドレス帳",
   "nav.transactions": "取引履歴",
   "nav.documents": "書類",
   "nav.statements": "報告書",

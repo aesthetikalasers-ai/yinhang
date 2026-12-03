@@ -145,18 +145,25 @@ export async function getLedger(userId: string): Promise<Ledger> {
   };
 }
 
-async function nextMaskedNumber(ownerId: string): Promise<string> {
+/**
+ * Full account number, e.g. `MHZB-4821-6707`.
+ *
+ * The client sees their own account in full. The column is still called
+ * `maskedNumber` for historical reasons; it holds the complete number.
+ */
+async function nextAccountNumber(ownerId: string): Promise<string> {
   const taken = new Set(
     (await prisma.appBankAccount.findMany({ where: { ownerId }, select: { maskedNumber: true } })).map(
       (row) => row.maskedNumber
     )
   );
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const digits = String(Math.floor(Math.random() * 10000)).padStart(4, "0");
-    const candidate = `•••• ${digits}`;
+    const first = String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+    const second = String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+    const candidate = `MHZB-${first}-${second}`;
     if (!taken.has(candidate)) return candidate;
   }
-  return `•••• ${Date.now().toString().slice(-4)}`;
+  return `MHZB-${Date.now().toString().slice(-4)}-${String(Math.floor(Math.random() * 10000)).padStart(4, "0")}`;
 }
 
 export async function openAccount(
@@ -164,7 +171,7 @@ export async function openAccount(
   input: { type: "Current" | "Deposit"; currency: Currency; openingAmount: number }
 ): Promise<LedgerAccount> {
   const amount = round2(Math.max(0, input.openingAmount));
-  const maskedNumber = await nextMaskedNumber(userId);
+  const maskedNumber = await nextAccountNumber(userId);
 
   const account = await prisma.$transaction(async (tx) => {
     const created = await tx.appBankAccount.create({
@@ -433,7 +440,7 @@ export async function ensureClientAccount(userId: string): Promise<LedgerAccount
   });
   if (existing) return toAccount(existing);
 
-  const maskedNumber = await nextMaskedNumber(userId);
+  const maskedNumber = await nextAccountNumber(userId);
   const created = await prisma.appBankAccount.create({
     data: {
       ownerId: userId,

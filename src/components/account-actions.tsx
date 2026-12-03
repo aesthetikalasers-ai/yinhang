@@ -229,7 +229,7 @@ export function AccountActions({
                   {beneficiaryLabels.manage && (
                     <>
                       {" "}
-                      <Link className="profile-inline-link" href="/client/beneficiaries">
+                      <Link className="profile-inline-link" href="/client/payees">
                         {beneficiaryLabels.manage}
                       </Link>
                     </>

@@ -29,7 +29,7 @@ const clientLinks = [
   { href: "/client/accounts", key: "nav.accounts", icon: Wallet },
   { href: "/client/portfolio", key: "nav.portfolio", icon: TrendingUp },
   { href: "/client/holdings", key: "nav.holdings", icon: Briefcase },
-  { href: "/client/beneficiaries", key: "nav.beneficiaries", icon: Users },
+  { href: "/client/payees", key: "nav.payees", icon: Users },
   { href: "/client/statements", key: "nav.statements", icon: FileText },
   { href: "/client/transactions", key: "nav.transactions", icon: Activity },
   { href: "/client/messages", key: "nav.messages", icon: MessageSquare },

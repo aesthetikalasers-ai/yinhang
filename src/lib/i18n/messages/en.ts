@@ -91,7 +91,7 @@ export const en = {
   "nav.accounts": "Accounts",
   "nav.portfolio": "Portfolio",
   "nav.holdings": "Holdings",
-  "nav.beneficiaries": "Beneficiaries",
+  "nav.payees": "Transfer address book",
   "nav.transactions": "Transactions",
   "nav.documents": "Documents",
   "nav.statements": "Statements",

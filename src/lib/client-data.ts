@@ -153,12 +153,12 @@ export const performanceSeries = [
 const latestPerformance = performanceSeries[performanceSeries.length - 1];
 
 export const accounts: Account[] = [
-  { id: "acc-1", maskedNumber: "•••• 1024", name: "Private Current Account", type: "Current", currency: "USD", status: "Active", balance: 1_284_650.0, available: 1_268_410.0, openedOn: "12 Mar 2019", trend: [1.12, 1.15, 1.19, 1.16, 1.21, 1.24, 1.28] },
+  { id: "acc-1", maskedNumber: "MHZB-1024-4417", name: "Private Current Account", type: "Current", currency: "USD", status: "Active", balance: 1_284_650.0, available: 1_268_410.0, openedOn: "12 Mar 2019", trend: [1.12, 1.15, 1.19, 1.16, 1.21, 1.24, 1.28] },
   // Balance is pinned to the translated holdings total so the portfolio and the
   // account register always agree. Available is the cash sleeve inside the account.
-  { id: "acc-2", maskedNumber: "•••• 5891", name: "Wealth Management Account", type: "Investment", currency: "USD", status: "Active", balance: investedBase, available: 1_118_609.0, openedOn: "08 Jun 2019", trend: [8.7, 9.0, 9.18, 9.32, 9.45, 9.62, 9.92] },
-  { id: "acc-3", maskedNumber: "•••• 0372", name: "Multi-Currency Deposit", type: "Deposit", currency: "EUR", status: "Active", balance: 1_588_000.0, available: 1_588_000.0, openedOn: "21 Jan 2023", trend: [1.42, 1.44, 1.47, 1.5, 1.53, 1.56, 1.59] },
-  { id: "acc-4", maskedNumber: "•••• 7745", name: "Secured Credit Facility", type: "Credit", currency: "CHF", status: "Restricted", balance: -420_000.0, available: 1_280_000.0, openedOn: "03 Nov 2024", trend: [-0.62, -0.58, -0.55, -0.5, -0.47, -0.44, -0.42] }
+  { id: "acc-2", maskedNumber: "MHZB-5891-8830", name: "Wealth Management Account", type: "Investment", currency: "USD", status: "Active", balance: investedBase, available: 1_118_609.0, openedOn: "08 Jun 2019", trend: [8.7, 9.0, 9.18, 9.32, 9.45, 9.62, 9.92] },
+  { id: "acc-3", maskedNumber: "MHZB-0372-2295", name: "Multi-Currency Deposit", type: "Deposit", currency: "EUR", status: "Active", balance: 1_588_000.0, available: 1_588_000.0, openedOn: "21 Jan 2023", trend: [1.42, 1.44, 1.47, 1.5, 1.53, 1.56, 1.59] },
+  { id: "acc-4", maskedNumber: "MHZB-7745-6612", name: "Secured Credit Facility", type: "Credit", currency: "CHF", status: "Restricted", balance: -420_000.0, available: 1_280_000.0, openedOn: "03 Nov 2024", trend: [-0.62, -0.58, -0.55, -0.5, -0.47, -0.44, -0.42] }
 ];
 
 /** Balance-sheet totals, translated into the base currency before aggregation. */
@@ -234,13 +234,13 @@ export const allocation = (Object.keys(ASSET_CLASS_META) as (keyof typeof ASSET_
   .sort((a, b) => b.amount - a.amount);
 
 export const transactions: Transaction[] = [
-  { id: "tx-1", date: "28 Nov 2025", description: "Purchase — Vanguard S&P 500 ETF", type: "Buy", account: "•••• 5891", amount: -204_976.0, currency: "USD", status: "Settled" },
-  { id: "tx-2", date: "27 Nov 2025", description: "Coupon — US Treasury 4.25% 2032", type: "Coupon", account: "•••• 5891", amount: 53_125.0, currency: "USD", status: "Settled" },
-  { id: "tx-3", date: "25 Nov 2025", description: "Dividend — Microsoft Corp.", type: "Dividend", account: "•••• 5891", amount: 2_340.0, currency: "USD", status: "Settled" },
-  { id: "tx-4", date: "22 Nov 2025", description: "Incoming transfer — client instruction", type: "Deposit", account: "•••• 1024", amount: 250_000.0, currency: "USD", status: "Settled" },
-  { id: "tx-5", date: "20 Nov 2025", description: "Sale — Nestlé S.A.", type: "Sell", account: "•••• 5891", amount: 148_820.0, currency: "CHF", status: "Settled" },
-  { id: "tx-6", date: "18 Nov 2025", description: "Management fee — Q4 2025", type: "Fee", account: "•••• 5891", amount: -11_240.5, currency: "USD", status: "Settled" },
-  { id: "tx-7", date: "15 Nov 2025", description: "Purchase — SPDR Gold Shares", type: "Buy", account: "•••• 5891", amount: -98_472.0, currency: "USD", status: "Pending" }
+  { id: "tx-1", date: "28 Nov 2025", description: "Purchase — Vanguard S&P 500 ETF", type: "Buy", account: "MHZB-5891-8830", amount: -204_976.0, currency: "USD", status: "Settled" },
+  { id: "tx-2", date: "27 Nov 2025", description: "Coupon — US Treasury 4.25% 2032", type: "Coupon", account: "MHZB-5891-8830", amount: 53_125.0, currency: "USD", status: "Settled" },
+  { id: "tx-3", date: "25 Nov 2025", description: "Dividend — Microsoft Corp.", type: "Dividend", account: "MHZB-5891-8830", amount: 2_340.0, currency: "USD", status: "Settled" },
+  { id: "tx-4", date: "22 Nov 2025", description: "Incoming transfer — client instruction", type: "Deposit", account: "MHZB-1024-4417", amount: 250_000.0, currency: "USD", status: "Settled" },
+  { id: "tx-5", date: "20 Nov 2025", description: "Sale — Nestlé S.A.", type: "Sell", account: "MHZB-5891-8830", amount: 148_820.0, currency: "CHF", status: "Settled" },
+  { id: "tx-6", date: "18 Nov 2025", description: "Management fee — Q4 2025", type: "Fee", account: "MHZB-5891-8830", amount: -11_240.5, currency: "USD", status: "Settled" },
+  { id: "tx-7", date: "15 Nov 2025", description: "Purchase — SPDR Gold Shares", type: "Buy", account: "MHZB-5891-8830", amount: -98_472.0, currency: "USD", status: "Pending" }
 ];
 
 export type Statement = {
@@ -260,7 +260,7 @@ export type Statement = {
 
 export const statements: Statement[] = [
   { id: "st-1", title: "Consolidated statement", period: "01 Jul – 30 Sep 2025", periodLabel: "Q3 2025", scope: "All accounts", issuedOn: "06 Oct 2025", scheduledFor: null, pages: 14, status: "Issued" },
-  { id: "st-2", title: "Portfolio valuation report", period: "September 2025", periodLabel: "September 2025", scope: "•••• 5891", issuedOn: "03 Oct 2025", scheduledFor: null, pages: 9, status: "Issued" },
+  { id: "st-2", title: "Portfolio valuation report", period: "September 2025", periodLabel: "September 2025", scope: "MHZB-5891-8830", issuedOn: "03 Oct 2025", scheduledFor: null, pages: 9, status: "Issued" },
   { id: "st-3", title: "Tax year summary", period: "FY 2024", periodLabel: "FY 2024", scope: "All accounts", issuedOn: "18 Feb 2025", scheduledFor: null, pages: 6, status: "Issued" },
   { id: "st-4", title: "Consolidated statement", period: "01 Oct – 31 Dec 2025", periodLabel: "Q4 2025", scope: "All accounts", issuedOn: null, scheduledFor: "06 Jan 2026", pages: 0, status: "Draft" }
 ];

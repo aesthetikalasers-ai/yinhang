@@ -299,9 +299,9 @@ The review form accepts an optional document expiry. A document past that date i
 KYC requires `DATABASE_URL`; without it the page reports that verification is unavailable instead
 of accepting uploads that cannot be recorded.
 
-## Beneficiaries and statements
+## Payee address book and statements
 
-`/client/beneficiaries` keeps a payee register. A new payee carries a 24-hour cooling period;
+`/client/payees` keeps a payee address book. A new payee carries a 24-hour cooling period;
 the transfer form lists only cooled records as selectable, and the server re-checks the saved
 record (the client-number input is not trusted). Adding, removing and using a payee are audited.
 

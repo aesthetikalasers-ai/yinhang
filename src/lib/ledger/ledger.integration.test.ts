@@ -53,7 +53,7 @@ async function createClient(label: string): Promise<{ id: string; clientNumber: 
       clientNumber: `${tag.toUpperCase()}-${label.toUpperCase()}`,
       bankAccounts: {
         create: {
-          maskedNumber: label === "payer" ? "•••• 9301" : "•••• 9302",
+          maskedNumber: label === "payer" ? "MHZB-9301-1140" : "MHZB-9302-2270",
           name: "Current",
           type: "Current",
           currency: "USD",
