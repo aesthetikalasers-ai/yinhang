@@ -3,6 +3,17 @@
 @tailwind utilities;
 
 :root {
+  /* Typography. Inter for UI and figures, Source Serif 4 for display headings,
+     both self-hosted variable fonts. CJK deliberately falls through to the
+     platform's own faces: PingFang SC on Apple, Microsoft YaHei on Windows,
+     Noto Sans CJK on Linux, Hiragino on iOS — all excellent and already local,
+     so no multi-megabyte webfont is downloaded for Chinese text. */
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Source Han Sans SC", sans-serif;
+  --font-display: "Source Serif 4 Variable", "Songti SC", "STSong", "SimSun",
+    "Noto Serif CJK SC", "Source Han Serif SC", "MS Mincho", serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light;
 
   /* Brand */
@@ -219,9 +230,12 @@ body {
   margin: 0;
   color: var(--ink);
   background: var(--canvas);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
+  font-feature-settings: "cv05" 1, "ss01" 1;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button, input, select, textarea { font: inherit; }
@@ -249,11 +263,11 @@ a { color: inherit; text-decoration: none; }
 .brand-mark {
   display:grid; place-items:center; width:36px; height:36px; border-radius:11px;
   color:#fff; background:var(--forest);
-  font-family:Georgia,"Songti SC","SimSun","Noto Serif SC","Source Han Serif SC","MS Mincho",serif;
+  font-family:var(--font-display);
   font-size:17px; line-height:1;
 }
 
-.brand-name { font-family:Georgia,"Songti SC","SimSun","Noto Serif SC","Source Han Serif SC","MS Mincho",serif; font-size:17px; letter-spacing:.04em; }
+.brand-name { font-family:var(--font-display); font-size:17px; letter-spacing:.04em; }
 
 .brand-caption { display:block; margin:0; color:var(--muted); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; }
 
@@ -289,7 +303,7 @@ a { color: inherit; text-decoration: none; }
 
 .eyebrow { margin-bottom:8px; color:var(--muted-3); font-size:10px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
 
-.page-title { margin:0; font-family:Georgia, "Times New Roman", serif; font-size:32px; font-weight:400; letter-spacing:-.025em; }
+.page-title { margin:0; font-family:var(--font-display); font-size:32px; font-weight:400; letter-spacing:-.025em; }
 
 .page-subtitle { margin:8px 0 0; color:var(--muted); font-size:13px; line-height:1.6; }
 
@@ -309,7 +323,7 @@ a { color: inherit; text-decoration: none; }
 
 .metric-label { color:var(--muted-2); font-size:11px; }
 
-.metric-value { margin-top:18px; color:var(--ink-strong); font-family:Georgia,serif; font-size:25px; }
+.metric-value { margin-top:18px; color:var(--ink-strong); font-family:var(--font-display); font-size:25px; }
 
 .metric-foot { margin-top:8px; color:var(--muted-4); font-size:10px; }
 
@@ -377,17 +391,17 @@ a { color: inherit; text-decoration: none; }
 
 .welcome-kicker { color:#8a7956; font-size:9px; font-weight:700; letter-spacing:.2em; }
 
-.client-welcome h2,.admin-welcome h2 { margin:13px 0 8px; color:var(--ink-strong); font-family:Georgia,serif; font-size:28px; font-weight:400; letter-spacing:-.025em; }
+.client-welcome h2,.admin-welcome h2 { margin:13px 0 8px; color:var(--ink-strong); font-family:var(--font-display); font-size:28px; font-weight:400; letter-spacing:-.025em; }
 
 .client-welcome p,.admin-welcome p { max-width:520px; margin:0; color:var(--muted-2); font-size:12px; line-height:1.8; }
 
 .welcome-mark { display:grid; width:116px; height:116px; flex:0 0 auto; place-items:center; margin-right:5%; border:1px solid #e5e9e2; border-radius:50%; color:#c0ad83; background:rgba(255,255,255,.68); }
 
-.welcome-mark span { display:grid; width:76px; height:76px; place-items:center; border:1px solid #d9dfd7; border-radius:50%; font-family:Georgia,serif; font-size:37px; }
+.welcome-mark span { display:grid; width:76px; height:76px; place-items:center; border:1px solid #d9dfd7; border-radius:50%; font-family:var(--font-display); font-size:37px; }
 
 .section-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:26px 0 14px; }
 
-.section-title { margin:0; color:var(--ink-strong); font-family:Georgia,serif; font-size:20px; font-weight:400; }
+.section-title { margin:0; color:var(--ink-strong); font-family:var(--font-display); font-size:20px; font-weight:400; }
 
 .section-caption { margin:5px 0 0; color:var(--muted-3); font-size:10px; line-height:1.6; }
 
@@ -457,7 +471,7 @@ a { color: inherit; text-decoration: none; }
 
 .summary-label { color:var(--muted-3); font-size:10px; }
 
-.summary-value { margin-top:4px; color:var(--ink-strong); font-family:Georgia,serif; font-size:20px; }
+.summary-value { margin-top:4px; color:var(--ink-strong); font-family:var(--font-display); font-size:20px; }
 
 .summary-date { font-family:inherit; font-size:13px; }
 
@@ -1464,7 +1478,7 @@ a { color: inherit; text-decoration: none; }
 
 .kpi-label { color:var(--muted-2); font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
 
-.kpi-value { color:var(--ink-strong); font-family:Georgia,serif; font-size:26px; font-weight:400; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.kpi-value { color:var(--ink-strong); font-family:var(--font-display); font-size:26px; font-weight:400; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
 
 .kpi-delta { display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:600; }
 
@@ -1504,7 +1518,7 @@ a { color: inherit; text-decoration: none; }
 
 .donut-chart-center { position:absolute; inset:0; display:grid; place-content:center; gap:2px; text-align:center; }
 
-.donut-chart-center strong { color:var(--ink-strong); font-family:Georgia,serif; font-size:17px; font-weight:400; }
+.donut-chart-center strong { color:var(--ink-strong); font-family:var(--font-display); font-size:17px; font-weight:400; }
 
 .donut-chart-center span { color:var(--muted-3); font-size:9px; }
 
@@ -1607,7 +1621,7 @@ a { color: inherit; text-decoration: none; }
 
 .account-balance-label { color:var(--muted-3); font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
 
-.account-balance strong { color:var(--ink-strong); font-family:Georgia,serif; font-size:21px; font-weight:400; font-variant-numeric:tabular-nums; }
+.account-balance strong { color:var(--ink-strong); font-family:var(--font-display); font-size:21px; font-weight:400; font-variant-numeric:tabular-nums; }
 
 .account-meta { display:flex; flex-wrap:wrap; gap:16px; }
 
@@ -1778,7 +1792,7 @@ a { color: inherit; text-decoration: none; }
 
 .profile-identity { display:grid; flex:1; min-width:0; gap:5px; }
 
-.profile-identity h2 { margin:0; color:var(--ink-strong); font-family:Georgia,serif; font-size:22px; font-weight:400; }
+.profile-identity h2 { margin:0; color:var(--ink-strong); font-family:var(--font-display); font-size:22px; font-weight:400; }
 
 .profile-identity p { margin:0; color:var(--muted-3); font-size:10px; }
 
@@ -1861,7 +1875,7 @@ a { color: inherit; text-decoration: none; }
 
 .queue-main small { color:var(--muted-4); font-size:9px; }
 
-.mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:9.5px; color:var(--text-1); }
+.mono { font-family:var(--font-mono); font-size:9.5px; color:var(--text-1); }
 
 .data-table .avatar.small { width:24px; height:24px; font-size:8px; }
 
@@ -1890,7 +1904,7 @@ a { color: inherit; text-decoration: none; }
 
 .landing-hero { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr); gap:44px; align-items:center; padding:56px 0 48px; }
 
-.landing-hero-copy h1 { margin:10px 0 0; color:var(--ink); font-family:Georgia,"Songti SC","SimSun","Noto Serif SC","Source Han Serif SC",serif; font-size:42px; font-weight:400; letter-spacing:0; line-height:1.24; }
+.landing-hero-copy h1 { margin:10px 0 0; color:var(--ink); font-family:var(--font-display); font-size:42px; font-weight:400; letter-spacing:0; line-height:1.24; }
 
 .landing-hero-copy p { max-width:520px; margin:16px 0 0; color:var(--muted); font-size:13px; line-height:1.75; }
 
@@ -1911,7 +1925,7 @@ a { color: inherit; text-decoration: none; }
 
 .landing-panel-head > span:first-child { color:var(--muted-2); font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
 
-.landing-total { display:block; color:var(--ink); font-family:Georgia,serif; font-size:31px; font-weight:400; font-variant-numeric:tabular-nums; }
+.landing-total { display:block; color:var(--ink); font-family:var(--font-display); font-size:31px; font-weight:400; font-variant-numeric:tabular-nums; }
 
 .landing-delta { display:inline-flex; align-items:center; gap:4px; margin-top:6px; font-size:10px; font-weight:600; }
 
@@ -2007,7 +2021,7 @@ body:has(> .landing) {
 
 .signin-card h2 {
   margin:0; color:var(--ink-strong);
-  font-family:Georgia,"Songti SC","SimSun","Noto Serif SC",serif;
+  font-family:var(--font-display);
   font-size:21px; font-weight:400; letter-spacing:-.01em;
 }
 
@@ -2333,7 +2347,7 @@ body:has(> .landing) {
 .frozen-title {
   margin:0 0 8px;
   color:#a01818;
-  font-family:Georgia, serif;
+  font-family:var(--font-display);
   font-size:21px; font-weight:400;
 }
 
@@ -2450,7 +2464,7 @@ body:has(> .landing) {
 .admin-auth-locale { display:flex; justify-content:center; margin-top:6px; }
 
 .admin-auth-brand .brand-name {
-  color:var(--ink-strong); font-family:Georgia,serif; font-size:15px;
+  color:var(--ink-strong); font-family:var(--font-display); font-size:15px;
 }
 
 .admin-auth-brand .brand-caption {
@@ -2459,7 +2473,7 @@ body:has(> .landing) {
 
 .admin-auth-title {
   margin:0 0 6px; color:var(--ink-strong);
-  font-family:Georgia,serif; font-size:20px; font-weight:400;
+  font-family:var(--font-display); font-size:20px; font-weight:400;
 }
 
 .admin-auth-sub { margin:0 0 18px; color:var(--muted-3); font-size:10px; line-height:1.7; }
@@ -2597,7 +2611,7 @@ body:has(> .landing) {
 
 .account-hero-balance {
   display:block; margin:14px 0 2px;
-  font-family:Georgia, serif; font-size:34px; font-weight:400; line-height:1.1;
+  font-family:var(--font-display); font-size:34px; font-weight:400; line-height:1.1;
   font-variant-numeric:tabular-nums; letter-spacing:-.01em;
 }
 .account-hero-caption { display:block; color:rgba(255,255,255,.6); font-size:10px; }
@@ -2731,7 +2745,7 @@ body:has(> .landing) {
 
 .notice-title {
   margin:6px 0 10px; color:var(--ink-strong);
-  font-family:Georgia, serif; font-size:22px; font-weight:400; line-height:1.25;
+  font-family:var(--font-display); font-size:22px; font-weight:400; line-height:1.25;
 }
 
 .notice-body {
@@ -3244,7 +3258,7 @@ tr:target { background: var(--forest-tint) !important; }
   box-shadow: var(--shadow-lg);
 }
 .profile-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
-.profile-dialog-head h2 { margin: 0 0 5px; color: var(--ink-strong); font-family: Georgia, serif; font-size: 18px; font-weight: 400; }
+.profile-dialog-head h2 { margin: 0 0 5px; color: var(--ink-strong); font-family: var(--font-display); font-size: 18px; font-weight: 400; }
 .profile-dialog-head p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
 .profile-dialog-head button { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--surface-3); cursor: pointer; }
 .profile-dialog-form { display: grid; gap: 11px; margin-top: 16px; }
@@ -3511,7 +3525,7 @@ tr:target { background: var(--forest-tint) !important; }
 
 .confirm-title {
   margin: 14px 0 6px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-display);
   font-size: 21px;
   font-weight: 400;
   letter-spacing: -0.02em;
@@ -3653,7 +3667,7 @@ tr:target { background: var(--forest-tint) !important; }
   padding: 6px 10px;
   border-radius: 6px;
   background: #f2f4f8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   letter-spacing: 0.08em;
   word-break: break-all;
 }
@@ -3672,7 +3686,7 @@ tr:target { background: var(--forest-tint) !important; }
   padding: 7px 10px;
   border-radius: 6px;
   background: #f2f4f8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   letter-spacing: 0.06em;
 }
 
@@ -3765,3 +3779,149 @@ tr:target { background: var(--forest-tint) !important; }
 .profile-field .admin-check { display:flex; align-items:center; gap:8px; padding:4px 0; }
 .profile-field .admin-check input { margin:-3px 0 0; }
 .profile-field .admin-check span { color:var(--ink); font-size:14px; }
+
+/* ---------------------------------------------------------------------------
+   Typography polish
+   Financial figures align in columns, display headings keep the serif voice,
+   and body copy gets a slightly looser measure for long-form panels.
+   --------------------------------------------------------------------------- */
+
+/* Every monetary/numeric cell uses lining tabular figures so columns line up. */
+.num,
+.metric-value,
+.summary-value,
+.kpi-value,
+.account-balance strong,
+.landing-total,
+.data-table td.num,
+.data-table th.num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* Display headings: serif with a tighter optical track. */
+.page-title,
+.section-title,
+.panel-title,
+.client-welcome h2,
+.admin-welcome h2,
+.landing-hero-copy h1,
+.signin-card h2,
+.profile-heading h1 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.page-title { line-height: 1.12; }
+
+/* Body copy breathes a little more than UI chrome. */
+.page-subtitle,
+.section-caption,
+.signin-sub,
+.landing-hero-copy p,
+.profile-sub,
+.settings-footnote,
+.footnote {
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+
+/* Small caps treatment for the eyebrow / nav labels keeps them quiet but crisp. */
+.eyebrow,
+.nav-label,
+.brand-caption {
+  font-feature-settings: "smcp" 1, "c2sc" 1;
+  letter-spacing: 0.13em;
+}
+
+/* Keyboard focus stays visible everywhere, including on quiet inputs. */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+table.data-table th { font-variant-numeric: tabular-nums; }
+
+/* Numeric alignment reads as "ledger" rather than "web table". */
+table.data-table td.num { text-align: right; }
+
+table.data-table { font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------------------
+   Client portal refresh
+   Ties the customer-facing pages to the same type system as the console:
+   serif page titles with a quiet rule, calmer captions, and ledgers that read
+   like statements.
+   --------------------------------------------------------------------------- */
+
+/* Page heading block: title, subtitle, then a hairline that closes the header. */
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 4px 0 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.page-heading .page-title { font-size: 30px; }
+
+/* Larger numeric figures in the KPI band, aligned on the baseline. */
+.kpi-value,
+.summary-value,
+.metric-value,
+.account-balance strong {
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Statements and registers: right-align money, keep the header quiet. */
+.data-table thead th {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.data-table tbody td { font-size: 12.5px; }
+
+.data-table tbody td.num { font-variant-numeric: tabular-nums lining-nums; }
+
+/* Long prose panels (support thread, KYC instructions) get a comfortable measure. */
+.panel-body p,
+.gate-note,
+.ledger-form-hint {
+  line-height: 1.68;
+}
+
+/* Money in the sidebar/header keeps the serif voice but stays compact. */
+.client-balance,
+.sidebar-balance {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (max-width: 760px) {
+  .page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+
+  .page-heading .page-title { font-size: 25px; }
+
+  /* The console's profile cards stack the same way. */
+  .profile-heading h1 { font-size: 23px; }
+}

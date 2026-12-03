@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { getLocale } from "@/lib/i18n";
 import { htmlLang } from "@/lib/i18n/html-lang";
+// Latin text is self-hosted; CJK falls back to the platform's own high-quality
+// faces. Shipping Noto Sans SC as webfont adds ~18 MB of shards for glyphs the
+// operating system already renders well.
+import "@fontsource-variable/inter";
+import "@fontsource-variable/source-serif-4";
 import "./globals.css";
 
 export const metadata: Metadata = {
