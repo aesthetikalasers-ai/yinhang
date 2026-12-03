@@ -33,8 +33,6 @@ export type BeneficiaryPickerLabels = {
   empty?: string;
   /** Link label to the beneficiary page. */
   manage?: string;
-  /** Suffix for a blocked beneficiary. */
-  blockedOption?: string;
 };
 
 /** Strips thousands separators and rejects anything that is not a number. */
@@ -219,11 +217,9 @@ export function AccountActions({
                     disabled={beneficiary.state !== "READY"}
                   >
                     {beneficiary.name} · {beneficiary.clientNumber}
-                    {beneficiary.state === "COOLING"
+                    {beneficiary.state !== "READY"
                       ? ` (${beneficiaryLabels.coolingOption})`
-                      : beneficiary.state === "BLOCKED"
-                        ? ` (${beneficiaryLabels.blockedOption ?? beneficiaryLabels.coolingOption})`
-                        : ""}
+                      : ""}
                   </option>
                 ))}
               </select>

@@ -24,7 +24,6 @@ export type BeneficiaryCopy = {
     coolingOption: string;
     empty: string;
     manage: string;
-    blockedOption: string;
   };
   errors: Record<string, string>;
 };
@@ -53,8 +52,7 @@ const en: BeneficiaryCopy = {
     manual: "Enter a client number manually",
     coolingOption: "still cooling down",
     empty: "No saved beneficiary yet.",
-    manage: "Add a beneficiary",
-    blockedOption: "blocked"
+    manage: "Add a beneficiary"
   },
   errors: {
     REQUIRED: "Enter the beneficiary name and client number.",
@@ -92,8 +90,7 @@ const zh: BeneficiaryCopy = {
     manual: "手动输入客户号",
     coolingOption: "冷静期未结束",
     empty: "还没有保存的受益人。",
-    manage: "添加受益人",
-    blockedOption: "已停用"
+    manage: "添加受益人"
   },
   errors: {
     REQUIRED: "请填写受益人姓名与客户号。",
@@ -131,8 +128,7 @@ const ja: BeneficiaryCopy = {
     manual: "顧客番号を手入力",
     coolingOption: "クーリング期間中",
     empty: "保存済みの受取人はまだありません。",
-    manage: "受取人を追加",
-    blockedOption: "利用停止中"
+    manage: "受取人を追加"
   },
   errors: {
     REQUIRED: "受取人名と顧客番号を入力してください。",
@@ -170,8 +166,7 @@ const es: BeneficiaryCopy = {
     manual: "Introducir número de cliente",
     coolingOption: "en enfriamiento",
     empty: "Aún no hay beneficiarios guardados.",
-    manage: "Añadir beneficiario",
-    blockedOption: "bloqueado"
+    manage: "Añadir beneficiario"
   },
   errors: {
     REQUIRED: "Introduzca el nombre y el número de cliente.",
