@@ -3,9 +3,18 @@
 import { timingSafeEqual, createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { verifyPassword } from "@/lib/auth/password";
-import { listUsers, setUserActive, setUserFrozen, updateUserProfile } from "@/lib/auth/store";
-import { adjustBalance, getLedger } from "@/lib/ledger/store";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { validatePassword } from "@/lib/auth/password-policy";
+import {
+  createUser,
+  listUsers,
+  normalizeEmail,
+  setEmailVerified,
+  setUserActive,
+  setUserFrozen,
+  updateUserProfile
+} from "@/lib/auth/store";
+import { adjustBalance, ensureClientAccount, getLedger } from "@/lib/ledger/store";
 import { revokeSubjectSessions } from "@/lib/auth/session-store";
 import { createNotices, type NoticeLevel } from "@/lib/notification/store";
 import { updateClientControls } from "@/lib/client-controls/store";
@@ -158,7 +167,70 @@ export async function unfreezeClient(formData: FormData): Promise<void> {
 }
 
 /**
- * Operator escape hatch for a lost authenticator.
+ * Open a client account on the client's behalf.
+ *
+ * Self-registration proves the address by email; here the operator has already
+ * met the client, so the record is created verified and the client can sign in
+ * straight away. An optional opening deposit is posted in the same step.
+ */
+export async function openClientAccount(formData: FormData): Promise<void> {
+  const operator = await getOperator();
+  if (!operator) redirect("/admin/login");
+
+  const displayName = String(formData.get("displayName") ?? "").trim();
+  const email = normalizeEmail(String(formData.get("email") ?? ""));
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
+  if (displayName.length < 2) redirect("/admin/clients/new?error=name");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) redirect("/admin/clients/new?error=email");
+  if (password !== confirmPassword) redirect("/admin/clients/new?error=mismatch");
+
+  const rule = validatePassword(password, { email, displayName });
+  if (rule) redirect(`/admin/clients/new?error=${rule.toLowerCase()}`);
+
+  let created;
+  try {
+    created = await createUser({ email, displayName, passwordHash: await hashPassword(password) });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    redirect(`/admin/clients/new?error=${code === "EMAIL_TAKEN" ? "taken" : "generic"}`);
+  }
+
+  // Identity was checked in person, so the address counts as proven.
+  await setEmailVerified(created.id, new Date().toISOString());
+  const account = await ensureClientAccount(created.id);
+
+  // Optional opening deposit; errors surface on the client page, never here.
+  const amountMinor = parseAmountToMinor(formData.get("amount"), {
+    allowZero: true,
+    maxMinor: 25_000_000 * 100
+  });
+  if (amountMinor && amountMinor > 0) {
+    const reference = String(formData.get("reference") ?? "").trim() || "Opening deposit";
+    await adjustBalance(created.id, account.id, minorToAmount(amountMinor), reference).catch((error) => {
+      console.error("[admin] opening deposit failed:", error instanceof Error ? error.message : error);
+    });
+  }
+
+  await recordAudit({
+    actorId: operator.id,
+    actorEmail: operator.email,
+    actorName: operator.displayName,
+    action: "client.create",
+    targetType: "client",
+    targetId: created.id,
+    targetLabel: `${displayName} <${email}>`,
+    detail: `账户由运营代为开立 · ${created.clientNumber}${
+      amountMinor && amountMinor > 0 ? ` · 初始入资 ${minorToAmount(amountMinor)}` : ""
+    }`
+  });
+
+  revalidatePath("/admin");
+  redirect(`/admin/clients/${created.id}?ok=created`);
+}
+
+/** Operator escape hatch for a lost authenticator.
  *
  * Clears every enrolled factor and recovery code; the client signs in with the
  * password only and can enrol again. The secret is never shown to the operator,

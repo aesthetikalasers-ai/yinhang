@@ -141,6 +141,9 @@ export default async function AdminPage({
           </div>
           <span className="panel-note">{users.length} 条记录</span>
         </div>
+        <div className="profile-actions" style={{ padding: "0 22px 16px" }}>
+          <Link className="primary-action" href="/admin/clients/new">新建客户</Link>
+        </div>
 
         {users.length === 0 ? (
           <div className="module-empty">

@@ -22,8 +22,11 @@ import { sendVerificationEmail } from "./verification";
 
 export type AuthState = {
   error?: string;
+  /** Registration finished but the address still has to be proven. */
+  notice?: string;
   /** Development-only verification link when no mailer is configured. */
   devLink?: string;
+  needsVerification?: boolean;
 } | null;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -50,11 +53,17 @@ export async function signIn(_previous: AuthState, formData: FormData): Promise<
     return { error: "Email or password is incorrect." };
   }
 
-  // Email verification is advisory: the address is confirmed by a link sent at
-  // registration, but an unverified address no longer blocks sign-in. The flag
-  // is still recorded and shown in the operator console.
+  // A password alone is not enough: the address has to be proven before the
+  // portal opens. Accounts opened by an operator are created verified, so that
+  // path is unaffected.
+  if (!user.emailVerifiedAt) {
+    return {
+      error: "Verify your email address before signing in.",
+      needsVerification: true
+    };
+  }
 
-  // The password is only the first factor once an authenticator is enrolled.
+  // The password is the first factor; an enrolled authenticator is the second.
   if (await hasActiveMfa(user.id)) {
     await createMfaChallenge(user.id, formData.get("remember") === "on");
     redirect("/login/mfa");
@@ -112,9 +121,9 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
   // "open an account" step and no way to hold more than one.
   await ensureClientAccount(created.id);
 
-  // Registration signs the client in straight away. The verification link is
-  // still issued and sent, but it is advisory: an unverified address does not
-  // lock the account out.
+  // Registration does not sign the client in. The address has to be proven
+  // first; `/verify-email` can resend the link, and an operator can open the
+  // account on the client's behalf when email is not available.
   const { locale } = await getI18n();
   const copy = verifyCopyFor(locale);
   let devLink: string | undefined;
@@ -123,7 +132,8 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
     const sent = await sendVerificationEmail(created, copy);
     if (!mailerConfigured() && process.env.NODE_ENV !== "production") devLink = sent.link;
   } catch (error) {
-    // A mail outage must not lose the registration that is already committed.
+    // A mail outage must not lose the registration that is already committed;
+    // the client can request a new link once delivery recovers.
     console.error(
       "[signup] verification mail failed:",
       error instanceof Error ? error.message : error
@@ -138,14 +148,10 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
     targetType: "auth",
     targetId: created.id,
     targetLabel: created.email,
-    detail: "registration completed; verification link issued"
+    detail: "registration pending email verification"
   }).catch(() => undefined);
 
-  console.info(`[signup] verification link for ${created.email}: ${devLink ?? "(emailed)"}`);
-
-  await recordLogin(created.id);
-  await createSession(created.id);
-  redirect("/client");
+  return { notice: copy.body, ...(devLink ? { devLink } : {}) };
 }
 
 export async function signOut(): Promise<void> {

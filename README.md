@@ -209,14 +209,15 @@ has been re-keyed.
 
 ## Email verification
 
-Registration creates the account, signs the client in immediately, and emails a 24-hour single-use
-verification link. The link is **advisory**: an unverified address does not block sign-in, trading or
-support, but the flag is shown in the operator console and clearing it is what forces a new address
-to be proven before it can receive password resets.
+Registration creates the account, emails a 24-hour single-use verification link, and **does not sign
+the client in**. Sign-in answers "verify your email address" until the link is consumed; `/verify-email`
+can request a fresh one (rate-limited, and the response never reveals whether an address exists). The
+link is stored as a sha256 hash in `app_auth_tokens` with the purpose `EMAIL_VERIFICATION`.
 
-The link is stored as a sha256 hash in `app_auth_tokens` with the purpose `EMAIL_VERIFICATION`, and
-`/verify-email` can request a fresh one (rate-limited, and the response never reveals whether an
-address exists).
+**Operator-created accounts skip this step.** `/admin/clients/new` opens an account on the client's
+behalf with an initial password and an optional opening deposit. Because identity was checked in
+person, the record is created already verified, so the client can sign in immediately — this is the
+fallback when email is unavailable or the client cannot complete self-registration.
 
 Changing a client's email from the console clears `emailVerifiedAt`, so the new address has to be
 proven again. Existing accounts were backfilled as verified by the migration.

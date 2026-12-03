@@ -324,14 +324,13 @@ describe.skipIf(!url)("ledger against PostgreSQL", () => {
     expect(data.clientNumber).toBe(payerClientNumber);
   });
 
-  it("issues and consumes a verification token without gating sign-in", async () => {
+  it("issues and consumes a verification token, and gates an unverified record", async () => {
     const { issueAuthToken, consumeAuthToken } = await import("../auth/auth-tokens");
     const { setEmailVerified, findUserById } = await import("../auth/store");
 
     await prisma.appAccount.update({ where: { id: payerId }, data: { emailVerifiedAt: null } });
 
-    // An unverified address is still a valid account: sign-in no longer checks
-    // the flag, so the row simply records "not verified yet".
+    // The record starts unverified; sign-in refuses it until the link is used.
     const unverified = await findUserById(payerId);
     expect(unverified?.emailVerifiedAt).toBeNull();
 

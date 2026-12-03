@@ -42,6 +42,11 @@ export function SignInForm({ messages }: TranslateProps) {
         <span>{t("auth.remember")}</span>
       </label>
       {state?.error && <p className="form-error" role="alert">{state.error}</p>}
+      {state?.needsVerification && (
+        <p className="signin-help">
+          <Link href="/verify-email">{t("auth.verify.resend")}</Link>
+        </p>
+      )}
       <button className="primary-action large signin-submit" type="submit" disabled={pending}>
         {pending ? t("auth.signingIn") : t("auth.signIn")}
         {!pending && <ArrowRight size={15} aria-hidden="true" />}
@@ -104,6 +109,12 @@ export function RegisterForm({ messages }: TranslateProps) {
         />
       </label>
       {state?.error && <p className="form-error" role="alert">{state.error}</p>}
+      {state?.notice && <p className="form-success" role="status">{state.notice}</p>}
+      {state?.devLink && (
+        <p className="signin-help">
+          {t("auth.verify.devHint")} <a href={state.devLink}>/verify-email</a>
+        </p>
+      )}
       <button className="primary-action large signin-submit" type="submit" disabled={pending}>
         {pending ? t("auth.creating") : t("auth.createAccount")}
         {!pending && <ArrowRight size={15} aria-hidden="true" />}

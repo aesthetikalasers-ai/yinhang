@@ -184,13 +184,14 @@ function check(name, passed, detail = "") {
 async function main() {
   const a = await createClient("a");
   const b = await createClient("b");
-  // Same fixtures as `a`/`b`, but the address is never confirmed; the checks
-  // below prove that this no longer blocks the portal.
+  // Never confirmed: this account must be refused at /client.
   const unverified = await createClient("unverified");
   await prisma.appAccount.update({
     where: { id: unverified.account.id },
     data: { emailVerifiedAt: null }
   });
+  // What an operator-opened account looks like: already verified.
+  const opened = await createClient("opened");
 
   const kycDocument = await prisma.appKycDocument.create({
     data: {
@@ -244,19 +245,35 @@ async function main() {
     });
     check("authenticated /client renders", clientPage.status === 200, String(clientPage.status));
 
-    // Email verification is advisory: an account whose address was never
-    // confirmed still reaches the portal.
+    // Email verification gates the portal again: an address that was never
+    // confirmed cannot reach /client. Operator-created accounts are marked
+    // verified, which is what makes "代为开户" work without email.
     const unverifiedPage = await fetch(`${base}/client`, {
       headers: { cookie: unverified.cookie },
       redirect: "manual"
     });
+    const unverifiedBody = unverifiedPage.status === 200 ? await unverifiedPage.text() : "";
+    // A server-side redirect issued mid-stream comes back as 200 with a
+    // client-side hop, so the body is the reliable signal: the portal chrome
+    // must not be present either way.
+    const reachedPortal = unverifiedBody.includes("客户工作区");
     check(
-      "unverified address still reaches the portal",
-      unverifiedPage.status === 200,
-      String(unverifiedPage.status)
+      "unverified address is blocked until the link is used",
+      !reachedPortal,
+      `status ${unverifiedPage.status}`
     );
 
-    // The second-factor step is only reachable with a challenge cookie.
+    // An account opened by an operator is stored already verified, so the client
+    // reaches the portal without any email step.
+    const openedPage = await fetch(`${base}/client`, {
+      headers: { cookie: opened.cookie },
+      redirect: "manual"
+    });
+    check(
+      "operator-opened account reaches the portal",
+      openedPage.status === 200,
+      String(openedPage.status)
+    );
     const mfaWithoutChallenge = await fetch(`${base}/login/mfa`, { redirect: "manual" });
     check(
       "MFA challenge page requires a challenge",
@@ -335,12 +352,12 @@ async function main() {
     await prisma.appKycEvent.deleteMany({ where: { clientId: b.account.id } });
     await prisma.appStatement.deleteMany({ where: { id: statement.id } });
     await prisma.appSession.deleteMany({
-      where: { subjectId: { in: [a.account.id, b.account.id, unverified.account.id] } }
+      where: { subjectId: { in: [a.account.id, b.account.id, unverified.account.id, opened.account.id] } }
     });
     await prisma.appAccount.deleteMany({
-      where: { id: { in: [a.account.id, b.account.id, unverified.account.id] } }
+      where: { id: { in: [a.account.id, b.account.id, unverified.account.id, opened.account.id] } }
     });
-    await removeSupportMessages([a.account.id, b.account.id, unverified.account.id]);
+    await removeSupportMessages([a.account.id, b.account.id, unverified.account.id, opened.account.id]);
     await prisma.$disconnect();
   }
 
