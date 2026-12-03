@@ -245,21 +245,18 @@ async function main() {
     });
     check("authenticated /client renders", clientPage.status === 200, String(clientPage.status));
 
-    // Email verification gates the portal again: an address that was never
-    // confirmed cannot reach /client. Operator-created accounts are marked
-    // verified, which is what makes "代为开户" work without email.
+    // Opening an account completes verification: the record is created verified,
+    // so the client reaches the portal without any email step.
     const unverifiedPage = await fetch(`${base}/client`, {
       headers: { cookie: unverified.cookie },
       redirect: "manual"
     });
     const unverifiedBody = unverifiedPage.status === 200 ? await unverifiedPage.text() : "";
-    // A server-side redirect issued mid-stream comes back as 200 with a
-    // client-side hop, so the body is the reliable signal: the portal chrome
-    // must not be present either way.
-    const reachedPortal = unverifiedBody.includes("客户工作区");
+    const PORTAL_MARKERS = ["客户工作区", "Client workspace", "Espacio de cliente", "クライアントワークスペース"];
+    const reachedPortal = PORTAL_MARKERS.some((marker) => unverifiedBody.includes(marker));
     check(
-      "unverified address is blocked until the link is used",
-      !reachedPortal,
+      "account with no email confirmation still reaches the portal",
+      reachedPortal,
       `status ${unverifiedPage.status}`
     );
 

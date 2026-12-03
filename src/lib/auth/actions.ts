@@ -10,24 +10,13 @@
 import { redirect } from "next/navigation";
 import { ensureClientAccount } from "@/lib/ledger/store";
 import { recordAudit } from "@/lib/audit/store";
-import { mailerConfigured } from "@/lib/email/mailer";
-import { getI18n } from "@/lib/i18n";
-import { verifyCopyFor } from "@/lib/i18n/verify-copy";
 import { hashPassword, verifyPassword } from "./password";
 import { createSession, destroySession } from "./session";
 import { createMfaChallenge } from "./mfa-challenge";
 import { hasActiveMfa } from "@/lib/mfa/store";
 import { createUser, findUserByEmail, normalizeEmail, recordLogin } from "./store";
-import { sendVerificationEmail } from "./verification";
 
-export type AuthState = {
-  error?: string;
-  /** Registration finished but the address still has to be proven. */
-  notice?: string;
-  /** Development-only verification link when no mailer is configured. */
-  devLink?: string;
-  needsVerification?: boolean;
-} | null;
+export type AuthState = { error?: string } | null;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MIN_PASSWORD_LENGTH = 10;
@@ -53,16 +42,9 @@ export async function signIn(_previous: AuthState, formData: FormData): Promise<
     return { error: "Email or password is incorrect." };
   }
 
-  // A password alone is not enough: the address has to be proven before the
-  // portal opens. Accounts opened by an operator are created verified, so that
-  // path is unaffected.
-  if (!user.emailVerifiedAt) {
-    return {
-      error: "Verify your email address before signing in.",
-      needsVerification: true
-    };
-  }
-
+  // Opening an account completes verification: the operator checked identity in
+  // person for 代为开户, and a self-registered address is recorded as confirmed
+  // at creation. The flag is informational only and never blocks sign-in.
   // The password is the first factor; an enrolled authenticator is the second.
   if (await hasActiveMfa(user.id)) {
     await createMfaChallenge(user.id, formData.get("remember") === "on");
@@ -121,37 +103,23 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
   // "open an account" step and no way to hold more than one.
   await ensureClientAccount(created.id);
 
-  // Registration does not sign the client in. The address has to be proven
-  // first; `/verify-email` can resend the link, and an operator can open the
-  // account on the client's behalf when email is not available.
-  const { locale } = await getI18n();
-  const copy = verifyCopyFor(locale);
-  let devLink: string | undefined;
-
-  try {
-    const sent = await sendVerificationEmail(created, copy);
-    if (!mailerConfigured() && process.env.NODE_ENV !== "production") devLink = sent.link;
-  } catch (error) {
-    // A mail outage must not lose the registration that is already committed;
-    // the client can request a new link once delivery recovers.
-    console.error(
-      "[signup] verification mail failed:",
-      error instanceof Error ? error.message : error
-    );
-  }
-
+  // The account exists, so the address is already recorded as confirmed by
+  // createUser. Sign the client in straight away; /verify-email stays available
+  // for older records that were created before this rule.
   await recordAudit({
     actorId: created.id,
     actorEmail: created.email,
     actorName: created.displayName,
-    action: "auth.verify_request",
-    targetType: "auth",
+    action: "client.create",
+    targetType: "client",
     targetId: created.id,
-    targetLabel: created.email,
-    detail: "registration pending email verification"
+    targetLabel: `${created.displayName} <${created.email}>`,
+    detail: `自助注册开户 · ${created.clientNumber}`
   }).catch(() => undefined);
 
-  return { notice: copy.body, ...(devLink ? { devLink } : {}) };
+  await recordLogin(created.id);
+  await createSession(created.id);
+  redirect("/client");
 }
 
 export async function signOut(): Promise<void> {

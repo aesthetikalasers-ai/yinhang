@@ -207,20 +207,19 @@ With `DATABASE_URL` set, every store switches to PostgreSQL automatically — no
 required. The JSON files under `.data/` are ignored in that mode and can be deleted once the data
 has been re-keyed.
 
-## Email verification
+## Email verification and account opening
 
-Registration creates the account, emails a 24-hour single-use verification link, and **does not sign
-the client in**. Sign-in answers "verify your email address" until the link is consumed; `/verify-email`
-can request a fresh one (rate-limited, and the response never reveals whether an address exists). The
-link is stored as a sha256 hash in `app_auth_tokens` with the purpose `EMAIL_VERIFICATION`.
+**Opening an account completes verification.** `createUser` stores
+`emailVerifiedAt = now`, so a client can sign in immediately — whether the account
+was self-registered or opened by an operator at `/admin/clients/new`. The flag is
+informational (it is shown in the operator console) and never blocks sign-in.
 
-**Operator-created accounts skip this step.** `/admin/clients/new` opens an account on the client's
-behalf with an initial password and an optional opening deposit. Because identity was checked in
-person, the record is created already verified, so the client can sign in immediately — this is the
-fallback when email is unavailable or the client cannot complete self-registration.
+Changing a client's email from the console re-stamps the timestamp, so the record
+keeps reading "verified" instead of dropping back to "pending".
 
-Changing a client's email from the console clears `emailVerifiedAt`, so the new address has to be
-proven again. Existing accounts were backfilled as verified by the migration.
+`/verify-email` and the `EMAIL_VERIFICATION` token purpose remain in the codebase
+for older records that predate this rule; nothing issues those links for new
+accounts.
 
 ## Two-factor authentication
 

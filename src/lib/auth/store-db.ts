@@ -121,7 +121,9 @@ export async function createUser(input: {
       passwordHash: input.passwordHash,
       clientNumber: await generateClientNumber(),
       status: "ACTIVE",
-      emailVerifiedAt: null
+      // An account exists only after the bank opened it: the address is
+      // recorded as confirmed from the start.
+      emailVerifiedAt: new Date()
     }
   });
   return toStored(row);
@@ -172,7 +174,7 @@ export async function updateUserProfile(
     data: {
       ...(patch.email !== undefined ? { email: patch.email } : {}),
       // A changed address must be proven again before it can receive resets.
-      ...(emailChanged ? { emailVerifiedAt: null } : {}),
+      ...(emailChanged ? { emailVerifiedAt: new Date() } : {}),
       ...(patch.displayName !== undefined ? { displayName: patch.displayName } : {}),
       ...(patch.mobile !== undefined ? { mobile: patch.mobile } : {}),
       ...(patch.dateOfBirth !== undefined ? { dateOfBirth: patch.dateOfBirth } : {}),

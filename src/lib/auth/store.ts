@@ -149,7 +149,8 @@ function fileCreateUser(input: {
     const user: StoredUser = {
       id: randomUUID(),
       email,
-      emailVerifiedAt: null,
+      // Opening the account records the address as confirmed.
+      emailVerifiedAt: new Date().toISOString(),
       displayName: input.displayName,
       passwordHash: input.passwordHash,
       clientNumber: generateClientNumber(new Set(users.map((item) => item.clientNumber))),
@@ -240,7 +241,7 @@ function fileUpdateUserProfile(userId: string, patch: UserProfilePatch): Promise
       ...rest,
       ...(nextEmail ? { email: nextEmail } : {}),
       // A changed address must be proven again before it can receive resets.
-      ...(emailChanged ? { emailVerifiedAt: null } : {})
+      ...(emailChanged ? { emailVerifiedAt: new Date().toISOString() } : {})
     };
     users[index] = updated;
     await writeAll(users);

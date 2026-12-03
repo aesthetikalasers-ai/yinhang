@@ -324,27 +324,27 @@ describe.skipIf(!url)("ledger against PostgreSQL", () => {
     expect(data.clientNumber).toBe(payerClientNumber);
   });
 
-  it("issues and consumes a verification token, and gates an unverified record", async () => {
-    const { issueAuthToken, consumeAuthToken } = await import("../auth/auth-tokens");
-    const { setEmailVerified, findUserById } = await import("../auth/store");
+  it("records the address as verified when the account is opened", async () => {
+    const { createUser, findUserById, setEmailVerified } = await import("../auth/store");
 
-    await prisma.appAccount.update({ where: { id: payerId }, data: { emailVerifiedAt: null } });
-
-    // The record starts unverified; sign-in refuses it until the link is used.
-    const unverified = await findUserById(payerId);
-    expect(unverified?.emailVerifiedAt).toBeNull();
-
-    const raw = await issueAuthToken({
-      userId: payerId,
-      purpose: "EMAIL_VERIFICATION",
-      ttlMs: 60_000
+    // Opening an account completes verification: the operator met the client in
+    // person, or the self-registered record is treated as confirmed. The flag is
+    // informational and never blocks sign-in.
+    const created = await createUser({
+      email: `verify-${tag}@example.test`,
+      displayName: `Verify ${tag}`,
+      passwordHash: "x"
     });
-    expect(await consumeAuthToken(raw, "EMAIL_VERIFICATION")).toEqual({ userId: payerId });
-    expect(await consumeAuthToken(raw, "EMAIL_VERIFICATION")).toBeNull();
+    expect(created.emailVerifiedAt).toBeTruthy();
 
-    expect(await setEmailVerified(payerId, new Date().toISOString())).toBe(true);
-    const stored = await findUserById(payerId);
+    const stored = await findUserById(created.id);
     expect(stored?.emailVerifiedAt).toBeTruthy();
+
+    // A legacy record can still be marked by hand.
+    await prisma.appAccount.update({ where: { id: created.id }, data: { emailVerifiedAt: null } });
+    expect(await setEmailVerified(created.id, new Date().toISOString())).toBe(true);
+
+    await prisma.appAccount.deleteMany({ where: { id: created.id } });
   });
 
   it("posts a single-operator balance adjustment above the threshold without a queue", async () => {

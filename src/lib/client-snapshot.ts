@@ -33,11 +33,6 @@ async function load(): Promise<ClientSnapshot | null> {
 
   if (!user) return null;
 
-  // The address has to be proven before the portal opens. Checking here, not
-  // only at sign-in, is what makes an email change take effect on the very next
-  // request instead of when the current cookie happens to expire.
-  if (!user.emailVerifiedAt) return null;
-
   return {
     user,
     ledger,
