@@ -35,6 +35,26 @@ describe("requiresDualApproval", () => {
     vi.stubEnv("DUAL_APPROVAL_THRESHOLD", "0");
     expect(requiresDualApproval(1_000_000, "USD")).toBe(false);
   });
+
+  it("lets a single operator post a balance adjustment, at any amount", () => {
+    vi.stubEnv("DUAL_APPROVAL_THRESHOLD", "10000");
+    vi.stubEnv("DUAL_APPROVAL_ADJUSTMENTS", "");
+    expect(requiresDualApproval(50, "USD", "BALANCE_ADJUSTMENT")).toBe(false);
+    expect(requiresDualApproval(25_000_000, "USD", "BALANCE_ADJUSTMENT")).toBe(false);
+  });
+
+  it("keeps the threshold for transfers", () => {
+    vi.stubEnv("DUAL_APPROVAL_THRESHOLD", "10000");
+    expect(requiresDualApproval(9999, "USD", "TRANSFER")).toBe(false);
+    expect(requiresDualApproval(10000, "USD", "TRANSFER")).toBe(true);
+  });
+
+  it("can opt adjustments back into dual approval", () => {
+    vi.stubEnv("DUAL_APPROVAL_THRESHOLD", "10000");
+    vi.stubEnv("DUAL_APPROVAL_ADJUSTMENTS", "1");
+    expect(requiresDualApproval(9999, "USD", "BALANCE_ADJUSTMENT")).toBe(false);
+    expect(requiresDualApproval(10000, "USD", "BALANCE_ADJUSTMENT")).toBe(true);
+  });
 });
 
 describe("canDecideApproval", () => {

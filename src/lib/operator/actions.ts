@@ -296,7 +296,7 @@ export async function adjustClientBalance(formData: FormData): Promise<void> {
   const signedAmount = direction === "debit" ? -amount : amount;
   const currency = account?.currency ?? "USD";
 
-  if (requiresDualApproval(amount, currency)) {
+  if (requiresDualApproval(amount, currency, "BALANCE_ADJUSTMENT")) {
     const targetId = `adjust:${createHash("sha256")
       .update(`${userId}|${accountId}|${signedAmount.toFixed(2)}|${reference}`)
       .digest("hex")

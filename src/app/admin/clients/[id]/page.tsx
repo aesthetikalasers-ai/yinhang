@@ -77,7 +77,7 @@ const OK_MESSAGES: Record<string, string> = {
   notice: "通知已发送给该客户。",
   kyc: "KYC 审核结果已记录。",
   mfa: "该客户的两步验证已重置。",
-  approval: "该笔调账已提交双人复核，等待另一名运营确认。"
+  approval: "该笔调账已提交双人复核，等待另一名运营确认。",
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -286,7 +286,7 @@ export default async function AdminClientPage({
                 <p className="section-caption">
                   {unfunded
                     ? "账户已开立但余额为零。客户首次登录时将看到这笔入资。"
-                    : "入账记为现金存入，出账记为现金取出"}
+                    : "入账记为现金存入，出账记为现金取出；提交后立即生效，无需第二名运营复核。"}
                 </p>
               </div>
             </div>

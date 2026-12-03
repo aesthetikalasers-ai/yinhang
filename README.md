@@ -327,17 +327,20 @@ npm run maintenance:run
 
 ## Dual approval (maker-checker)
 
-`DUAL_APPROVAL_THRESHOLD` (base-currency amount, default `10000`, `0` disables) makes operator
-actions of that size require a second, different operator:
+Transfers above `DUAL_APPROVAL_THRESHOLD` (base-currency amount, default `10000`, `0` disables)
+require a second, different operator:
 
 - approving a transfer above the threshold creates an approval instead of settling it;
-- crediting or debiting an account above the threshold creates an approval instead of posting;
 - the requester cannot confirm their own request; `/admin/approvals` lists the queue;
 - confirming claims the row (`PENDING -> PROCESSING`), executes the action, then marks it
   `APPROVED`; a failed execution returns it to `PENDING`;
-- rejecting a transfer approval also releases the client's hold;
-- balance adjustments use `approval:<id>` as the ledger idempotency key, so a retry cannot post
-  the same movement twice.
+- rejecting a transfer approval also releases the client's hold.
+
+**Balance adjustments (上分/下分) are single-operator.** One member of staff may credit or debit an
+account directly, at any amount, and the entry posts immediately. The audit trail still records the
+operator, the amount and the reference. Set `DUAL_APPROVAL_ADJUSTMENTS=1` to route adjustments
+through the approval queue again; the adjustment path then uses `approval:<id>` as the ledger
+idempotency key, so a retry cannot post the same movement twice.
 
 Every step writes an audit entry (`approval.request`, `approval.confirm`, `approval.reject`).
 

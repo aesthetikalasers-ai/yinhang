@@ -1,9 +1,9 @@
 /**
  * Dual-approval policy.
  *
- * The threshold is expressed in the base currency; amounts in other currencies
- * are translated with the same indicative rates the rest of the portal uses.
- * A value of 0 disables the requirement (not recommended in production).
+ * Transfers above the threshold need a second, different operator. Balance
+ * adjustments (the console's credit/debit, i.e. 上分/下分) are single-operator
+ * by design and never enter the queue.
  */
 
 import { toBase, type Currency } from "@/lib/client-data";
@@ -11,13 +11,32 @@ import { decimalToMinor } from "@/lib/money";
 
 export type ApprovalAction = "TRANSFER" | "BALANCE_ADJUSTMENT";
 
+/**
+ * Whether an action needs a second operator.
+ *
+ * Balance adjustments are back-office bookkeeping; one member of staff may post
+ * them alone. `DUAL_APPROVAL_ADJUSTMENTS=1` restores the old dual-approval rule
+ * for an adjustment if a deployment ever wants it back.
+ */
+export function requiresAdjustmentApproval(): boolean {
+  const raw = process.env.DUAL_APPROVAL_ADJUSTMENTS;
+  return raw === "1" || raw === "true";
+}
+
 export function approvalThreshold(): number {
   const raw = process.env.DUAL_APPROVAL_THRESHOLD;
   const value = raw === undefined || raw.trim() === "" ? 10000 : Number(raw);
   return Number.isFinite(value) && value >= 0 ? value : 10000;
 }
 
-export function requiresDualApproval(amount: number, currency: string): boolean {
+export function requiresDualApproval(
+  amount: number,
+  currency: string,
+  action: ApprovalAction = "TRANSFER"
+): boolean {
+  // One operator is enough for a manual credit/debit unless it is opted back in.
+  if (action === "BALANCE_ADJUSTMENT" && !requiresAdjustmentApproval()) return false;
+
   const threshold = approvalThreshold();
   if (threshold === 0) return false;
   const base = Math.abs(toBase(Math.abs(amount), currency as Currency));

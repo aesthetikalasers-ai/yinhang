@@ -348,6 +348,34 @@ describe.skipIf(!url)("ledger against PostgreSQL", () => {
     expect(stored?.emailVerifiedAt).toBeTruthy();
   });
 
+  it("posts a single-operator balance adjustment above the threshold without a queue", async () => {
+    const { requiresDualApproval } = await import("../operator/approval-policy");
+    const { adjustBalance } = await import("./store-db");
+    const { findOpenApproval } = await import("../operator/approvals");
+
+    // 上分/下分 is back-office bookkeeping: one operator posts it directly,
+    // whatever the amount, and nothing is queued for a second approval.
+    expect(requiresDualApproval(50_000, "USD", "BALANCE_ADJUSTMENT")).toBe(false);
+
+    const before = await balanceOf(payerAccountId);
+    const reference = `probe single ${tag}`;
+
+    await adjustBalance(payerId, payerAccountId, 50_000, reference);
+
+    const after = await balanceOf(payerAccountId);
+    expect(after.balance - before.balance).toBe(50_000);
+    expect(after.available - before.available).toBe(50_000);
+
+    // The posting layer agrees with the balance it just moved.
+    expect(await posted(payerAccountId)).toBe(after.balance);
+
+    expect(await findOpenApproval("BALANCE_ADJUSTMENT", `probe:${tag}`)).toBeNull();
+
+    // Put the account back so later assertions keep their expectations.
+    await adjustBalance(payerId, payerAccountId, -50_000, `${reference} reverse`);
+    expect(await balanceOf(payerAccountId)).toEqual(before);
+  });
+
   it("runs a dual approval exactly once", async () => {
     const {
       claimApproval,
