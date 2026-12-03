@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, type RefObject } from "react";
+import Link from "next/link";
 import { Send } from "lucide-react";
 import { ConfirmForm, type ConfirmReview } from "@/components/confirm-form";
 import { transferAction, type LedgerState } from "@/lib/ledger/actions";
@@ -28,6 +29,12 @@ export type BeneficiaryPickerLabels = {
   saved: string;
   manual: string;
   coolingOption: string;
+  /** Shown when the client has no saved beneficiary yet. */
+  empty?: string;
+  /** Link label to the beneficiary page. */
+  manage?: string;
+  /** Suffix for a blocked beneficiary. */
+  blockedOption?: string;
 };
 
 /** Strips thousands separators and rejects anything that is not a number. */
@@ -212,10 +219,32 @@ export function AccountActions({
                     disabled={beneficiary.state !== "READY"}
                   >
                     {beneficiary.name} · {beneficiary.clientNumber}
-                    {beneficiary.state !== "READY" ? ` (${beneficiaryLabels.coolingOption})` : ""}
+                    {beneficiary.state === "COOLING"
+                      ? ` (${beneficiaryLabels.coolingOption})`
+                      : beneficiary.state === "BLOCKED"
+                        ? ` (${beneficiaryLabels.blockedOption ?? beneficiaryLabels.coolingOption})`
+                        : ""}
                   </option>
                 ))}
               </select>
+              {beneficiaries.length === 0 && beneficiaryLabels.empty && (
+                <span className="ledger-form-hint">
+                  {beneficiaryLabels.empty}
+                  {beneficiaryLabels.manage && (
+                    <>
+                      {" "}
+                      <Link className="profile-inline-link" href="/client/beneficiaries">
+                        {beneficiaryLabels.manage}
+                      </Link>
+                    </>
+                  )}
+                </span>
+              )}
+              {selectedBeneficiary && (
+                <span className="ledger-form-hint">
+                  {selectedBeneficiary.name} · {selectedBeneficiary.clientNumber}
+                </span>
+              )}
             </label>
           )}
           <label className="ledger-field">

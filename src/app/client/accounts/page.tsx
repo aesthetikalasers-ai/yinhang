@@ -105,12 +105,7 @@ export default async function ClientAccountsPage({
         <div>
           <div className="eyebrow">{copy.eyebrow}</div>
           <h1 className="page-title">{copy.title}</h1>
-          <p className="page-subtitle">{copy.subtitle}</p>
         </div>
-        <span className="data-status">
-          <span className="status-dot" />
-          {interpolate(bankCopy.holdings.asOf, { date: fxDate })}
-        </span>
       </div>
 
       {primary && (
