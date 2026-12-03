@@ -337,10 +337,12 @@ require a second, different operator:
 - rejecting a transfer approval also releases the client's hold.
 
 **Balance adjustments (上分/下分) are single-operator.** One member of staff may credit or debit an
-account directly, at any amount, and the entry posts immediately. The audit trail still records the
-operator, the amount and the reference. Set `DUAL_APPROVAL_ADJUSTMENTS=1` to route adjustments
-through the approval queue again; the adjustment path then uses `approval:<id>` as the ledger
-idempotency key, so a retry cannot post the same movement twice.
+account directly, at any amount, and the entry posts immediately. The reference note is optional: an
+empty one is stored as "Cash deposit" / "Cash withdrawal" so the statement still reads sensibly. The
+audit trail records the operator, the amount, the direction and whatever reference was given. Set
+`DUAL_APPROVAL_ADJUSTMENTS=1` to route adjustments through the approval queue again; the adjustment
+path then uses `approval:<id>` as the ledger idempotency key, so a retry cannot post the same
+movement twice.
 
 Every step writes an audit entry (`approval.request`, `approval.confirm`, `approval.reject`).
 

@@ -286,10 +286,7 @@ export async function adjustClientBalance(formData: FormData): Promise<void> {
   }
   const amount = minorToAmount(amountMinor);
 
-  const reference = String(formData.get("reference") ?? "").trim();
-  if (reference.length < 3) {
-    redirect(`/admin/clients/${userId}?error=reference`);
-  }
+  const reference = String(formData.get("reference") ?? "").trim().slice(0, 200);
 
   const ledger = await getLedger(userId);
   const account = ledger.accounts.find((item) => item.id === accountId);

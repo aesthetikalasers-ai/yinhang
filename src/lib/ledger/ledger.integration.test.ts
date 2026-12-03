@@ -376,6 +376,24 @@ describe.skipIf(!url)("ledger against PostgreSQL", () => {
     expect(await balanceOf(payerAccountId)).toEqual(before);
   });
 
+  it("accepts an adjustment with no reference and names it from the direction", async () => {
+    const { adjustBalance } = await import("./store-db");
+
+    const before = await balanceOf(payerAccountId);
+
+    // An empty reference is allowed: the operator does not have to type one.
+    const credit = await adjustBalance(payerId, payerAccountId, 25, "");
+    expect(credit.description).toBe("Cash deposit");
+
+    const debit = await adjustBalance(payerId, payerAccountId, -25, "   ");
+    expect(debit.description).toBe("Cash withdrawal");
+
+    // Net effect is zero, and the postings still agree with the balance.
+    const after = await balanceOf(payerAccountId);
+    expect(after).toEqual(before);
+    expect(await posted(payerAccountId)).toBe(after.balance);
+  });
+
   it("runs a dual approval exactly once", async () => {
     const {
       claimApproval,

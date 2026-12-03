@@ -88,7 +88,6 @@ const ERROR_MESSAGES: Record<string, string> = {
   amount: "请输入大于零的金额。",
   funds: "扣款金额超过可用余额。",
   balance: "记账失败。",
-  reference: "审计需要至少三个字符的附言。",
   notice: "通知需要同时填写标题与正文。",
   kyc: "KYC 审核失败，请重试。",
   kycnote: "驳回或要求补充材料时必须填写原因。",
@@ -323,7 +322,7 @@ export default async function AdminClientPage({
                 </div>
                 <label className="ledger-field">
                   <span>附言</span>
-                  <input name="reference" type="text" maxLength={200} required minLength={3} placeholder="将展示在客户对账单中" />
+                  <input name="reference" type="text" maxLength={200} placeholder="可选，将展示在客户对账单中" />
                 </label>
                 <button className="primary-action" type="submit">{unfunded ? "以此笔入资开户" : "记账"}</button>
               </form>
