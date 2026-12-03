@@ -3675,3 +3675,93 @@ tr:target { background: var(--forest-tint) !important; }
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.06em;
 }
+
+/* ---------------------------------------------------------------------------
+   Client profile (admin)
+   Light card layout: a page heading, then cards whose body is a two-column grid
+   of "label above value" fields. Inputs are borderless until focused, so the
+   page reads like the record it represents while staying editable.
+   --------------------------------------------------------------------------- */
+
+.profile-page { max-width: 1080px; }
+
+.profile-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin:6px 0 20px; }
+.profile-heading h1 { margin:0; font-size:26px; font-weight:700; letter-spacing:-.2px; color:var(--ink); }
+.profile-heading .profile-sub { margin:7px 0 0; color:var(--text-2); font-size:12px; }
+.profile-badges { display:flex; flex-wrap:wrap; gap:6px; padding-top:6px; }
+
+.profile-card { border:1px solid var(--line); border-radius:14px; background:#fff; box-shadow:0 4px 18px rgba(25,45,34,.03); margin-bottom:16px; overflow:hidden; }
+
+.profile-card-head { display:flex; align-items:center; gap:9px; padding:16px 22px; }
+.profile-card-head h2 { display:flex; align-items:center; gap:9px; margin:0; font-size:15px; font-weight:650; color:var(--ink-soft); }
+.profile-card-head .profile-card-note { margin-left:auto; color:var(--muted-3); font-size:10.5px; }
+
+.profile-card-body { padding:0 22px 20px; }
+
+.profile-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 40px; }
+.profile-fields.is-single { grid-template-columns:minmax(0,1fr); }
+
+.profile-field { display:grid; gap:6px; min-width:0; }
+.profile-field > .profile-label { color:var(--muted-2); font-size:10.5px; font-weight:600; letter-spacing:.02em; }
+
+/* Reads as text until touched. */
+.profile-field input[type="text"],
+.profile-field input[type="email"],
+.profile-field input[type="tel"],
+.profile-field input[type="date"] {
+  width:100%;
+  padding:5px 8px;
+  margin:-3px -8px 0;
+  border:1px solid transparent;
+  border-radius:7px;
+  background:transparent;
+  color:var(--ink);
+  font-size:14px;
+  font-family:inherit;
+  transition:border-color .15s, background .15s;
+}
+
+.profile-field input:hover { border-color:var(--line-2); background:var(--surface-3); }
+.profile-field input:focus { outline:none; border-color:var(--forest-line-strong); background:#fff; box-shadow:0 0 0 3px var(--forest-tint); }
+.profile-field input::placeholder { color:var(--muted-4); }
+
+.profile-actions { display:flex; align-items:center; gap:12px; padding:2px 22px 20px; }
+
+@media (max-width: 860px) {
+  .profile-fields { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .profile-heading { flex-direction:column; gap:10px; }
+}
+
+/* Selects and textareas follow the same "quiet until focused" treatment so the
+   card reads as a record rather than a dense form. */
+.profile-field select,
+.profile-field textarea {
+  width:100%;
+  padding:5px 8px;
+  margin:-3px -8px 0;
+  border:1px solid transparent;
+  border-radius:7px;
+  background:transparent;
+  color:var(--ink);
+  font-size:14px;
+  font-family:inherit;
+  transition:border-color .15s, background .15s;
+}
+
+.profile-field select:hover,
+.profile-field textarea:hover { border-color:var(--line-2); background:var(--surface-3); }
+
+.profile-field select:focus,
+.profile-field textarea:focus {
+  outline:none;
+  border-color:var(--forest-line-strong);
+  background:#fff;
+  box-shadow:0 0 0 3px var(--forest-tint);
+}
+
+.profile-field textarea { resize:vertical; min-height:64px; }
+
+/* Checkbox rows read as a label/value pair too. */
+.profile-field .admin-check { display:flex; align-items:center; gap:8px; padding:4px 0; }
+.profile-field .admin-check input { margin:-3px 0 0; }
+.profile-field .admin-check span { color:var(--ink); font-size:14px; }
