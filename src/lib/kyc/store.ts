@@ -9,7 +9,6 @@
 import type { AppKycDocumentType, KycStatus } from "@prisma/client";
 import { isDatabaseConfigured, prisma } from "@/lib/db";
 import {
-  canReview,
   canSubmit,
   decisionToStatus,
   hasExpiredDocument,
@@ -249,9 +248,11 @@ export async function reviewKyc(input: {
       select: { kycStatus: true }
     });
     if (!account) throw new Error("CLIENT_NOT_FOUND");
-    if (!canReview(account.kycStatus as KycStatusValue)) throw new Error("KYC_INVALID_STATUS");
 
-    if (input.decision === "APPROVE") {
+    // An expired identity document cannot support an approval, but the operator
+    // can clear the block by supplying a new expiry date: the same form updates
+    // the files a moment later, so checking the old date would dead-end them.
+    if (input.decision === "APPROVE" && !input.documentExpiresAt) {
       const documents = await tx.appKycDocument.findMany({
         where: { clientId: input.clientId },
         select: { status: true, expiresAt: true }

@@ -85,11 +85,6 @@ export function canSubmit(
   return { ok: true };
 }
 
-/** A reviewer only decides on a submitted file. */
-export function canReview(status: KycStatusValue): boolean {
-  return status === "UNDER_REVIEW" || status === "SUBMITTED";
-}
-
 export function decisionToStatus(decision: KycDecision): KycStatusValue {
   if (decision === "APPROVE") return "APPROVED";
   if (decision === "REJECT") return "REJECTED";

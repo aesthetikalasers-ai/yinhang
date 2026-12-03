@@ -91,7 +91,7 @@ export default async function AdminKycPage({
           <div className="eyebrow">运营控制台 · 身份验证</div>
           <h1 className="page-title">身份验证审核</h1>
           <p className="page-subtitle">
-            客户提交材料后在此排队。逐份核对文件后作出决定；驳回或要求补充材料必须填写原因，客户会收到通知。
+            客户提交材料后在此排队；也可以直接为客户认证——从「客户管理」进入客户档案，在身份验证区块作出决定。
           </p>
         </div>
         <span className="data-status">
@@ -121,7 +121,9 @@ export default async function AdminKycPage({
         {withExpiry.length === 0 ? (
           <div className="module-empty">
             <p className="empty-title">暂无待审核客户</p>
-            <p className="empty-copy">客户在门户提交身份验证材料后，将在此显示。</p>
+            <p className="empty-copy">
+              客户提交材料后会在此显示。如需直接认证，请到「客户管理」打开客户档案，在身份验证区块选择“通过”。
+            </p>
           </div>
         ) : (
           <div className="table-scroll">

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  canReview,
   canSubmit,
   decisionToStatus,
   hasExpiredDocument,
@@ -58,13 +57,6 @@ describe("canSubmit", () => {
 });
 
 describe("review decisions", () => {
-  it("only allows a decision while the file is under review", () => {
-    expect(canReview("UNDER_REVIEW")).toBe(true);
-    expect(canReview("SUBMITTED")).toBe(true);
-    expect(canReview("DRAFT")).toBe(false);
-    expect(canReview("APPROVED")).toBe(false);
-  });
-
   it("maps each decision to a status", () => {
     expect(decisionToStatus("APPROVE")).toBe("APPROVED");
     expect(decisionToStatus("REJECT")).toBe("REJECTED");

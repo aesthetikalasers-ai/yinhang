@@ -21,7 +21,7 @@ import { isDatabaseConfigured } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
 import { BrandLockup } from "@/components/brand-logo";
 import { Badge } from "@/components/ui/badge";
-import { canReview, isDocumentExpired } from "@/lib/kyc/policy";
+import { isDocumentExpired } from "@/lib/kyc/policy";
 import { reviewKycAction } from "@/lib/kyc/actions";
 import { getKycOverview } from "@/lib/kyc/store";
 
@@ -588,34 +588,28 @@ export default async function AdminClientPage({
               </div>
             )}
 
-            {canReview(kyc.status) ? (
-              <form className="admin-client-form" action={reviewKycAction}>
-                <input type="hidden" name="clientId" value={user.id} />
-                <div className="admin-form-row">
-                  <label className="ledger-field">
-                    <span>决定</span>
-                    <select name="decision" defaultValue="APPROVE">
-                      <option value="APPROVE">通过</option>
-                      <option value="REQUEST_INFO">要求补充材料</option>
-                      <option value="REJECT">驳回</option>
-                    </select>
-                  </label>
-                  <label className="ledger-field">
-                    <span>备注（驳回或补充材料时必填，客户可见）</span>
-                    <input name="note" type="text" maxLength={1000} placeholder="例如：地址证明需为最近三个月" />
-                  </label>
-                  <label className="ledger-field">
-                    <span>证件有效期（可选，留空表示不设置）</span>
-                    <input name="expiresAt" type="date" />
-                  </label>
-                </div>
-                <button className="primary-action" type="submit">提交审核结果</button>
-              </form>
-            ) : (
-              <p className="footnote">
-                当前状态为“{KYC_STATUS_LABELS[kyc.status] ?? kyc.status}”，无需审核。
-              </p>
-            )}
+            <form className="admin-client-form" action={reviewKycAction}>
+              <input type="hidden" name="clientId" value={user.id} />
+              <div className="admin-form-row">
+                <label className="ledger-field">
+                  <span>决定</span>
+                  <select name="decision" defaultValue="APPROVE">
+                    <option value="APPROVE">通过</option>
+                    <option value="REQUEST_INFO">要求补充材料</option>
+                    <option value="REJECT">驳回</option>
+                  </select>
+                </label>
+                <label className="ledger-field">
+                  <span>备注（驳回或补充材料时必填，客户可见）</span>
+                  <input name="note" type="text" maxLength={1000} placeholder="例如：地址证明需为最近三个月" />
+                </label>
+                <label className="ledger-field">
+                  <span>证件有效期（可选，留空表示不设置）</span>
+                  <input name="expiresAt" type="date" />
+                </label>
+              </div>
+              <button className="primary-action" type="submit">提交审核结果</button>
+            </form>
           </>
         )}
       </section>

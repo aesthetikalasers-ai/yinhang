@@ -290,6 +290,29 @@ describe.skipIf(!url)("ledger against PostgreSQL", () => {
     expect(overview.events.length).toBeGreaterThanOrEqual(3);
   });
 
+  it("lets an operator approve a client who never submitted documents", async () => {
+    const { getKycOverview, reviewKyc } = await import("../kyc/store");
+
+    // Fresh client with no KYC files at all: the operator verifies offline and
+    // records the decision directly, so no submission step is required.
+    const walkIn = await createClient("walkin");
+
+    const before = await getKycOverview(walkIn.id);
+    expect(before.status).toBe("NOT_STARTED");
+    expect(before.documents).toHaveLength(0);
+
+    await reviewKyc({
+      clientId: walkIn.id,
+      decision: "APPROVE",
+      note: "verified in branch",
+      operator: { id: "probe-operator", name: "Probe Operator", email: "probe@operator" }
+    });
+
+    const after = await getKycOverview(walkIn.id);
+    expect(after.status).toBe("APPROVED");
+    expect(after.events.at(-1)?.toStatus).toBe("APPROVED");
+  });
+
   it("saves a beneficiary and enforces the cooling period", async () => {
     const { addBeneficiary, listBeneficiaries, removeBeneficiary } = await import(
       "../beneficiaries/store"
