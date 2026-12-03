@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, Mail, Phone, ShieldCheck, UserRound, Users } from "lucide-react";
+import { Mail, ShieldCheck, UserRound, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { ProfileChangeRequest } from "@/components/profile/profile-change-request";
 import { getClientDataset } from "@/lib/client-dataset";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { profileFor, translateProfileValue } from "@/lib/i18n/profile-copy";
-import { maskEmail, maskField, maskPhone } from "@/lib/mask";
+import { maskField } from "@/lib/mask";
 import { isMissingValue, ruleFor } from "@/lib/profile/policy";
 
 const SECTION_ICONS = {
@@ -46,12 +46,9 @@ export default async function ClientProfilePage() {
   const [{ profileSections, client }, { locale }] = await Promise.all([getClientDataset(), getI18n()]);
   const copy = profileFor(locale);
   const relationship = relationshipLabel(client.relationshipSince, locale);
-  const missingText = copy.values["Not provided"];
   const kycLabel = translateProfileValue(KYC_LABELS[client.kycStatus] ?? "Not started", copy);
   const riskLabel = client.riskAssessed ? translateProfileValue(client.riskProfile, copy) : copy.values["Not assessed"];
   const advisorLabel = client.advisorAssigned ? client.advisor : copy.values["Pending assignment"];
-  const emailDisplay = client.email ? maskEmail(client.email) : missingText;
-  const phoneDisplay = client.mobile ? maskPhone(client.mobile) : missingText;
 
   const sections = SECTION_ORDER.map((title) => profileSections.find((section) => section.title === title))
     .filter((section): section is { title: string; rows: string[][] } => Boolean(section))
@@ -116,137 +113,118 @@ export default async function ClientProfilePage() {
         </span>
       </div>
 
-      <section className="panel profile-hero">
-        <span className="profile-avatar">{client.initials}</span>
-        <div className="profile-identity">
-          <h2>{client.displayName}</h2>
-          <p>{translateProfileValue(client.segment, copy)} · {client.clientNumber}</p>
-          <div className="profile-tags">
-            <span className={`profile-tag ${client.kycStatus === "verified" ? "ok" : "waiting"}`}>
-              <span className="profile-tag-key">{copy.tags.kyc}</span>· {kycLabel}
-            </span>
-            <span className={`profile-tag ${client.riskAssessed ? "ok" : "waiting"}`}>
-              <span className="profile-tag-key">{copy.tags.risk}</span>· {riskLabel}
-            </span>
-            <span className={`profile-tag ${client.advisorAssigned ? "ok" : "waiting"}`}>
-              <span className="profile-tag-key">{copy.tags.advisor}</span>· {advisorLabel}
-            </span>
-            {client.accountsFrozen && (
-              <span className="profile-tag waiting">
-                {copy.tags.accountsRestricted} · {copy.values.Restricted}
-              </span>
-            )}
-            {client.tradingFrozen && (
-              <span className="profile-tag waiting">
-                {copy.tags.tradingRestricted} · {copy.values.Restricted}
-              </span>
-            )}
+      {/* One summary line: who you are and the three facts that matter. */}
+      <section className="panel profile-summary">
+        <div className="profile-summary-identity">
+          <span className="profile-avatar">{client.initials}</span>
+          <div>
+            <strong>{client.displayName}</strong>
+            <span>{translateProfileValue(client.segment, copy)} · {client.clientNumber}</span>
           </div>
         </div>
-        <ul className="profile-quick">
-          <li><Mail size={13} /><span>{emailDisplay}</span></li>
-          <li><Phone size={13} /><span>{phoneDisplay}</span></li>
-          <li><CalendarClock size={13} /><span>{interpolate(copy.clientSince, { date: relationship })}</span></li>
-        </ul>
+        <dl className="profile-summary-facts">
+          <div>
+            <dt>{copy.tags.kyc}</dt>
+            <dd className={client.kycStatus === "verified" ? "is-ok" : "is-pending"}>{kycLabel}</dd>
+          </div>
+          <div>
+            <dt>{copy.tags.risk}</dt>
+            <dd className={client.riskAssessed ? "is-ok" : "is-pending"}>{riskLabel}</dd>
+          </div>
+          <div>
+            <dt>{copy.tags.advisor}</dt>
+            <dd className={client.advisorAssigned ? "is-ok" : "is-pending"}>{advisorLabel}</dd>
+          </div>
+        </dl>
       </section>
 
+      {/* Outstanding actions collapse into a single quiet line. */}
       {steps.length > 0 && (
-        <section className="panel profile-onboarding" aria-labelledby="profile-onboarding-title">
-          <div className="profile-onboarding-head">
-            <span className="profile-status-icon"><ShieldCheck size={15} aria-hidden="true" /></span>
-            <div>
-              <h2 id="profile-onboarding-title">{copy.onboarding.title}</h2>
-              <p>{copy.onboarding.body}</p>
-            </div>
-          </div>
-          <ol className="profile-steps">
+        <p className="profile-todo">
+          <ShieldCheck size={13} aria-hidden="true" />
+          <span>
+            {steps.length} 项待完成：
             {steps.map((step, index) => (
-              <li key={step.title} className="profile-step">
-                <span className="profile-step-index" aria-hidden="true">{index + 1}</span>
-                <div className="profile-step-body">
-                  <strong>{step.title}</strong>
-                  <span>{step.body}</span>
-                </div>
+              <span key={step.title}>
+                {index > 0 && "、"}
                 {step.href.startsWith("#") ? (
-                  <a className="text-link" href={step.href}>{step.cta}</a>
+                  <a href={step.href}>{step.title}</a>
                 ) : (
-                  <Link className="text-link" href={step.href}>{step.cta}</Link>
+                  <Link href={step.href}>{step.title}</Link>
                 )}
-              </li>
+              </span>
             ))}
-          </ol>
-        </section>
+          </span>
+        </p>
       )}
 
-      <p className="profile-policy-note">{copy.policyNote}</p>
+      <section className="panel profile-record">
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">{copy.title}</h2>
+            <p className="section-caption">{copy.policyNote}</p>
+          </div>
+        </div>
 
-      <div className="profile-grid" id="profile-sections">
-        {sections.map((section) => {
-          const Icon = SECTION_ICONS[section.title as keyof typeof SECTION_ICONS] ?? UserRound;
-          return (
-            <section key={section.title} className="panel profile-standalone-card">
-              <div className="profile-card-heading">
-                <span className="summary-icon"><Icon size={15} /></span>
-                <div>
-                  <h2>{copy.sections[section.title] ?? section.title}</h2>
-                  <p>{copy.sectionNotes[section.title] ?? ""}</p>
-                </div>
+        <div className="profile-record-body">
+          {sections.map((section) => {
+            const Icon = SECTION_ICONS[section.title as keyof typeof SECTION_ICONS] ?? UserRound;
+            return (
+              <div key={section.title} className="profile-group">
+                <h3 className="profile-group-title">
+                  <Icon size={13} aria-hidden="true" />
+                  {copy.sections[section.title] ?? section.title}
+                </h3>
+                <dl className="profile-record-list">
+                  {section.rows.map(([label, rawValue]) => {
+                    const rule = ruleFor(label);
+                    const masked = maskField(label, rawValue);
+                    const missing = isMissingValue(masked);
+                    const unassignedAdvisor = label === "Advisor" && !client.advisorAssigned;
+                    const display =
+                      label === "Relationship since"
+                        ? relationship
+                        : unassignedAdvisor
+                          ? copy.values["Pending assignment"]
+                          : label === "Source of funds" && client.kycStatus === "not_started"
+                            ? copy.values["To be provided"]
+                            : missing
+                              ? copy.values["Not provided"]
+                              : translateProfileValue(masked, copy);
+                    const fieldLabel = copy.fieldLabels[label] ?? label;
+                    return (
+                      <div key={label} className="profile-record-row">
+                        <dt>{fieldLabel}</dt>
+                        <dd>
+                          <span className={missing && !unassignedAdvisor ? "profile-missing" : undefined}>
+                            {display}
+                          </span>
+                          {rule.policy === "readOnly" && (
+                            <span className="profile-policy">{copy.actions.readOnly}</span>
+                          )}
+                          {rule.policy === "selfService" && (
+                            <Link className="profile-inline-link" href="/client/settings">
+                              {copy.actions.managePreferences}
+                            </Link>
+                          )}
+                          {rule.policy === "changeRequest" && !unassignedAdvisor && (
+                            <ProfileChangeRequest
+                              fieldLabel={fieldLabel}
+                              currentValue={display}
+                              clientName={client.displayName}
+                              clientNumber={client.clientNumber}
+                              copy={copy}
+                              mode={missing ? "complete" : "change"}
+                            />
+                          )}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
               </div>
-              <dl>
-                {section.rows.map(([label, rawValue]) => {
-                  const rule = ruleFor(label);
-                  const masked = maskField(label, rawValue);
-                  const missing = isMissingValue(masked);
-                  const unassignedAdvisor = label === "Advisor" && !client.advisorAssigned;
-                  const display =
-                    label === "Relationship since"
-                      ? relationship
-                      : unassignedAdvisor
-                        ? copy.values["Pending assignment"]
-                        : label === "Source of funds" && client.kycStatus === "not_started"
-                          ? copy.values["To be provided"]
-                          : missing
-                            ? copy.values["Not provided"]
-                            : translateProfileValue(masked, copy);
-                  const fieldLabel = copy.fieldLabels[label] ?? label;
-                  return (
-                    <div key={label} className="profile-field-row">
-                      <dt>{fieldLabel}</dt>
-                      <dd>
-                        <span className={missing && !unassignedAdvisor ? "profile-missing" : undefined}>{display}</span>
-                        {rule.policy === "readOnly" && (
-                          <span className="profile-policy policy-readOnly">{copy.actions.readOnly}</span>
-                        )}
-                        {rule.policy === "selfService" && (
-                          <Link className="profile-field-action" href="/client/settings">
-                            {copy.actions.managePreferences}
-                          </Link>
-                        )}
-                        {rule.policy === "changeRequest" && !unassignedAdvisor && (
-                          <ProfileChangeRequest
-                            fieldLabel={fieldLabel}
-                            currentValue={display}
-                            clientName={client.displayName}
-                            clientNumber={client.clientNumber}
-                            copy={copy}
-                            mode={missing ? "complete" : "change"}
-                          />
-                        )}
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            </section>
-          );
-        })}
-      </div>
-
-      <section className="panel module-info-card profile-data-note">
-        <span className="info-card-icon"><ShieldCheck size={17} /></span>
-        <div>
-          <h3>{copy.dataNoteTitle}</h3>
-          <p>{copy.dataNoteBody}</p>
+            );
+          })}
         </div>
       </section>
     </AppShell>

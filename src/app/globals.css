@@ -4035,3 +4035,101 @@ table.data-table { font-variant-numeric: tabular-nums; }
 .data-table td {
   padding: 12px 18px;
 }
+
+/* ---------------------------------------------------------------------------
+   Profile page (client)
+   One summary strip, one quiet to-do line, one record card. The data is the
+   page; nothing else competes with it.
+   --------------------------------------------------------------------------- */
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 20px 22px;
+}
+
+.profile-summary-identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.profile-summary-identity strong { display: block; color: var(--ink); font-size: 16px; font-weight: 600; }
+.profile-summary-identity span { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; }
+
+.profile-summary-facts { display: flex; gap: 30px; margin: 0; }
+.profile-summary-facts > div { display: grid; gap: 3px; }
+.profile-summary-facts dt {
+  color: var(--muted-3); font-size: 9.5px; font-weight: 650;
+  letter-spacing: 0.1em; text-transform: uppercase;
+}
+.profile-summary-facts dd { margin: 0; font-size: 13px; font-weight: 600; }
+.profile-summary-facts dd.is-ok { color: var(--forest-soft); }
+.profile-summary-facts dd.is-pending { color: var(--warning-text); }
+
+/* Pending actions: one line, not a card with a numbered list. */
+.profile-todo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 11px 16px;
+  border: 1px solid var(--warning-line);
+  border-radius: 10px;
+  background: var(--warning-tint);
+  color: var(--warning-text);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.profile-todo svg { flex: 0 0 auto; margin-top: 2px; }
+.profile-todo a { color: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+
+/* The record itself: grouped list, divider between groups only. */
+.profile-record { margin-top: 16px; }
+.profile-record-body { padding: 6px 22px 20px; }
+
+.profile-group + .profile-group { margin-top: 4px; border-top: 1px solid var(--line-2); }
+
+.profile-group-title {
+  display: flex; align-items: center; gap: 7px;
+  margin: 20px 0 2px; padding: 0;
+  color: var(--muted-2); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+}
+.profile-group-title svg { color: var(--muted-4); }
+
+.profile-record-list { margin: 0; }
+
+.profile-record-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-3);
+}
+.profile-record-row:last-child { border-bottom: 0; }
+.profile-record-row dt { color: var(--muted-2); font-size: 11.5px; }
+.profile-record-row dd {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin: 0; min-width: 0;
+  color: var(--ink); font-size: 13px;
+}
+
+.profile-missing { color: var(--muted-4); font-style: italic; }
+
+/* The "read only" / "manage" chips are labels, not buttons competing for clicks. */
+.profile-policy {
+  color: var(--muted-4); font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase;
+}
+
+.profile-inline-link {
+  color: var(--forest); font-size: 10.5px; font-weight: 650;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.profile-inline-link:hover { color: var(--forest-soft); }
+
+@media (max-width: 860px) {
+  .profile-summary { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .profile-summary-facts { width: 100%; justify-content: space-between; gap: 14px; }
+  .profile-record-row { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 9px 0; }
+  .profile-record-row dt { font-size: 10.5px; }
+}
