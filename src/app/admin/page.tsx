@@ -6,10 +6,11 @@ import { listUsers } from "@/lib/auth/store";
 import { listTransferRequests } from "@/lib/transfers/store";
 import { listAudit } from "@/lib/audit/store";
 import { BrandLockup } from "@/components/brand-logo";
+import { Badge } from "@/components/ui/badge";
 import { isDatabaseConfigured } from "@/lib/db";
 
 export const metadata = {
-  title: "运营控制台 · 瑞穗银行",
+  title: "运营控制台",
   robots: { index: false, follow: false }
 };
 
@@ -43,14 +44,17 @@ export default async function AdminPage({
           <BrandLockup caption="运营控制台" height={38} />
         </div>
         <div className="admin-bar-right">
-          <span
-            className={`status-badge ${isDatabaseConfigured() ? "status-active" : "status-pending"}`}
-            title="当前实例使用的数据源"
+          <Badge
+            variant={isDatabaseConfigured() ? "positive" : "warning"}
+            size="sm"
+            className="self-center"
           >
             {isDatabaseConfigured() ? "数据源 · PostgreSQL" : "数据源 · 临时文件"}
-          </span>
+          </Badge>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
           <Link className="row-action" href="/admin/transfers">转账审批{pendingTransfers > 0 ? `（${pendingTransfers}）` : ""}</Link>
+          <Link className="row-action" href="/admin/approvals">双人复核</Link>
+          <Link className="row-action" href="/admin/security">两步验证</Link>
           <span className="admin-operator">
             <strong>{operator.displayName}</strong>
             <small>{operator.email}</small>
@@ -166,9 +170,9 @@ export default async function AdminPage({
                       <td>{user.clientNumber}</td>
                       <td>{shortDate(user.createdAt)}</td>
                       <td>
-                        <span className={`status-badge ${frozen ? "status-pending" : "status-active"}`}>
+                        <Badge variant={frozen ? "warning" : "positive"} size="sm">
                           {frozen ? "已冻结" : "正常"}
-                        </span>
+                        </Badge>
                         {frozen && user.frozenReason && (
                           <span className="cell-muted">{user.frozenReason}</span>
                         )}

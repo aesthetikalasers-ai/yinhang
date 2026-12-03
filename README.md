@@ -132,6 +132,9 @@ npm run dev                   # http://localhost:3000
 
 npm run typecheck
 npm run lint
+npm test                      # Vitest: posting rules, tokens, sessions, formatting
+npm run test:db               # opt-in: writes tagged probe rows to DATABASE_URL, then removes them
+npm run test:e2e              # opt-in: starts the built app and checks cross-client permissions
 npm run build
 
 # operator console: create the first staff account
@@ -145,6 +148,12 @@ npm run user:unfreeze -- --email client@example.com
 
 # database readiness
 npm run db:check
+
+# ledger integrity (accounts vs postings, balanced entries)
+npm run ledger:reconcile
+
+# approvals expiry/reminders + monthly statements + retention (needs a running app)
+npm run maintenance:run
 ```
 
 Data lives in `.data/` and is git-ignored. Deleting that directory resets every account.
@@ -198,6 +207,201 @@ With `DATABASE_URL` set, every store switches to PostgreSQL automatically — no
 required. The JSON files under `.data/` are ignored in that mode and can be deleted once the data
 has been re-keyed.
 
+## Email verification
+
+Registration no longer signs the client in. It creates the account, issues a 24-hour single-use
+link and emails it; sign-in answers "verify your email address" until the link is consumed. The
+link is stored as a sha256 hash in `app_auth_tokens` with the purpose `EMAIL_VERIFICATION`, and
+`/verify-email` can request a fresh one (rate-limited, and the response never reveals whether an
+address exists).
+
+Changing a client's email from the console clears `emailVerifiedAt`, so the new address has to be
+proven again before it can receive password resets. Existing accounts were backfilled as verified
+by the migration.
+
+## Two-factor authentication
+
+Clients and operators both support TOTP.
+
+**Clients:** Settings → Two-factor authentication. The setup screen shows a QR code and the manual
+key; confirming a code activates the factor and displays ten single-use recovery codes (shown once).
+
+**Operators:** `/admin/security`. The console is the highest-privilege surface, so the same rules
+apply. Once an operator is enrolled, `/admin/login` becomes two steps and `/admin/mfa` verifies the
+factor before any operator session exists.
+
+- A code is accepted once per 30-second step (replay guard); recovery codes are single-use.
+- Verification attempts are rate-limited (8 per five minutes per address and account).
+- Secrets are stored with AES-256-GCM keyed from `AUTH_SECRET`. Rotating `AUTH_SECRET` makes
+  existing seeds unreadable and requires a reset.
+- Operator and client enrolments live in the same tables but are separated by `subjectType`, so an
+  identifier used in both populations never resolves to the wrong factor. Operator ids derived from
+  environment variables (`env-…`) are text, not UUIDs.
+- Staff can **reset a client's two-factor** from the client page (reason required, audited). An
+  operator can disable their own factor from `/admin/security` with password + current code. The
+  secret is never displayed to anyone.
+
+Enrolment requires the database backend; without `DATABASE_URL` the portal states that instead of
+pretending the factor exists.
+
+## Password reset and email
+
+The sign-in page links to `/forgot-password`. A request always answers the same way; if the
+address exists, a single-use token is created (sha256 stored, 45-minute expiry) and a link is
+emailed. Consuming the link changes the password, revokes every session, and writes
+`auth.password_reset` to the audit log.
+
+Configure a sender with Resend:
+
+```bash
+RESEND_API_KEY="re_..."
+MAIL_FROM="Private Bank <no-reply@your-domain.example>"
+APP_URL="https://portal.your-domain.example"
+```
+
+Without a mailer, production refuses to send (an explicit error, never a silent drop); in
+development the reset link is printed to the server log and shown on the page. The request is
+rate-limited per address (best effort in-process; use a shared counter when running more than one
+instance).
+
+## Identity verification (KYC)
+
+Clients use `/client/kyc`:
+
+- upload one identity document (passport, national ID or driving licence) and one proof of
+  address (PDF/JPEG/PNG/WebP, 8 MB each);
+- submit the file for review; the page shows the status, the documents and the review history;
+- after a rejection or an information request, upload replacements and submit again.
+
+Operators review from the client page in the console. Only a file in `UNDER_REVIEW` can be
+approved, rejected or sent back for more information; a rejection requires a reason that the
+client sees. Every transition writes an `app_kyc_events` row and an audit entry, and the account's
+`kycStatus` is the single source of truth for the rest of the portal. A status-change email is sent
+to the client in their preferred language (best effort: a mail failure never rolls back a
+decision).
+
+Documents never live in Postgres: `storagePath` points at a private object
+(`client-documents` bucket) or at `.data/kyc/` in development. Downloads go through
+`/api/kyc/documents/:id`, which checks that the caller owns the file (or is an operator) before
+issuing a 10-minute signed URL or streaming the local file.
+
+Uploads are content-checked before anything is written: the file signature must match the declared
+MIME type, so a renamed executable cannot pass as a PDF. With `CLAMAV_HOST` configured the bytes are
+also streamed to ClamAV (`INSTREAM`) and an infected file is refused. Without a scanner the row
+records `SKIPPED`; set `KYC_REQUIRE_SCAN=1` to refuse uploads instead of accepting them unscanned.
+
+The review form accepts an optional document expiry. A document past that date is shown as
+“已过期”, and an approval that still rests on an expired document is refused with
+`KYC_DOCUMENT_EXPIRED` until a replacement is uploaded or a new date is recorded.
+
+KYC requires `DATABASE_URL`; without it the page reports that verification is unavailable instead
+of accepting uploads that cannot be recorded.
+
+## Beneficiaries and statements
+
+`/client/beneficiaries` keeps a payee register. A new payee carries a 24-hour cooling period;
+the transfer form lists only cooled records as selectable, and the server re-checks the saved
+record (the client-number input is not trusted). Adding, removing and using a payee are audited.
+
+`/client/statements` generates a PDF for a closed month. Opening and closing balances are summed
+from the client's postings, so a statement is derived from the ledger rather than from today's
+balance. The PDF is stored privately (same bucket/local fallback as KYC) and served by
+`/api/statements/:id` after an ownership check.
+
+The PDF embeds Noto Sans SC from `@fontsource/noto-sans-sc`, so Chinese, Japanese and Spanish text
+render without a system font; `next.config.mjs` includes that file in the output trace. If the font
+is missing, the document falls back to Helvetica.
+
+Statements can also be produced on a schedule. `POST /api/internal/maintenance` (Bearer
+`CRON_SECRET`, or `HEALTH_TOKEN` as a fallback) generates the previous closed month for every client
+with postings, once per period, and emails the client that the statement is ready. It then deletes
+archives older than `STATEMENT_RETENTION_MONTHS` (default 24) — file first, row second. Set
+`STATEMENT_AUTO=0` to keep the endpoint for approvals and cleanup only. Run it from a scheduler, or
+locally with the app running:
+
+```bash
+npm run maintenance:run
+```
+
+## Dual approval (maker-checker)
+
+`DUAL_APPROVAL_THRESHOLD` (base-currency amount, default `10000`, `0` disables) makes operator
+actions of that size require a second, different operator:
+
+- approving a transfer above the threshold creates an approval instead of settling it;
+- crediting or debiting an account above the threshold creates an approval instead of posting;
+- the requester cannot confirm their own request; `/admin/approvals` lists the queue;
+- confirming claims the row (`PENDING -> PROCESSING`), executes the action, then marks it
+  `APPROVED`; a failed execution returns it to `PENDING`;
+- rejecting a transfer approval also releases the client's hold;
+- balance adjustments use `approval:<id>` as the ledger idempotency key, so a retry cannot post
+  the same movement twice.
+
+Every step writes an audit entry (`approval.request`, `approval.confirm`, `approval.reject`).
+
+Open approvals expire after `DUAL_APPROVAL_TTL_HOURS` (default 24). Opening the queue runs the
+maintenance pass: a stuck `PROCESSING` claim is released after 30 minutes, an expired transfer
+approval releases the client's hold, and a single reminder email goes to the other operators after
+`DUAL_APPROVAL_REMIND_HOURS` (default 12). `/admin/approvals/history` lists the completed decisions.
+The same pass runs from the scheduler endpoint, so approvals still expire on a quiet day.
+
+## Client event emails
+
+`sendClientEvent` sends best-effort transactional mail in the client's preferred language:
+
+- account frozen (with the reason) and unfrozen;
+- payee added (with the end of the cooling period) and removed;
+- transfer settled or rejected (with amount and reason);
+- monthly statement ready.
+
+A client transfer at or above `LARGE_TRANSFER_ALERT` (default `50000`, `0` disables) also sends the
+operators a short “待审批” alert with a link to the queue.
+
+Every call is wrapped: a mail outage is logged and never rolls back the freeze, the transfer or the
+statement that has already been committed.
+
+## Permission E2E
+
+`npm run test:e2e` starts the production build on port 3399, creates two clients with real session
+rows and signed cookies, then checks the HTTP surface:
+
+- `/api/health` is public and returns only `{ ok }`;
+- `/client` redirects without a session and renders with one;
+- `/api/support/threads` is operator-only;
+- a client cannot read another client's KYC document (403) or statement (404);
+- support messages are scoped to the session client even when `clientId` is supplied;
+- a client cookie cannot enter `/admin`.
+
+It seeds tagged rows and removes them in `finally`, so it is safe to run against a development
+database. CI runs it after `next build` against the PostgreSQL service container.
+
+## Ledger integrity
+
+Money movements write a balanced journal entry (`app_ledger_entries`) and its legs
+(`app_postings`) in the same transaction as the balance update:
+
+- **DEBIT** increases a client balance, **CREDIT** decreases it.
+- Transfers move between two client accounts; deposits, withdrawals, trades and operator
+  adjustments use a named internal leg (`CASH_CLEARING`, `SECURITIES_CLEARING`, `ADJUSTMENTS`,
+  `OPENING_BALANCE`) so every entry has two sides.
+- Each entry carries an `idempotencyKey` (`txn:<id>` or `transfer:<id>`), so a retried
+  operation cannot post the same movement twice.
+- Existing balances are carried in as one `OPENING` entry per account by the migration.
+
+Money never passes through binary floating point on its way to a decision. User input is parsed
+into integer cents (`src/lib/money.ts`), sums and threshold comparisons run on cents, and only the
+rendered amount is converted back; the `Decimal(24,2)` columns receive a fixed two-decimal value.
+`0.1 + 0.2` therefore settles as `0.30`, and an amount exactly on the dual-approval threshold is
+treated as reaching it.
+
+`npm run ledger:reconcile` verifies the two invariants and exits non-zero when they break:
+
+1. every account's `balance` equals DEBIT minus CREDIT over its postings;
+2. every journal entry's debits equal its credits (and every entry has postings).
+
+Run it from a cron job or a deploy gate. The file store (no `DATABASE_URL`) writes balances
+directly and has no postings, which the script reports explicitly.
+
 The operational tables are namespaced `app_*` (`app_accounts`, `app_operators`,
 `app_bank_accounts`, `app_positions`, `app_transactions`, `app_notifications`). The remaining
 models in `prisma/schema.prisma` are the long-term design and are created but currently unused.
@@ -238,6 +442,7 @@ DIRECT_URL="postgresql://...:5432/postgres"
 ADMIN_EMAIL="ops@example.com"
 ADMIN_PASSWORD="<long unique password>"
 ADMIN_NAME="运营管理员"   # optional
+HEALTH_TOKEN="<long random token>"   # optional; unlocks /api/health diagnostics
 SUPABASE_SECRET_KEY="sb_secret_..."   # attachments; bucket is created on demand
 SUPABASE_URL="https://<project-ref>.supabase.co"   # optional, derived from DATABASE_URL
 ```

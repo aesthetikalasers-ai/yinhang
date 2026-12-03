@@ -13,6 +13,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fxRates, type Currency } from "@/lib/client-data";
+import { normalizeAmount } from "@/lib/money";
 import { instrumentBySymbol } from "./instruments";
 import { getDataDir } from "@/lib/storage/data-dir";
 
@@ -86,7 +87,17 @@ async function writeAll(data: Record<string, Ledger>): Promise<void> {
 const displayDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
-const round2 = (value: number) => Math.round(value * 100) / 100;
+const round2 = normalizeAmount;
+
+/**
+ * The account an internal transfer lands in. Clients normally hold a single
+ * current account, but older records may also carry a deposit account, so the
+ * "first account" is not a safe target: pick the current account explicitly.
+ */
+function primaryAccount(ledger: Ledger | undefined): LedgerAccount | null {
+  if (!ledger) return null;
+  return ledger.accounts.find((item) => item.type === "Current") ?? ledger.accounts[0] ?? null;
+}
 
 async function fileGetLedger(userId: string): Promise<Ledger> {
   const all = await readAll();
@@ -305,8 +316,11 @@ function fileAdjustBalance(
   userId: string,
   accountId: string,
   amount: number,
-  reference: string
+  reference: string,
+  idempotencyKey?: string
 ): Promise<LedgerTransaction> {
+  // The file store has no postings; the key is accepted for API parity.
+  void idempotencyKey;
   return locked(async () => {
     const all = await readAll();
     const ledger = all[userId];
@@ -422,7 +436,7 @@ function fileTransfer(
     if (target.id === userId) throw new Error("SAME_ACCOUNT");
 
     const targetLedger = all[target.id];
-    const to = targetLedger?.accounts[0];
+    const to = primaryAccount(targetLedger);
     if (!to) throw new Error("RECIPIENT_NOT_FOUND");
     if (to.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
 
@@ -487,7 +501,7 @@ async function fileResolveTransferRecipient(userId: string, toClientNumber: stri
   if (!target) throw new Error("RECIPIENT_NOT_FOUND");
   if (target.id === userId) throw new Error("SAME_ACCOUNT");
   const all = await readAll();
-  const account = all[target.id]?.accounts[0];
+  const account = primaryAccount(all[target.id]);
   if (!account) throw new Error("RECIPIENT_NOT_FOUND");
   return {
     clientNumber: target.clientNumber,
@@ -666,7 +680,7 @@ function fileReleaseTransfer(userId: string, transactionId: string): Promise<Led
 // ---------------------------------------------------------------------------
 
 function databaseEnabled(): boolean {
-  const url = process.env.DATABASE_URL ?? "";
+  const url = process.env.DATABASE_URL || process.env.DIRECT_URL || "";
   return /^postgres(ql)?:\/\//.test(url) && !url.includes("placeholder");
 }
 
@@ -707,10 +721,11 @@ export async function adjustBalance(
   userId: string,
   accountId: string,
   amount: number,
-  reference: string
+  reference: string,
+  idempotencyKey?: string
 ): Promise<LedgerTransaction> {
-  if (databaseEnabled()) return (await dbStore()).adjustBalance(userId, accountId, amount, reference);
-  return fileAdjustBalance(userId, accountId, amount, reference);
+  if (databaseEnabled()) return (await dbStore()).adjustBalance(userId, accountId, amount, reference, idempotencyKey);
+  return fileAdjustBalance(userId, accountId, amount, reference, idempotencyKey);
 }
 
 export async function ensureClientAccount(userId: string): Promise<LedgerAccount> {

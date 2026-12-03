@@ -13,6 +13,14 @@ export type TokenPayload = {
   uid: string;
   /** Expiry, epoch milliseconds. */
   exp: number;
+  /**
+   * Token id. Required for every session issued from now on: the session store
+   * checks that this id has not been revoked, which is what makes sign-out
+   * immediate instead of "when the cookie expires".
+   */
+  jti?: string;
+  /** Carried through the MFA challenge so "remember this device" survives it. */
+  remember?: boolean;
 };
 
 const MIN_SECRET_LENGTH = 32;

@@ -8,7 +8,7 @@ import { getSessionUser } from "@/lib/auth/user";
 import { getI18n } from "@/lib/i18n";
 
 export const metadata = {
-  title: "Open an account · Mizuho Bank"
+  title: "Open an account"
 };
 
 export default async function RegisterPage() {

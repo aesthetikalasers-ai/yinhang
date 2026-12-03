@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { TransactionsTable } from "@/components/transactions-table";
@@ -8,6 +9,11 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { clientFor } from "@/lib/i18n/client-copy";
 import { translateTransactionDescription } from "@/lib/i18n/tx-description";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.transactions") };
+}
 
 export default async function ClientTransactionsPage() {
   const [{ transactions, client }, { locale, t }] = await Promise.all([

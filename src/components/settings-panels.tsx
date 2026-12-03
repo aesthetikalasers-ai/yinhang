@@ -112,7 +112,7 @@ export function SessionsPanel({
   caption = "Devices currently signed in",
   currentLabel = "This device",
   signOutLabel = "Sign out",
-  signedOutLabel = "{device} signed out.",
+  signOutAction,
   footnote
 }: {
   sessions: SessionRow[];
@@ -120,17 +120,10 @@ export function SessionsPanel({
   caption?: string;
   currentLabel?: string;
   signOutLabel?: string;
-  signedOutLabel?: string;
+  /** Server action that revokes the posted `sessionId`. */
+  signOutAction?: (formData: FormData) => void | Promise<void>;
   footnote?: string;
 }) {
-  const [items, setItems] = useState(sessions);
-  const [notice, setNotice] = useState("");
-
-  const signOut = (session: SessionRow) => {
-    setItems((current) => current.filter((item) => item.id !== session.id));
-    setNotice(signedOutLabel.replace("{device}", session.device));
-  };
-
   return (
     <section className="panel session-panel">
       <div className="panel-head">
@@ -141,7 +134,7 @@ export function SessionsPanel({
         <Smartphone size={16} className="muted-icon" aria-hidden="true" />
       </div>
       <ul className="session-list">
-        {items.map((session) => (
+        {sessions.map((session) => (
           <li key={session.id}>
             <span className="session-device"><Smartphone size={15} aria-hidden="true" /></span>
             <div>
@@ -154,13 +147,15 @@ export function SessionsPanel({
             </div>
             {session.current ? (
               <span className="session-current"><Check size={12} aria-hidden="true" /> {currentLabel}</span>
-            ) : (
-              <button className="row-action" type="button" onClick={() => signOut(session)}>{signOutLabel}</button>
-            )}
+            ) : signOutAction ? (
+              <form action={signOutAction}>
+                <input type="hidden" name="sessionId" value={session.id} />
+                <button className="row-action" type="submit">{signOutLabel}</button>
+              </form>
+            ) : null}
           </li>
         ))}
       </ul>
-      {notice && <p className="inline-notice" role="status">{notice}</p>}
       {footnote && <p className="settings-footnote">{footnote}</p>}
     </section>
   );

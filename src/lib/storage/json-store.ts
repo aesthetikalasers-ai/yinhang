@@ -13,6 +13,11 @@
  * fallback. The table is created on first use, so a fresh database needs no
  * manual step.
  *
+ * A configured database is never silently replaced by the file: if Postgres is
+ * selected and a read or write fails, the error surfaces. Falling back would
+ * show one backend's data next to another backend's writes, which is worse than
+ * a visible failure for balances, approvals and audit rows.
+ *
  * Concurrency note: a write replaces the whole document, exactly like the file
  * it replaces. Each module already serialises its own writes through a queue,
  * which is sufficient for a single instance; across instances the last writer
@@ -70,25 +75,21 @@ async function selectScope(scope: string): Promise<Array<{ payload: unknown }>> 
 
 export async function readJson<T>(scope: string, fallback: T): Promise<T> {
   if (isDatabaseConfigured()) {
+    let rows: Array<{ payload: unknown }>;
     try {
-      let rows: Array<{ payload: unknown }>;
-      try {
-        // No DDL on the read path: `CREATE TABLE IF NOT EXISTS` still takes a
-        // lock, and concurrent renders would queue behind it. The table is
-        // created by the migration, or on the first write below.
-        rows = await selectScope(scope);
-      } catch (error) {
-        if (!isMissingTable(error)) throw error;
-        await ensureTable();
-        rows = await selectScope(scope);
-      }
-      if (rows.length === 0) return fallback;
-      const payload = rows[0].payload;
-      // Some drivers hand `jsonb` back as text; both shapes are accepted.
-      return (typeof payload === "string" ? JSON.parse(payload) : payload) as T;
+      // No DDL on the read path: `CREATE TABLE IF NOT EXISTS` still takes a
+      // lock, and concurrent renders would queue behind it. The table is
+      // created by the migration, or on the first write below.
+      rows = await selectScope(scope);
     } catch (error) {
-      console.error(`[json-store] read failed for "${scope}", falling back to file`, error);
+      if (!isMissingTable(error)) throw error;
+      await ensureTable();
+      rows = await selectScope(scope);
     }
+    if (rows.length === 0) return fallback;
+    const payload = rows[0].payload;
+    // Some drivers hand `jsonb` back as text; both shapes are accepted.
+    return (typeof payload === "string" ? JSON.parse(payload) : payload) as T;
   }
 
   try {
@@ -102,28 +103,24 @@ export async function readJson<T>(scope: string, fallback: T): Promise<T> {
 
 export async function writeJson<T>(scope: string, value: T): Promise<void> {
   if (isDatabaseConfigured()) {
-    try {
-      const upsert = () =>
-        prisma.$executeRawUnsafe(
-          `INSERT INTO ${TABLE} (scope, payload, updated_at)
-           VALUES ($1, $2::jsonb, now())
-           ON CONFLICT (scope)
-           DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-          scope,
-          JSON.stringify(value)
-        );
+    const upsert = () =>
+      prisma.$executeRawUnsafe(
+        `INSERT INTO ${TABLE} (scope, payload, updated_at)
+         VALUES ($1, $2::jsonb, now())
+         ON CONFLICT (scope)
+         DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+        scope,
+        JSON.stringify(value)
+      );
 
-      try {
-        await upsert();
-      } catch (error) {
-        if (!isMissingTable(error)) throw error;
-        await ensureTable();
-        await upsert();
-      }
-      return;
+    try {
+      await upsert();
     } catch (error) {
-      console.error(`[json-store] write failed for "${scope}", falling back to file`, error);
+      if (!isMissingTable(error)) throw error;
+      await ensureTable();
+      await upsert();
     }
+    return;
   }
 
   await ensureDataDir();

@@ -6,8 +6,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, Bell, Briefcase, MessageSquare, TrendingUp,
   LayoutDashboard, Settings,
-  Wallet, UserRound
+  Wallet, UserRound, ShieldCheck, Users, FileText
 } from "lucide-react";
+import { ToastProvider } from "@/components/ui/toast";
 import { SignOutButton } from "@/components/sign-out-button";
 import { BrandLockup } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -24,9 +25,12 @@ export type ShellUser = {
 const clientLinks = [
   { href: "/client", key: "nav.overview", icon: LayoutDashboard },
   { href: "/client/profile", key: "nav.profile", icon: UserRound },
+  { href: "/client/kyc", key: "nav.kyc", icon: ShieldCheck },
   { href: "/client/accounts", key: "nav.accounts", icon: Wallet },
   { href: "/client/portfolio", key: "nav.portfolio", icon: TrendingUp },
   { href: "/client/holdings", key: "nav.holdings", icon: Briefcase },
+  { href: "/client/beneficiaries", key: "nav.beneficiaries", icon: Users },
+  { href: "/client/statements", key: "nav.statements", icon: FileText },
   { href: "/client/transactions", key: "nav.transactions", icon: Activity },
   { href: "/client/messages", key: "nav.messages", icon: MessageSquare },
   { href: "/client/notifications", key: "nav.notifications", icon: Bell },
@@ -105,9 +109,10 @@ export function AppShellChrome({
   );
 
   return (
-    <div className="shell">
-      <a className="skip-link" href="#main-content">{t("action.skipToContent")}</a>
-      <aside className="sidebar">
+    <ToastProvider>
+      <div className="shell">
+        <a className="skip-link" href="#main-content">{t("action.skipToContent")}</a>
+        <aside className="sidebar">
         <Link href="/client" className="brand" aria-label="瑞穗银行 — Mizuho Bank">
           <BrandLockup caption={t("brand.privateWealth")} />
         </Link>
@@ -203,5 +208,6 @@ export function AppShellChrome({
         </main>
       </div>
     </div>
+    </ToastProvider>
   );
 }

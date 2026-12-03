@@ -1,12 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Briefcase, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
-import { Sparkline, WeightBar } from "@/components/charts";
+import { WeightBar } from "@/components/charts";
 import { TradePanel } from "@/components/trade-panel";
-import { fxAsOfIso, isBase } from "@/lib/client-data";
+import { HoldingsRegister } from "@/components/holdings-register";
+import { fxAsOfIso } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
-import { formatDate, formatMoney, formatPct, formatQty } from "@/lib/format";
+import { formatDate, formatMoney, formatPct } from "@/lib/format";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { bankingFor } from "@/lib/i18n/banking-copy";
 import type { MessageKey } from "@/lib/i18n/messages/en";
@@ -19,6 +21,11 @@ const ASSET_CLASS_KEYS: Record<string, MessageKey> = {
   Commodity: "asset.commodity",
   Cash: "asset.cash"
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.holdings") };
+}
 
 export default async function ClientHoldingsPage({
   searchParams
@@ -45,7 +52,12 @@ export default async function ClientHoldingsPage({
     }, new Map<string, number>())
   ).sort((a, b) => b[1] - a[1]);
 
-  const cashAccounts = accounts.filter((account) => account.type === "Current");
+  // The panel displays one amount without a currency, so only the accounts in
+  // the client's base currency are counted. Adding a EUR balance to a USD one
+  // would make the buying-power check wrong.
+  const cashAccounts = accounts.filter(
+    (account) => account.type === "Current" && account.currency === client.baseCurrency
+  );
   const availableCash = cashAccounts.reduce((sum, account) => sum + account.available, 0);
   const fxDate = formatDate(fxAsOfIso, locale);
   const assetLabel = (key: string) => t(ASSET_CLASS_KEYS[key] ?? "asset.cash");
@@ -167,73 +179,43 @@ export default async function ClientHoldingsPage({
         </span>
       </div>
 
-      <section className="panel table-panel">
-        {holdings.length === 0 ? (
-          <div className="module-empty">
-            <span className="empty-icon"><Briefcase size={18} aria-hidden="true" /></span>
-            <p className="empty-title">{copy.holdings.emptyTitle}</p>
-            <p className="empty-copy">{copy.holdings.emptyBody}</p>
-            <div className="empty-actions">
-              <Link className="row-action" href="/client/accounts">{copy.holdings.fundAccount}</Link>
-            </div>
-          </div>
-        ) : (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">{copy.holdings.instrument}</th>
-                  <th scope="col">{copy.holdings.assetClass}</th>
-                  <th scope="col" className="num">{copy.holdings.quantity}</th>
-                  <th scope="col" className="num">{copy.holdings.price}</th>
-                  <th scope="col" className="num">{copy.holdings.marketValue}</th>
-                  <th scope="col" className="num">{copy.holdings.weight}</th>
-                  <th scope="col" className="num">{copy.holdings.day}</th>
-                  <th scope="col">{copy.holdings.trend}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {holdings.map((holding) => (
-                  <tr
-                    key={holding.symbol}
-                    id={`position-${encodeURIComponent(holding.symbol)}`}
-                    className="data-row"
-                  >
-                    <td>
-                      <span className="cell-primary">{holding.symbol}</span>
-                      <span className="cell-muted">{holding.name}</span>
-                    </td>
-                    <td data-label={copy.holdings.assetClass}>{assetLabel(holding.assetClass)}</td>
-                    <td className="num" data-label={copy.holdings.quantity}>{formatQty(holding.quantity)}</td>
-                    <td className="num" data-label={copy.holdings.price}>{holding.price.toFixed(2)}</td>
-                    <td className="num strong" data-label={copy.holdings.marketValue}>
-                      {formatMoney(holding.value, holding.currency)}
-                      {!isBase(holding.currency) && (
-                        <span className="amount-base">≈ {formatMoney(holding.baseValue)}</span>
-                      )}
-                    </td>
-                    <td className="num" data-label={copy.holdings.weight}>{holding.weight.toFixed(1)}%</td>
-                    <td
-                      className={`num ${holding.dayChangePct > 0 ? "positive" : holding.dayChangePct < 0 ? "negative" : ""}`}
-                      data-label={copy.holdings.day}
-                    >
-                      {formatPct(holding.dayChangePct)}
-                    </td>
-                    <td>
-                      <Sparkline
-                        values={[holding.price * 0.96, holding.price * 0.985, holding.price * 0.97, holding.price * 1.01, holding.price * 0.995, holding.price]}
-                        positive={holding.dayChangePct >= 0}
-                        width={72}
-                        height={22}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <HoldingsRegister
+        labels={{
+          instrument: copy.holdings.instrument,
+          assetClass: copy.holdings.assetClass,
+          quantity: copy.holdings.quantity,
+          price: copy.holdings.price,
+          marketValue: copy.holdings.marketValue,
+          weight: copy.holdings.weight,
+          day: copy.holdings.day,
+          trend: copy.holdings.trend,
+          costBasis: copy.holdings.costBasis,
+          baseValue: copy.holdings.baseValue,
+          unrealised: copy.holdings.unrealised,
+          search: copy.holdings.search,
+          all: copy.holdings.all,
+          clear: copy.holdings.clear,
+          export: copy.holdings.export,
+          noMatch: copy.holdings.noMatch,
+          emptyTitle: copy.holdings.emptyTitle,
+          emptyBody: copy.holdings.emptyBody,
+          fundAccount: copy.holdings.fundAccount
+        }}
+        rows={holdings.map((holding) => ({
+          symbol: holding.symbol,
+          name: holding.name,
+          assetClass: holding.assetClass,
+          assetClassLabel: assetLabel(holding.assetClass),
+          quantity: holding.quantity,
+          price: holding.price,
+          value: holding.value,
+          baseValue: holding.baseValue,
+          weight: holding.weight,
+          dayChangePct: holding.dayChangePct,
+          currency: holding.currency,
+          costBase: holding.costBase
+        }))}
+      />
 
       <div className="section-heading">
         <div>

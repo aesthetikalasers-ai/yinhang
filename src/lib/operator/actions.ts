@@ -1,16 +1,33 @@
 "use server";
 
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { verifyPassword } from "@/lib/auth/password";
 import { listUsers, setUserActive, setUserFrozen, updateUserProfile } from "@/lib/auth/store";
-import { adjustBalance, getLedger, releaseTransfer, settleTransfer } from "@/lib/ledger/store";
+import { adjustBalance, getLedger } from "@/lib/ledger/store";
+import { revokeSubjectSessions } from "@/lib/auth/session-store";
 import { createNotices, type NoticeLevel } from "@/lib/notification/store";
 import { updateClientControls } from "@/lib/client-controls/store";
 import { recordAudit } from "@/lib/audit/store";
-import { getTransferRequest, markTransferApproved, markTransferRejected } from "@/lib/transfers/store";
+import { isDatabaseConfigured } from "@/lib/db";
+import { resetMfa } from "@/lib/mfa/store";
+import { formatMoney } from "@/lib/format";
+import { minorToAmount, parseAmountToMinor } from "@/lib/money";
+import { sendClientEvent } from "@/lib/notification/events";
+import { approveTransferRequest, getTransferRequest, rejectTransferRequest } from "@/lib/transfers/store";
+import { requiresDualApproval } from "./approval-policy";
+import {
+  claimApproval,
+  createApproval,
+  findOpenApproval,
+  finishApproval,
+  releaseApproval,
+  rejectPendingApproval
+} from "./approvals";
 import { getOperator } from "./current";
+import { createOperatorMfaChallenge } from "./mfa-challenge";
+import { hasActiveMfa } from "@/lib/mfa/store";
 import { createOperatorSession, destroyOperatorSession } from "./session";
 import { environmentOperator, findOperatorByEmail, normalizeOperatorEmail } from "./store";
 
@@ -35,11 +52,19 @@ function sameSecret(given: string, expected: string): boolean {
  * flow takes over. The password is still stored as a scrypt hash — the
  * environment variable is only read at sign-in time.
  */
-async function signInWithEnvironment(email: string, password: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+export async function signInWithEnvironment(
+  email: string,
+  password: string
+): Promise<{ ok: true } | { ok: false; reason: string }> {
   const operator = environmentOperator();
   if (!operator) return { ok: false, reason: "unset" };
   if (email !== operator.email) return { ok: false, reason: "mismatch" };
   if (!sameSecret(password, process.env.ADMIN_PASSWORD ?? "")) return { ok: false, reason: "mismatch" };
+
+  if (isDatabaseConfigured() && (await hasActiveMfa(operator.id, "operator"))) {
+    await createOperatorMfaChallenge(operator.id);
+    redirect("/admin/mfa");
+  }
 
   await createOperatorSession(operator.id);
   return { ok: true };
@@ -63,6 +88,12 @@ export async function operatorSignIn(
     return { error: "邮箱或密码不正确。" };
   }
 
+  // Highest-privilege surface: a password alone is not enough once enrolled.
+  if (isDatabaseConfigured() && (await hasActiveMfa(operator.id, "operator"))) {
+    await createOperatorMfaChallenge(operator.id);
+    redirect("/admin/mfa");
+  }
+
   await createOperatorSession(operator.id);
   redirect("/admin");
 }
@@ -83,6 +114,9 @@ export async function freezeClient(formData: FormData): Promise<void> {
   if (!reason) redirect("/admin?error=reason");
 
   await setUserFrozen(userId, reason);
+  // A freeze must take effect immediately, not when the current cookie expires:
+  // every session of the client is revoked before the operator sees the result.
+  await revokeSubjectSessions(userId, "client");
   await recordAudit({
     actorId: operator.id,
     actorEmail: operator.email,
@@ -93,6 +127,7 @@ export async function freezeClient(formData: FormData): Promise<void> {
     targetLabel: userId,
     detail: reason
   });
+  await sendClientEvent(userId, "account.frozen", { reason });
   revalidatePath("/admin");
   revalidatePath(`/admin/clients/${userId}`);
   revalidatePath("/client");
@@ -116,16 +151,50 @@ export async function unfreezeClient(formData: FormData): Promise<void> {
     targetLabel: userId,
     detail: "Access restored"
   });
+  await sendClientEvent(userId, "account.unfrozen");
   revalidatePath("/admin");
   revalidatePath(`/admin/clients/${userId}`);
   revalidatePath("/client");
+}
+
+/**
+ * Operator escape hatch for a lost authenticator.
+ *
+ * Clears every enrolled factor and recovery code; the client signs in with the
+ * password only and can enrol again. The secret is never shown to the operator,
+ * and the reason is written to the audit trail.
+ */
+export async function resetClientMfa(formData: FormData): Promise<void> {
+  const operator = await getOperator();
+  if (!operator) redirect("/admin/login");
+
+  const userId = String(formData.get("userId") ?? "").trim();
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!userId) redirect("/admin?error=client");
+  if (reason.length < 3) redirect(`/admin/clients/${userId}?error=reason`);
+  if (!isDatabaseConfigured()) redirect(`/admin/clients/${userId}?error=mfa`);
+
+  const count = await resetMfa(userId);
+  await recordAudit({
+    actorId: operator.id,
+    actorEmail: operator.email,
+    actorName: operator.displayName,
+    action: "client.mfa_reset",
+    targetType: "client",
+    targetId: userId,
+    targetLabel: userId,
+    detail: `${count} method(s) disabled · ${reason}`
+  });
+  revalidatePath(`/admin/clients/${userId}`);
+  revalidatePath("/client/settings");
+  revalidatePath("/client/settings/mfa");
+  redirect(`/admin/clients/${userId}?ok=mfa`);
 }
 
 // ---------------------------------------------------------------------------
 // Client record maintenance
 // ---------------------------------------------------------------------------
 
-const KYC_VALUES = ["not_started", "pending", "verified", "rejected"] as const;
 const NOTICE_LEVELS: NoticeLevel[] = ["info", "warning", "critical"];
 
 /** Trimmed form value, or null when the field was submitted empty. */
@@ -147,9 +216,6 @@ export async function updateClientProfile(formData: FormData): Promise<void> {
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
 
-  const kyc = String(formData.get("kycStatus") ?? "");
-  const kycStatus = KYC_VALUES.find((value) => value === kyc);
-
   try {
     await updateUserProfile(userId, {
       displayName,
@@ -160,8 +226,7 @@ export async function updateClientProfile(formData: FormData): Promise<void> {
       countryOfResidence: optionalText(formData, "countryOfResidence"),
       advisor: optionalText(formData, "advisor"),
       riskProfile: optionalText(formData, "riskProfile"),
-      preferredLanguage: String(formData.get("preferredLanguage") ?? "").trim() || "English",
-      ...(kycStatus ? { kycStatus } : {})
+      preferredLanguage: String(formData.get("preferredLanguage") ?? "").trim() || "English"
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
@@ -172,7 +237,6 @@ export async function updateClientProfile(formData: FormData): Promise<void> {
     userId,
     {
       segment: String(formData.get("segment") ?? "").trim() || "Private Client",
-      mfaEnabled: formData.get("mfaEnabled") === "on",
       accountsFrozen: formData.get("accountsFrozen") === "on",
       tradingFrozen: formData.get("tradingFrozen") === "on",
       restrictionReason: optionalText(formData, "restrictionReason")
@@ -188,7 +252,7 @@ export async function updateClientProfile(formData: FormData): Promise<void> {
     targetType: "client",
     targetId: userId,
     targetLabel: displayName,
-    detail: `KYC ${kycStatus ?? "unchanged"} · segment ${controls.segment} · MFA ${controls.mfaEnabled ? "on" : "off"} · accounts ${controls.accountsFrozen ? "frozen" : "open"} · trading ${controls.tradingFrozen ? "frozen" : "open"}`
+    detail: `segment ${controls.segment} · accounts ${controls.accountsFrozen ? "frozen" : "open"} · trading ${controls.tradingFrozen ? "frozen" : "open"}`
   });
 
   revalidatePath("/admin");
@@ -213,13 +277,14 @@ export async function adjustClientBalance(formData: FormData): Promise<void> {
   if (!accountId) redirect(`/admin/clients/${userId}?error=account`);
 
   const direction = String(formData.get("direction") ?? "credit") === "debit" ? "debit" : "credit";
-  const amount = Number(String(formData.get("amount") ?? "").replace(/,/g, ""));
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const amountMinor = parseAmountToMinor(formData.get("amount"), {
+    allowZero: false,
+    maxMinor: 25_000_000 * 100
+  });
+  if (amountMinor === null) {
     redirect(`/admin/clients/${userId}?error=amount`);
   }
-  if (amount > 25_000_000) {
-    redirect(`/admin/clients/${userId}?error=amount`);
-  }
+  const amount = minorToAmount(amountMinor);
 
   const reference = String(formData.get("reference") ?? "").trim();
   if (reference.length < 3) {
@@ -228,9 +293,47 @@ export async function adjustClientBalance(formData: FormData): Promise<void> {
 
   const ledger = await getLedger(userId);
   const account = ledger.accounts.find((item) => item.id === accountId);
+  const signedAmount = direction === "debit" ? -amount : amount;
+  const currency = account?.currency ?? "USD";
+
+  if (requiresDualApproval(amount, currency)) {
+    const targetId = `adjust:${createHash("sha256")
+      .update(`${userId}|${accountId}|${signedAmount.toFixed(2)}|${reference}`)
+      .digest("hex")
+      .slice(0, 32)}`;
+
+    const existing = await findOpenApproval("BALANCE_ADJUSTMENT", targetId);
+    if (existing) {
+      redirect(`/admin/clients/${userId}?error=approvalwait`);
+    }
+
+    const approval = await createApproval({
+      type: "BALANCE_ADJUSTMENT",
+      targetId,
+      payload: { userId, accountId, amount: signedAmount, reference },
+      amount,
+      currency,
+      requestedById: operator.id,
+      requestedByName: operator.displayName
+    });
+
+    await recordAudit({
+      actorId: operator.id,
+      actorEmail: operator.email,
+      actorName: operator.displayName,
+      action: "approval.request",
+      targetType: "approval",
+      targetId: approval.id,
+      targetLabel: `${direction} ${amount.toFixed(2)} ${currency}`,
+      detail: "balance adjustment above dual-approval threshold"
+    }).catch(() => undefined);
+
+    revalidatePath("/admin/approvals");
+    redirect(`/admin/clients/${userId}?ok=approval`);
+  }
 
   try {
-    await adjustBalance(userId, accountId, direction === "debit" ? -amount : amount, reference);
+    await adjustBalance(userId, accountId, signedAmount, reference);
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     const key =
@@ -298,20 +401,123 @@ export async function approveTransfer(formData: FormData): Promise<void> {
   if (!operator) redirect("/admin/login");
 
   const requestId = String(formData.get("requestId") ?? "").trim();
-  const request = requestId ? await getTransferRequest(requestId) : null;
-  if (!request || request.status !== "PENDING") redirect("/admin/transfers?error=state");
-  if (!request.holdTransactionId) redirect("/admin/transfers?error=hold");
+  if (!requestId) redirect("/admin/transfers?error=state");
 
-  try {
-    await settleTransfer(request.clientId, request.holdTransactionId, request.toClientNumber);
-  } catch (error) {
-    const code = error instanceof Error ? error.message : "";
-    const key =
-      code === "INSUFFICIENT_FUNDS" ? "funds" : code === "TRANSFER_NOT_PENDING" ? "state" : "settle";
-    redirect(`/admin/transfers?error=${key}`);
+  const pendingRequest = await getTransferRequest(requestId);
+  if (!pendingRequest || pendingRequest.status !== "PENDING") {
+    redirect("/admin/transfers?error=state");
   }
 
-  await markTransferApproved(request.id, operator.email);
+  // Above the threshold a second, different operator has to confirm.
+  if (requiresDualApproval(pendingRequest.amount, pendingRequest.currency)) {
+    const open = await findOpenApproval("TRANSFER", requestId);
+
+    if (!open) {
+      const approval = await createApproval({
+        type: "TRANSFER",
+        targetId: requestId,
+        payload: {
+          requestId,
+          clientNumber: pendingRequest.clientNumber,
+          toClientNumber: pendingRequest.toClientNumber,
+          reference: pendingRequest.reference
+        },
+        amount: pendingRequest.amount,
+        currency: pendingRequest.currency,
+        requestedById: operator.id,
+        requestedByName: operator.displayName
+      });
+
+      await recordAudit({
+        actorId: operator.id,
+        actorEmail: operator.email,
+        actorName: operator.displayName,
+        action: "approval.request",
+        targetType: "approval",
+        targetId: approval.id,
+        targetLabel: `${pendingRequest.clientNumber} → ${pendingRequest.toClientNumber}`,
+        detail: `${pendingRequest.amount.toFixed(2)} ${pendingRequest.currency} · second approver required`
+      }).catch(() => undefined);
+
+      revalidatePath("/admin/approvals");
+      redirect("/admin/transfers?ok=approval");
+    }
+
+    if (open.requestedById === operator.id) redirect("/admin/transfers?error=selfapprove");
+    if (open.status === "PROCESSING") redirect("/admin/transfers?error=processing");
+
+    const claimed = await claimApproval(open.id, operator.id, operator.displayName);
+    if (!claimed) redirect("/admin/transfers?error=claim");
+
+    const decision = await approveTransferRequest(requestId, operator.email);
+    if (!decision.ok) {
+      await releaseApproval(open.id);
+      const key =
+        decision.error === "FUNDS"
+          ? "funds"
+          : decision.error === "HOLD"
+            ? "hold"
+            : decision.error === "STATE"
+              ? "state"
+              : "settle";
+      redirect(`/admin/transfers?error=${key}`);
+    }
+
+    await finishApproval(open.id, "APPROVED", null);
+    const request = decision.request;
+
+    await recordAudit({
+      actorId: operator.id,
+      actorEmail: operator.email,
+      actorName: operator.displayName,
+      action: "approval.confirm",
+      targetType: "approval",
+      targetId: open.id,
+      targetLabel: `${request.clientNumber} → ${request.toClientNumber}`,
+      detail: `second approver · ${request.amount.toFixed(2)} ${request.currency}`
+    }).catch(() => undefined);
+
+    await recordAudit({
+      actorId: operator.id,
+      actorEmail: operator.email,
+      actorName: operator.displayName,
+      action: "transfer.approve",
+      targetType: "transfer",
+      targetId: request.id,
+      targetLabel: `${request.clientNumber} → ${request.toClientNumber}`,
+      detail: `${request.amount.toFixed(2)} ${request.currency} · ${request.reference || "no reference"}`
+    });
+
+    await sendClientEvent(request.clientId, "transfer.settled", {
+      amount: formatMoney(request.amount, request.currency),
+      reference: request.reference
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/transfers");
+    revalidatePath("/admin/approvals");
+    revalidatePath(`/admin/clients/${request.clientId}`);
+    revalidatePath("/client");
+    revalidatePath("/client/accounts");
+    revalidatePath("/client/transactions");
+    redirect("/admin/transfers?ok=approved");
+  }
+
+  // Settlement and "APPROVED" are one commit, so a crash in between can no
+  // longer leave money moved but the request still pending.
+  const decision = await approveTransferRequest(requestId, operator.email);
+  if (!decision.ok) {
+    const key =
+      decision.error === "FUNDS"
+        ? "funds"
+        : decision.error === "HOLD"
+          ? "hold"
+          : decision.error === "STATE"
+            ? "state"
+            : "settle";
+    redirect(`/admin/transfers?error=${key}`);
+  }
+  const request = decision.request;
   await recordAudit({
     actorId: operator.id,
     actorEmail: operator.email,
@@ -321,6 +527,11 @@ export async function approveTransfer(formData: FormData): Promise<void> {
     targetId: request.id,
     targetLabel: `${request.clientNumber} → ${request.toClientNumber}`,
     detail: `${request.amount.toFixed(2)} ${request.currency} · ${request.reference || "no reference"}`
+  });
+
+  await sendClientEvent(request.clientId, "transfer.settled", {
+    amount: formatMoney(request.amount, request.currency),
+    reference: request.reference
   });
 
   revalidatePath("/admin");
@@ -340,18 +551,22 @@ export async function rejectTransfer(formData: FormData): Promise<void> {
   const requestId = String(formData.get("requestId") ?? "").trim();
   const reason = String(formData.get("reason") ?? "").trim();
   if (!reason) redirect("/admin/transfers?error=reason");
+  if (!requestId) redirect("/admin/transfers?error=state");
 
-  const request = requestId ? await getTransferRequest(requestId) : null;
-  if (!request || request.status !== "PENDING") redirect("/admin/transfers?error=state");
-  if (!request.holdTransactionId) redirect("/admin/transfers?error=hold");
+  // Releasing the hold and marking the request REJECTED happen in one commit.
+  const decision = await rejectTransferRequest(requestId, operator.email, reason);
+  if (!decision.ok) {
+    redirect(`/admin/transfers?error=${decision.error === "STATE" ? "state" : "release"}`);
+  }
+  const request = decision.request;
 
-  try {
-    await releaseTransfer(request.clientId, request.holdTransactionId);
-  } catch {
-    redirect("/admin/transfers?error=release");
+  const open = await findOpenApproval("TRANSFER", requestId);
+  if (open && open.status === "PENDING") {
+    await rejectPendingApproval(open.id, operator.id, operator.displayName, reason).catch(
+      () => undefined
+    );
   }
 
-  await markTransferRejected(request.id, operator.email, reason);
   await recordAudit({
     actorId: operator.id,
     actorEmail: operator.email,
@@ -361,6 +576,11 @@ export async function rejectTransfer(formData: FormData): Promise<void> {
     targetId: request.id,
     targetLabel: `${request.clientNumber} → ${request.toClientNumber}`,
     detail: `${request.amount.toFixed(2)} ${request.currency} · ${reason}`
+  });
+
+  await sendClientEvent(request.clientId, "transfer.rejected", {
+    amount: formatMoney(request.amount, request.currency),
+    reason
   });
 
   revalidatePath("/admin");

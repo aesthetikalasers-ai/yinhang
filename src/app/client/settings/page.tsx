@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { ProfilePreferencesForm } from "@/components/profile/profile-preferences-form";
+import { ChangePasswordForm } from "@/components/auth/password-forms";
 import {
   PreferencesPanel,
   SecurityPanel,
@@ -9,10 +12,16 @@ import {
   type SecurityRow,
   type SessionRow
 } from "@/components/settings-panels";
-import { getRequestContext } from "@/lib/audit/request-context";
+import { describeUserAgent } from "@/lib/audit/request-context";
+import { getSessionUser } from "@/lib/auth/user";
+import { readSession } from "@/lib/auth/session";
+import { hashTokenId, listActiveSessions } from "@/lib/auth/session-store";
+import { revokeSessionAction } from "@/lib/auth/session-actions";
 import { getClientDataset } from "@/lib/client-dataset";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { clientFor } from "@/lib/i18n/client-copy";
+import { passwordCopyFor } from "@/lib/i18n/password-copy";
+import { mfaCopyFor } from "@/lib/i18n/mfa-copy";
 
 /** The bank's service time zone; shown readably instead of the IANA identifier. */
 const TIME_ZONE = "Asia/Singapore";
@@ -58,12 +67,20 @@ function formatStamp(iso: string | null, locale: string): string | null {
   }).format(parsed);
 }
 
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.settings") };
+}
+
 export default async function ClientSettingsPage() {
   const [{ client }, { locale, t }] = await Promise.all([getClientDataset(), getI18n()]);
-  const context = await getRequestContext();
+  const [user, current] = await Promise.all([getSessionUser(), readSession()]);
   const copy = clientFor(locale).settings;
+  const passwordCopy = passwordCopyFor(locale);
+  const mfaCopy = mfaCopyFor(locale);
+  // The dataset already resolves the enrolled factor; no second query here.
+  const mfaActive = client.mfaEnabled;
   const zone = timeZoneLabel(TIME_ZONE, locale);
-  const signedIn = formatStamp(client.lastLoginAt, locale);
 
   const preferences: PreferenceRow[] = [
     { label: copy.statementDelivery, value: copy.deliveryInboxEmail, icon: "bell" },
@@ -78,13 +95,6 @@ export default async function ClientSettingsPage() {
       value: copy.passwordValue,
       action: copy.change,
       detail: securityDetail(copy.password),
-      note: copy.securityRowNote
-    },
-    {
-      label: copy.mfa,
-      value: client.mfaEnabled ? copy.enabled : copy.notConfigured,
-      action: copy.manage,
-      detail: securityDetail(copy.mfa),
       note: copy.securityRowNote
     },
     {
@@ -103,20 +113,27 @@ export default async function ClientSettingsPage() {
     }
   ];
 
-  const sessionLines = [
-    { label: copy.deviceLine, value: `${context.browser} · ${context.platform}` },
-    { label: copy.signedInLine, value: signedIn ?? t("shared.notAvailable") },
-    ...(context.ip ? [{ label: copy.addressLine, value: context.ip }] : [])
-  ];
+  const currentDeviceLabel =
+    locale === "zh" ? "当前浏览器" : locale === "ja" ? "このブラウザ" : locale === "es" ? "Este navegador" : "This browser";
+  const currentHash = current ? hashTokenId(current.jti) : null;
+  const activeSessions = user ? await listActiveSessions(user.id, "client") : [];
 
-  const sessions: SessionRow[] = [
-    {
-      id: "s-1",
-      device: locale === "zh" ? "当前浏览器" : locale === "ja" ? "このブラウザ" : locale === "es" ? "Este navegador" : "This browser",
-      lines: sessionLines,
-      current: true
-    }
-  ];
+  const sessions: SessionRow[] = activeSessions.map((record) => {
+    const { browser, platform } = describeUserAgent(record.userAgent ?? "");
+    const isCurrent = Boolean(currentHash && record.jtiHash === currentHash);
+    return {
+      id: record.id,
+      device: isCurrent ? currentDeviceLabel : `${browser} · ${platform}`,
+      lines: [
+        { label: copy.deviceLine, value: `${browser} · ${platform}` },
+        {
+          label: copy.signedInLine,
+          value: formatStamp(record.createdAt, locale) ?? t("shared.notAvailable")
+        }
+      ],
+      current: isCurrent
+    };
+  });
 
   return (
     <AppShell area="client">
@@ -153,11 +170,38 @@ export default async function ClientSettingsPage() {
         />
       </div>
 
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">{passwordCopy.change.title}</h2>
+            <p className="section-caption">{passwordCopy.change.intro}</p>
+          </div>
+        </div>
+        <div className="panel-body">
+          <ChangePasswordForm copy={passwordCopy} />
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">{mfaCopy.title}</h2>
+            <p className="section-caption">{mfaActive ? mfaCopy.enabled : mfaCopy.disabled}</p>
+          </div>
+        </div>
+        <div className="panel-body">
+          <Link className="row-action" href="/client/settings/mfa">
+            {mfaActive ? mfaCopy.manage : mfaCopy.enable}
+          </Link>
+        </div>
+      </section>
+
       <SessionsPanel
         sessions={sessions}
         heading={copy.sessions}
         caption={copy.sessionsCaption}
         currentLabel={copy.currentDevice}
+        signOutAction={revokeSessionAction}
         footnote={copy.settingsFootnote}
       />
     </AppShell>

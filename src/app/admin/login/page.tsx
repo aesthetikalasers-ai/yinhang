@@ -5,7 +5,7 @@ import { BrandLockup } from "@/components/brand-logo";
 import { zh } from "@/lib/i18n/messages/zh";
 
 export const metadata = {
-  title: "运营控制台 · 瑞穗银行",
+  title: "运营控制台",
   robots: { index: false, follow: false }
 };
 

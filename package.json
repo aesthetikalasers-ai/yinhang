@@ -9,22 +9,30 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:db": "node scripts/test-db.mjs",
+    "test:e2e": "node scripts/permission-e2e.mjs",
     "user:list": "node scripts/user-admin.mjs list",
     "user:freeze": "node scripts/user-admin.mjs freeze",
     "user:unfreeze": "node scripts/user-admin.mjs unfreeze",
     "operator:add": "node scripts/operator-admin.mjs add",
     "operator:list": "node scripts/operator-admin.mjs list",
     "db:check": "node scripts/db-check.mjs",
+    "ledger:reconcile": "node scripts/ledger-reconcile.mjs",
+    "maintenance:run": "node scripts/maintenance-run.mjs",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "db:setup": "node scripts/db-setup.mjs",
     "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
+    "@fontsource/noto-sans-sc": "^5.3.1",
     "@prisma/client": "^6.19.3",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
     "next": "^15.5.29",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4",
     "react": "^19.2.9",
     "react-dom": "^19.2.9",
     "tailwind-merge": "^2.6.0"
@@ -32,6 +40,8 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@types/node": "^22.13.0",
+    "@types/pdfkit": "^0.17.7",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
@@ -40,6 +50,7 @@
     "postcss": "^8.5.3",
     "prisma": "^6.19.0",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^3.2.7"
   }
 }

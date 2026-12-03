@@ -39,6 +39,15 @@ export type BankingCopy = {
     weight: string;
     day: string;
     trend: string;
+    /** Register toolbar and extra columns. */
+    costBasis: string;
+    /** Column label for the base-currency translation in CSV export. */
+    baseValue: string;
+    search: string;
+    all: string;
+    clear: string;
+    export: string;
+    noMatch: string;
     emptyTitle: string;
     emptyBody: string;
     fundAccount: string;
@@ -87,6 +96,8 @@ export type BankingCopy = {
       amountMax: string;
       recipientNotFound: string;
       sameAccount: string;
+      beneficiaryCooling: string;
+      beneficiaryBlocked: string;
       insufficient: string;
       currency: string;
       instrument: string;
@@ -132,6 +143,13 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       weight: "Weight",
       day: "Day",
       trend: "Trend",
+      costBasis: "Cost basis",
+      baseValue: "Base value (USD)",
+      search: "Search holdings",
+      all: "All",
+      clear: "Clear",
+      export: "Export CSV",
+      noMatch: "No holdings match this filter. Adjust the search or choose another asset class.",
       emptyTitle: "No positions held",
       emptyBody: "Fund the account, then submit a first trade below. Positions and weights appear once the trade settles.",
       fundAccount: "Fund the account",
@@ -177,6 +195,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
         amountMax: "The amount is too large.",
         recipientNotFound: "No client was found with that client number.",
         sameAccount: "You cannot transfer to your own account.",
+        beneficiaryCooling: "This beneficiary is still in its 24-hour cooling period.",
+        beneficiaryBlocked: "This beneficiary is blocked.",
         insufficient: "Your available balance is too low for this transfer.",
         currency: "The recipient's account holds a different currency.",
         instrument: "That instrument is not available.",
@@ -220,6 +240,13 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       weight: "权重",
       day: "当日",
       trend: "走势",
+      costBasis: "持仓成本",
+      baseValue: "折算市值（USD）",
+      search: "搜索持仓",
+      all: "全部",
+      clear: "清除筛选",
+      export: "导出 CSV",
+      noMatch: "没有符合筛选条件的持仓，请调整搜索或选择其他资产类别。",
       emptyTitle: "暂无持仓",
       emptyBody: "请先为账户入资，再在下方提交首笔交易指令；成交后持仓与权重将在此显示。",
       fundAccount: "前往账户入资",
@@ -265,6 +292,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
         amountMax: "金额超出单笔上限。",
         recipientNotFound: "未找到该客户号对应的收款方。",
         sameAccount: "不能向本人账户转账。",
+        beneficiaryCooling: "该受益人仍在 24 小时冷静期内。",
+        beneficiaryBlocked: "该受益人已停用。",
         insufficient: "可用余额不足，无法完成本次转账。",
         currency: "收款账户币种与转出账户不一致。",
         instrument: "该标的不支持交易。",
@@ -308,6 +337,13 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       weight: "ウェイト",
       day: "当日",
       trend: "推移",
+      costBasis: "取得原価",
+      baseValue: "基準通貨換算額 (USD)",
+      search: "保有銘柄を検索",
+      all: "すべて",
+      clear: "絞り込みを解除",
+      export: "CSV 出力",
+      noMatch: "条件に一致する保有銘柄はありません。検索語や資産クラスを変更してください。",
       emptyTitle: "保有銘柄なし",
       emptyBody: "口座に入金後、下のフォームから最初の取引を発注してください。約定後に保有銘柄とウェイトが表示されます。",
       fundAccount: "口座に入金",
@@ -353,6 +389,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
         amountMax: "金額が上限を超えています。",
         recipientNotFound: "そのお客さま番号の受取人が見つかりません。",
         sameAccount: "ご自身の口座には送金できません。",
+        beneficiaryCooling: "この受取人はまだ 24 時間のクーリング期間中です。",
+        beneficiaryBlocked: "この受取人はブロックされています。",
         insufficient: "可用残高が不足しています。",
         currency: "受取口座の通貨が送金口座と一致しません。",
         instrument: "この銘柄は取引できません。",
@@ -396,6 +434,13 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       weight: "Peso",
       day: "Día",
       trend: "Tendencia",
+      costBasis: "Coste de adquisición",
+      baseValue: "Valor en divisa base (USD)",
+      search: "Buscar posiciones",
+      all: "Todas",
+      clear: "Quitar filtros",
+      export: "Exportar CSV",
+      noMatch: "Ninguna posición coincide con este filtro. Ajuste la búsqueda o elija otra clase de activo.",
       emptyTitle: "Sin posiciones",
       emptyBody: "Ingrese fondos y envíe la primera orden. Las posiciones y los pesos aparecerán al liquidarse.",
       fundAccount: "Ingresar fondos",
@@ -441,6 +486,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
         amountMax: "El importe supera el límite por operación.",
         recipientNotFound: "No se encontró ningún cliente con ese número.",
         sameAccount: "No puede transferir a su propia cuenta.",
+        beneficiaryCooling: "Este beneficiario sigue en el periodo de enfriamiento de 24 horas.",
+        beneficiaryBlocked: "Este beneficiario está bloqueado.",
         insufficient: "El saldo disponible es insuficiente.",
         currency: "La cuenta de destino tiene otra divisa.",
         instrument: "Ese instrumento no está disponible.",

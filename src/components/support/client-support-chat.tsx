@@ -113,11 +113,21 @@ export function ClientSupportChat({
     let source: EventSource | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
 
+    const markRead = () => {
+      // Acknowledge only while the conversation is on screen; a tab left in the
+      // background must keep its unread badge.
+      if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+      void fetch("/api/support/read", { method: "POST", cache: "no-store" }).catch(() => undefined);
+    };
+
     const apply = (next: SupportMessage[]) => {
       if (stopped) return;
       setMessages(next);
       setError(null);
+      markRead();
     };
+
+    window.addEventListener("focus", markRead);
 
     const fetchOnce = async () => {
       if (stopped) return;
@@ -167,6 +177,7 @@ export function ClientSupportChat({
       clearTimeout(fallback);
       if (timer) clearInterval(timer);
       source?.close();
+      window.removeEventListener("focus", markRead);
     };
   }, [copy.error]);
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarClock, Mail, Phone, ShieldCheck, UserRound, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -34,6 +35,11 @@ function relationshipLabel(value: string, locale: string): string {
   if (Number.isNaN(parsed.getTime())) return value;
   const tag = locale === "zh" ? "zh-CN" : locale === "ja" ? "ja-JP" : locale === "es" ? "es-ES" : "en-GB";
   return new Intl.DateTimeFormat(tag, { year: "numeric", month: "long" }).format(parsed);
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.profile") };
 }
 
 export default async function ClientProfilePage() {

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrandLockup } from "@/components/brand-logo";
+import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/format";
 import { getOperator } from "@/lib/operator/current";
 import { approveTransfer, operatorSignOut, rejectTransfer } from "@/lib/operator/actions";
 import { listTransferRequests } from "@/lib/transfers/store";
 
 export const metadata = {
-  title: "转账审批 · 瑞穗银行",
+  title: "转账审批",
   robots: { index: false, follow: false }
 };
 
@@ -17,12 +18,16 @@ const ERROR_MESSAGES: Record<string, string> = {
   funds: "转出账户可用余额不足。",
   settle: "转账结算失败，申请仍保持待审批。",
   release: "冻结金额释放失败，申请仍保持待审批。",
-  reason: "必须填写驳回原因，并会写入审计日志。"
+  reason: "必须填写驳回原因，并会写入审计日志。",
+  selfapprove: "发起审批的运营不能确认自己的申请；请由另一名运营到“双人复核”确认。",
+  processing: "另一名运营正在执行该复核。",
+  claim: "复核已被其他运营领取，请刷新。"
 };
 
 const OK_MESSAGES: Record<string, string> = {
   approved: "转账已审批并完成结算。",
-  rejected: "转账已驳回，冻结金额已释放。"
+  rejected: "转账已驳回，冻结金额已释放。",
+  approval: "已提交双人复核，等待另一名运营确认。"
 };
 
 const shortDate = (iso: string) =>
@@ -50,6 +55,7 @@ export default async function AdminTransfersPage({
         <div className="admin-bar-right">
           <Link className="row-action" href="/admin">客户管理</Link>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
+          <Link className="row-action" href="/admin/approvals">双人复核</Link>
           <span className="admin-operator">
             <strong>{operator.displayName}</strong>
             <small>{operator.email}</small>
@@ -185,9 +191,9 @@ export default async function AdminTransfersPage({
                     </td>
                     <td className="num">{formatMoney(request.amount, request.currency)}</td>
                     <td>
-                      <span className={`status-badge ${request.status === "APPROVED" ? "status-active" : "status-pending"}`}>
+                      <Badge variant={request.status === "APPROVED" ? "positive" : "negative"} size="sm">
                         {request.status === "APPROVED" ? "已通过" : "已驳回"}
-                      </span>
+                      </Badge>
                     </td>
                     <td>{request.decidedBy ?? "—"}</td>
                     <td>{request.decidedAt ? shortDate(request.decidedAt) : "—"}</td>

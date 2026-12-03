@@ -11,15 +11,22 @@ import {
   adjustClientBalance,
   freezeClient,
   operatorSignOut,
+  resetClientMfa,
   sendNotice,
   unfreezeClient,
   updateClientProfile
 } from "@/lib/operator/actions";
+import { hasActiveMfa } from "@/lib/mfa/store";
+import { isDatabaseConfigured } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
 import { BrandLockup } from "@/components/brand-logo";
+import { Badge } from "@/components/ui/badge";
+import { canReview, isDocumentExpired } from "@/lib/kyc/policy";
+import { reviewKycAction } from "@/lib/kyc/actions";
+import { getKycOverview } from "@/lib/kyc/store";
 
 export const metadata = {
-  title: "客户档案 · 瑞穗银行",
+  title: "客户档案",
   robots: { index: false, follow: false }
 };
 
@@ -30,10 +37,47 @@ const KYC_LABELS: Record<string, string> = {
   rejected: "未通过"
 };
 
+const KYC_STATUS_LABELS: Record<string, string> = {
+  NOT_STARTED: "未开始",
+  DRAFT: "草稿",
+  SUBMITTED: "已提交",
+  UNDER_REVIEW: "审核中",
+  ADDITIONAL_INFORMATION_REQUIRED: "待补充材料",
+  APPROVED: "已通过",
+  REJECTED: "已驳回",
+  EXPIRED: "已过期"
+};
+
+const KYC_DOC_TYPE_LABELS: Record<string, string> = {
+  PASSPORT: "护照",
+  NATIONAL_ID: "身份证",
+  DRIVING_LICENCE: "驾驶证",
+  PROOF_OF_ADDRESS: "地址证明",
+  SELFIE: "自拍",
+  SOURCE_OF_FUNDS: "资金来源",
+  OTHER: "其他"
+};
+
+const KYC_DOC_STATUS_LABELS: Record<string, string> = {
+  UPLOADED: "待审核",
+  APPROVED: "已接受",
+  REJECTED: "已驳回"
+};
+
+const KYC_SCAN_LABELS: Record<string, string> = {
+  PENDING: "待扫描",
+  CLEAN: "无威胁",
+  INFECTED: "发现威胁",
+  SKIPPED: "未扫描"
+};
+
 const OK_MESSAGES: Record<string, string> = {
   profile: "客户资料已更新。",
   balance: "记账已完成，客户下次请求即可看到。",
-  notice: "通知已发送给该客户。"
+  notice: "通知已发送给该客户。",
+  kyc: "KYC 审核结果已记录。",
+  mfa: "该客户的两步验证已重置。",
+  approval: "该笔调账已提交双人复核，等待另一名运营确认。"
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -45,7 +89,14 @@ const ERROR_MESSAGES: Record<string, string> = {
   funds: "扣款金额超过可用余额。",
   balance: "记账失败。",
   reference: "审计需要至少三个字符的附言。",
-  notice: "通知需要同时填写标题与正文。"
+  notice: "通知需要同时填写标题与正文。",
+  kyc: "KYC 审核失败，请重试。",
+  kycnote: "驳回或要求补充材料时必须填写原因。",
+  mfa: "两步验证需要数据库后端。",
+  kycstate: "当前状态不可审核；仅“审核中”可以作出决定。",
+  kycexpired: "存在已过期的证件，不能通过；请要求客户更新证件或填写新的有效期。",
+  kycdate: "有效期格式不正确。",
+  approvalwait: "相同的调账已在等待复核，请勿重复提交。"
 };
 
 const shortDate = (iso: string) =>
@@ -69,7 +120,11 @@ export default async function AdminClientPage({
   const ledger = await getLedger(user.id);
   const notices = await listNotices(user.id);
   const controls = await getClientControls(user.id);
+  const mfaActive = isDatabaseConfigured()
+    ? await hasActiveMfa(user.id).catch(() => false)
+    : false;
   const audit = await listAudit({ targetId: user.id, limit: 12 });
+  const kyc = await getKycOverview(user.id).catch(() => null);
   const unread = notices.filter((notice) => !notice.readAt).length;
   const frozen = user.status === "frozen";
   // An account with no entries has never been funded: this is the moment the
@@ -109,17 +164,20 @@ export default async function AdminClientPage({
           </p>
         </div>
         <div className="admin-client-badges">
-          <span className={`status-badge ${frozen ? "status-pending" : "status-active"}`}>
+          <Badge variant={frozen ? "warning" : "positive"} size="sm">
             {frozen ? "已冻结" : "正常"}
-          </span>
-          <span className="status-badge status-inactive">
+          </Badge>
+          <Badge variant="default" size="sm">
             KYC {KYC_LABELS[user.kycStatus] ?? user.kycStatus}
-          </span>
-          <span className={`status-badge ${controls.mfaEnabled ? "status-active" : "status-pending"}`}>
-            MFA {controls.mfaEnabled ? "已启用" : "未配置"}
-          </span>
-          {controls.accountsFrozen && <span className="status-badge status-pending">账户服务已冻结</span>}
-          {controls.tradingFrozen && <span className="status-badge status-pending">交易功能已冻结</span>}
+          </Badge>
+          <Badge variant={user.emailVerifiedAt ? "positive" : "warning"} size="sm">
+            邮箱{user.emailVerifiedAt ? "已验证" : "待验证"}
+          </Badge>
+          <Badge variant={mfaActive ? "positive" : "default"} size="sm">
+            两步验证{mfaActive ? "已启用" : "未启用"}
+          </Badge>
+          {controls.accountsFrozen && <Badge variant="warning" size="sm">账户服务已冻结</Badge>}
+          {controls.tradingFrozen && <Badge variant="warning" size="sm">交易功能已冻结</Badge>}
         </div>
       </div>
 
@@ -186,10 +244,6 @@ export default async function AdminClientPage({
                   <option value="Family Office">家族办公室</option>
                 </select>
               </label>
-              <label className="ledger-field admin-check">
-                <input name="mfaEnabled" type="checkbox" defaultChecked={controls.mfaEnabled} />
-                <span>已启用多因素认证</span>
-              </label>
             </div>
             <div className="admin-form-row">
               <label className="ledger-field admin-check">
@@ -217,15 +271,6 @@ export default async function AdminClientPage({
                 <select name="preferredLanguage" defaultValue={user.preferredLanguage}>
                   <option value="English">英语</option>
                   <option value="中文（简体）">中文（简体）</option>
-                </select>
-              </label>
-              <label className="ledger-field">
-                <span>KYC 状态</span>
-                <select name="kycStatus" defaultValue={user.kycStatus}>
-                  <option value="not_started">尚未开始</option>
-                  <option value="pending">审核中</option>
-                  <option value="verified">已通过</option>
-                  <option value="rejected">未通过</option>
                 </select>
               </label>
             </div>
@@ -283,6 +328,28 @@ export default async function AdminClientPage({
                 <button className="primary-action" type="submit">{unfunded ? "以此笔入资开户" : "记账"}</button>
               </form>
             )}
+          </section>
+
+          <section className="panel">
+            <div className="panel-head">
+              <div>
+                <h2 className="panel-title">两步验证</h2>
+                <p className="section-caption">
+                  {mfaActive ? "客户已绑定身份验证器" : "客户尚未启用两步验证"}
+                </p>
+              </div>
+            </div>
+            <form className="admin-client-form" action={resetClientMfa}>
+              <input type="hidden" name="userId" value={user.id} />
+              <p className="section-caption">
+                客户丢失设备时，可在此清除其所有验证器与恢复码；清除后客户仅用密码登录，可自行重新绑定。
+              </p>
+              <label className="ledger-field">
+                <span>重置原因</span>
+                <input name="reason" type="text" maxLength={200} required minLength={3} placeholder="例如：已验证来电身份" />
+              </label>
+              <button className="primary-action danger" type="submit">重置两步验证</button>
+            </form>
           </section>
 
           <section className="panel">
@@ -433,15 +500,121 @@ export default async function AdminClientPage({
                       {formatMoney(tx.amount, tx.currency)}
                     </td>
                     <td>
-                      <span className={`status-badge ${tx.status === "Settled" ? "status-active" : "status-pending"}`}>
+                      <Badge
+                        variant={tx.status === "Settled" ? "positive" : tx.status === "Pending" ? "warning" : "muted"}
+                        size="sm"
+                      >
                         {tx.status}
-                      </span>
+                      </Badge>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">身份验证（KYC）</h2>
+            <p className="section-caption">
+              客户上传的证件与地址证明。仅“审核中”的申请可以作出决定。
+            </p>
+          </div>
+          <Badge variant={kyc?.status === "APPROVED" ? "positive" : "warning"} size="sm">
+            {kyc ? KYC_STATUS_LABELS[kyc.status] ?? kyc.status : "不可用"}
+          </Badge>
+        </div>
+
+        {!kyc ? (
+          <p className="ledger-empty ledger-pad">当前部署未启用 KYC 记录。</p>
+        ) : (
+          <>
+            {kyc.documents.length === 0 ? (
+              <p className="ledger-empty ledger-pad">客户尚未上传任何文件。</p>
+            ) : (
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">类型</th>
+                      <th scope="col">文件</th>
+                      <th scope="col">扫描</th>
+                      <th scope="col">有效期</th>
+                      <th scope="col">状态</th>
+                      <th scope="col">上传时间</th>
+                      <th scope="col">查看</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {kyc.documents.map((document) => (
+                      <tr key={document.id} className="data-row">
+                        <td>{KYC_DOC_TYPE_LABELS[document.type] ?? document.type}</td>
+                        <td className="cell-muted">{document.originalName}</td>
+                        <td
+                          className={
+                            document.scanStatus === "INFECTED" ? "cell-danger" : "cell-muted"
+                          }
+                          title={document.scanNote ?? undefined}
+                        >
+                          {KYC_SCAN_LABELS[document.scanStatus] ?? document.scanStatus}
+                        </td>
+                        <td>
+                          {document.expiresAt ? shortDate(document.expiresAt) : "—"}
+                          {isDocumentExpired(document.expiresAt) && (
+                            <span className="cell-danger"> · 已过期</span>
+                          )}
+                        </td>
+                        <td>{KYC_DOC_STATUS_LABELS[document.status] ?? document.status}</td>
+                        <td>{new Date(document.uploadedAt).toLocaleDateString("zh-CN")}</td>
+                        <td>
+                          <a
+                            className="text-link"
+                            href={`/api/kyc/documents/${document.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            打开
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {canReview(kyc.status) ? (
+              <form className="admin-client-form" action={reviewKycAction}>
+                <input type="hidden" name="clientId" value={user.id} />
+                <div className="admin-form-row">
+                  <label className="ledger-field">
+                    <span>决定</span>
+                    <select name="decision" defaultValue="APPROVE">
+                      <option value="APPROVE">通过</option>
+                      <option value="REQUEST_INFO">要求补充材料</option>
+                      <option value="REJECT">驳回</option>
+                    </select>
+                  </label>
+                  <label className="ledger-field">
+                    <span>备注（驳回或补充材料时必填，客户可见）</span>
+                    <input name="note" type="text" maxLength={1000} placeholder="例如：地址证明需为最近三个月" />
+                  </label>
+                  <label className="ledger-field">
+                    <span>证件有效期（可选，留空表示不设置）</span>
+                    <input name="expiresAt" type="date" />
+                  </label>
+                </div>
+                <button className="primary-action" type="submit">提交审核结果</button>
+              </form>
+            ) : (
+              <p className="footnote">
+                当前状态为“{KYC_STATUS_LABELS[kyc.status] ?? kyc.status}”，无需审核。
+              </p>
+            )}
+          </>
         )}
       </section>
 

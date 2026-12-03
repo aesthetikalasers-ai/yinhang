@@ -78,10 +78,19 @@ export function AdminSupportInbox({
     let source: EventSource | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
 
+    const markRead = () => {
+      if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+      void fetch(`/api/support/read?clientId=${encodeURIComponent(activeId)}`, {
+        method: "POST",
+        cache: "no-store"
+      }).catch(() => undefined);
+    };
+
     const apply = (next: SupportMessage[]) => {
       if (stopped) return;
       setMessages(next);
       setError(null);
+      markRead();
     };
 
     const fetchOnce = async () => {

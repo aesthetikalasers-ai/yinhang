@@ -57,6 +57,15 @@ enum KycStatus {
   EXPIRED
 }
 
+/// Result of the upload-time content scan. SKIPPED means no scanner is
+/// configured and the deployment accepts that (see KYC_REQUIRE_SCAN).
+enum KycScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  SKIPPED
+}
+
 enum KycDocumentType {
   PASSPORT
   NATIONAL_ID
@@ -1029,6 +1038,7 @@ enum NotificationLevel {
 model AppAccount {
   id           String     @id @default(uuid()) @db.Uuid
   email        String     @unique @db.VarChar(320)
+  emailVerifiedAt DateTime? @db.Timestamptz(6)
   passwordHash String     @db.VarChar(255)
   displayName  String     @db.VarChar(160)
   clientNumber String     @unique @db.VarChar(40)
@@ -1103,6 +1113,7 @@ model AppBankAccount {
 
   owner        AppAccount       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   transactions AppTransaction[]
+  postings     AppPosting[]
 
   @@unique([ownerId, maskedNumber])
   @@index([ownerId])
@@ -1140,8 +1151,370 @@ model AppTransaction {
   owner   AppAccount      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   account AppBankAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
+  transferRequests AppTransferRequest[] @relation("RequestHold")
+
   @@index([ownerId, occurredAt])
   @@index([accountId])
   @@map("app_transactions")
+}
+
+/// Approval state of a client transfer instruction.
+enum TransferRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A client's transfer instruction awaiting an operator decision.
+///
+/// Holds, settlement and the request status are written in one transaction, so
+/// the queue can never disagree with the ledger. `holdTransactionId` points at
+/// the PENDING ledger row that reserved the funds.
+model AppTransferRequest {
+  id                String                @id @default(uuid()) @db.Uuid
+  clientId          String                @db.Uuid
+  clientName        String                @db.VarChar(160)
+  clientNumber      String                @db.VarChar(40)
+  fromAccountId     String                @db.Uuid
+  fromAccountMasked String                @db.VarChar(32)
+  currency          String                @db.Char(3)
+  toClientNumber    String                @db.VarChar(40)
+  toClientName      String                @db.VarChar(160)
+  toAccountMasked   String                @db.VarChar(32)
+  amount            Decimal               @db.Decimal(24, 2)
+  reference         String                @db.VarChar(200)
+  status            TransferRequestStatus @default(PENDING)
+  requestedAt       DateTime              @default(now()) @db.Timestamptz(6)
+  decidedAt         DateTime?             @db.Timestamptz(6)
+  decidedBy         String?               @db.VarChar(160)
+  decisionReason    String?               @db.VarChar(500)
+  holdTransactionId String?               @db.Uuid
+  holdTransaction   AppTransaction?       @relation("RequestHold", fields: [holdTransactionId], references: [id], onDelete: SetNull)
+
+  @@index([status, requestedAt])
+  @@index([clientId, requestedAt])
+  @@index([holdTransactionId])
+  @@map("app_transfer_requests")
+}
+
+/// Direction of a ledger posting, from the client account's point of view:
+/// DEBIT increases the balance, CREDIT decreases it.
+enum PostingDirection {
+  DEBIT
+  CREDIT
+}
+
+enum LedgerEntryKind {
+  OPENING
+  DEPOSIT
+  WITHDRAWAL
+  TRANSFER
+  TRADE
+  ADJUSTMENT
+  FEE
+  REVERSAL
+}
+
+enum LedgerEntryStatus {
+  POSTED
+  REVERSED
+}
+
+/// A balanced journal entry: every entry's DEBIT postings equal its CREDIT
+/// postings. `idempotencyKey` stops a retried operation from posting twice.
+model AppLedgerEntry {
+  id             String            @id @default(uuid()) @db.Uuid
+  reference      String            @unique @db.VarChar(48)
+  kind           LedgerEntryKind
+  status         LedgerEntryStatus @default(POSTED)
+  description    String            @db.VarChar(200)
+  idempotencyKey String?           @unique @db.VarChar(128)
+  recordedById   String?           @db.VarChar(128)
+  occurredAt     DateTime          @default(now()) @db.Timestamptz(6)
+  reversalOfId   String?           @db.Uuid
+  createdAt      DateTime          @default(now()) @db.Timestamptz(6)
+
+  postings   AppPosting[]
+  reversalOf AppLedgerEntry? @relation("EntryReversal", fields: [reversalOfId], references: [id], onDelete: SetNull)
+  reversals  AppLedgerEntry[] @relation("EntryReversal")
+
+  @@index([occurredAt])
+  @@index([kind, occurredAt])
+  @@map("app_ledger_entries")
+}
+
+/// One leg of a journal entry. A leg points either at a client account or at a
+/// named internal account (cash clearing, securities clearing, adjustments), so
+/// an entry involving the outside world still balances.
+model AppPosting {
+  id            String           @id @default(uuid()) @db.Uuid
+  entryId       String           @db.Uuid
+  accountId     String?          @db.Uuid
+  systemAccount String?          @db.VarChar(40)
+  direction     PostingDirection
+  amount        Decimal          @db.Decimal(24, 2)
+  currency      String           @db.Char(3)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(6)
+
+  entry   AppLedgerEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account AppBankAccount? @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([entryId])
+  @@index([accountId, createdAt])
+  @@index([systemAccount, createdAt])
+  @@map("app_postings")
+}
+
+/// One-time credential token (password reset for now). Only the hash is stored,
+/// so a database leak cannot be turned into a working reset link.
+enum AuthTokenPurpose {
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
+}
+
+model AppAuthToken {
+  id            String           @id @default(uuid()) @db.Uuid
+  userId        String           @db.Uuid
+  purpose       AuthTokenPurpose
+  tokenHash     String           @unique @db.VarChar(128)
+  expiresAt     DateTime         @db.Timestamptz(6)
+  consumedAt    DateTime?        @db.Timestamptz(6)
+  requestIpHash String?          @db.VarChar(128)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@index([userId, purpose, consumedAt])
+  @@index([expiresAt])
+  @@map("app_auth_tokens")
+}
+
+/// Document kinds accepted for identity verification.
+enum AppKycDocumentType {
+  PASSPORT
+  NATIONAL_ID
+  DRIVING_LICENCE
+  PROOF_OF_ADDRESS
+  SELFIE
+  SOURCE_OF_FUNDS
+  OTHER
+}
+
+enum AppKycDocumentStatus {
+  UPLOADED
+  APPROVED
+  REJECTED
+}
+
+/// One uploaded identity document.
+///
+/// The bytes live in private object storage (or the local data directory in
+/// development); this row holds only metadata and the storage path. Access is
+/// always through an authenticated route that issues a short-lived URL.
+model AppKycDocument {
+  id             String               @id @default(uuid()) @db.Uuid
+  clientId       String               @db.Uuid
+  type           AppKycDocumentType
+  originalName   String               @db.VarChar(255)
+  mimeType       String               @db.VarChar(120)
+  sizeBytes      Int
+  storagePath    String               @unique @db.VarChar(512)
+  checksumSha256 String?              @db.Char(64)
+  status         AppKycDocumentStatus @default(UPLOADED)
+  /// Optional document expiry; an approval is refused once a required
+  /// document has passed this date.
+  expiresAt      DateTime?            @db.Timestamptz(6)
+  scanStatus     KycScanStatus        @default(SKIPPED)
+  scanNote       String?              @db.VarChar(500)
+  reviewNote     String?              @db.VarChar(1000)
+  reviewedAt     DateTime?            @db.Timestamptz(6)
+  reviewedBy     String?              @db.VarChar(160)
+  uploadedAt     DateTime             @default(now()) @db.Timestamptz(6)
+
+  @@index([clientId, uploadedAt])
+  @@index([status])
+  @@map("app_kyc_documents")
+}
+
+/// Status history shown to the client and to the reviewer.
+model AppKycEvent {
+  id         String    @id @default(uuid()) @db.Uuid
+  clientId   String    @db.Uuid
+  fromStatus KycStatus?
+  toStatus   KycStatus
+  note       String?   @db.VarChar(1000)
+  actorId    String    @db.VarChar(128)
+  actorName  String    @db.VarChar(160)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([clientId, createdAt])
+  @@map("app_kyc_events")
+}
+
+enum BeneficiaryStatus {
+  ACTIVE
+  BLOCKED
+}
+
+/// A saved payee. New beneficiaries are usable only after a cooling period,
+/// which is enforced when a transfer references them.
+model AppBeneficiary {
+  id            String            @id @default(uuid()) @db.Uuid
+  clientId      String            @db.Uuid
+  name          String            @db.VarChar(160)
+  clientNumber  String            @db.VarChar(40)
+  bankName      String?           @db.VarChar(160)
+  reference     String?           @db.VarChar(200)
+  status        BeneficiaryStatus @default(ACTIVE)
+  coolingUntil  DateTime          @db.Timestamptz(6)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(6)
+  lastUsedAt    DateTime?         @db.Timestamptz(6)
+
+  @@unique([clientId, clientNumber])
+  @@index([clientId, createdAt])
+  @@map("app_beneficiaries")
+}
+
+/// A generated account statement. The PDF lives in private storage; this row
+/// holds the period and makes regeneration idempotent per month.
+model AppStatement {
+  id          String   @id @default(uuid()) @db.Uuid
+  clientId    String   @db.Uuid
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  storagePath String   @db.VarChar(512)
+  entryCount  Int
+  generatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([clientId, periodStart, periodEnd])
+  @@index([clientId, periodStart])
+  @@map("app_statements")
+}
+
+enum OperatorApprovalType {
+  TRANSFER
+  BALANCE_ADJUSTMENT
+}
+
+enum OperatorApprovalStatus {
+  PENDING
+  PROCESSING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+/// A high-value action waiting for a second operator.
+///
+/// `PROCESSING` is the claim that prevents two operators from executing the same
+/// action; a failed execution releases it back to `PENDING`.
+model AppOperatorApproval {
+  id              String                 @id @default(uuid()) @db.Uuid
+  type            OperatorApprovalType
+  targetId        String                 @db.VarChar(128)
+  payload         Json
+  amount          Decimal?               @db.Decimal(24, 2)
+  currency        String?                @db.Char(3)
+  requestedById   String                 @db.VarChar(128)
+  requestedByName String                 @db.VarChar(160)
+  requestedAt     DateTime               @default(now()) @db.Timestamptz(6)
+  status          OperatorApprovalStatus @default(PENDING)
+  decidedById     String?                @db.VarChar(128)
+  decidedByName   String?                @db.VarChar(160)
+  decidedAt       DateTime?              @db.Timestamptz(6)
+  decisionReason  String?                @db.VarChar(500)
+  expiresAt       DateTime               @db.Timestamptz(6)
+  remindedAt      DateTime?              @db.Timestamptz(6)
+
+  @@index([status, requestedAt])
+  @@index([type, targetId])
+  @@map("app_operator_approvals")
+}
+
+/// One enrolled second factor. Only the encrypted secret is stored; the
+/// plaintext exists for the duration of the enrolment screen.
+model AppMfaMethod {
+  id               String   @id @default(uuid()) @db.Uuid
+  /// "client" or "operator". The subject id is a string because a deployment
+  /// operator may be derived from environment variables and is not a UUID.
+  subjectType      String   @default("client") @db.VarChar(16)
+  userId           String   @db.VarChar(128)
+  type             String   @default("TOTP") @db.VarChar(16)
+  label            String?  @db.VarChar(80)
+  secretCiphertext String   @db.Text
+  verifiedAt       DateTime? @db.Timestamptz(6)
+  lastUsedAt       DateTime? @db.Timestamptz(6)
+  /// Replay guard: the time step that was last accepted.
+  lastUsedStep     Int?
+  disabledAt       DateTime? @db.Timestamptz(6)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([subjectType, userId, disabledAt])
+  @@map("app_mfa_methods")
+}
+
+/// Single-use recovery codes. Stored as sha256, shown once at enrolment.
+model AppMfaRecoveryCode {
+  id          String    @id @default(uuid()) @db.Uuid
+  subjectType String    @default("client") @db.VarChar(16)
+  userId      String    @db.VarChar(128)
+  codeHash    String    @unique @db.VarChar(128)
+  usedAt      DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([subjectType, userId, usedAt])
+  @@map("app_mfa_recovery_codes")
+}
+
+// =============================================================================
+// Session and audit tables used by the running application.
+//
+// `app_sessions` is the revocation switch for the signed cookie: the cookie
+// carries a `jti`, this row is the authority on whether that `jti` is still
+// allowed. Deleting or revoking the row signs the device out before the cookie
+// expires.
+//
+// `app_audit_log` is append-only. The migration installs a trigger that rejects
+// UPDATE and DELETE, so an operator mistake cannot rewrite history.
+// =============================================================================
+
+model AppSession {
+  id          String    @id @default(uuid()) @db.Uuid
+  /// Client user id or operator id. Not a foreign key: the two live in
+  /// different tables and both must be revocable from the same code path.
+  subjectId   String    @db.VarChar(128)
+  /// "client" | "operator"
+  subjectType String    @db.VarChar(16)
+  /// sha256 of the token id; the raw id never reaches the database.
+  jtiHash     String    @unique @db.VarChar(128)
+  /// Trimmed user agent, for the "active sessions" list.
+  userAgent   String?   @db.VarChar(200)
+  /// sha256 of the client address, so the address itself is not stored.
+  ipHash      String?   @db.VarChar(128)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  lastSeenAt  DateTime? @db.Timestamptz(6)
+  expiresAt   DateTime  @db.Timestamptz(6)
+  revokedAt   DateTime? @db.Timestamptz(6)
+
+  @@index([subjectId, subjectType, revokedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("app_sessions")
+}
+
+model AppAuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  /// Operator or client id. A string because the seeded operator id is not a UUID.
+  actorId     String   @db.VarChar(128)
+  actorEmail  String   @db.VarChar(320)
+  actorName   String   @db.VarChar(160)
+  action      String   @db.VarChar(120)
+  targetType  String   @db.VarChar(32)
+  targetId    String   @db.VarChar(128)
+  targetLabel String   @db.VarChar(200)
+  detail      String   @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+  @@map("app_audit_log")
 }
 

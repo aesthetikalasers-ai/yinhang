@@ -9,7 +9,15 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
-    ignores: [".next/**", "node_modules/**", "next-env.d.ts"]
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "next-env.d.ts",
+      // Local scratch scripts used while verifying a change; never linted and
+      // never committed (see .gitignore).
+      ".[a-z0-9]*.cjs",
+      "scripts/_tmp-*"
+    ]
   }
 ];
 

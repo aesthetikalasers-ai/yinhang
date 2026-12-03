@@ -12,6 +12,10 @@ export type ClientControls = {
   clientId: string;
   /** Relationship tier shown in the client header and profile. */
   segment: string;
+  /**
+   * Reserved for the future MFA rollout. The value is not enforced anywhere yet:
+   * sign-in is password-only, so no UI may present it as an active control.
+   */
   mfaEnabled: boolean;
   /** Preferred contact channel shown on the profile. */
   preferredContact: "Secure message" | "Email" | "Phone";

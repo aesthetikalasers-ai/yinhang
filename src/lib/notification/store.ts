@@ -110,7 +110,7 @@ function fileMarkNoticesRead(userId: string, ids: string[]): Promise<void> {
 // ---------------------------------------------------------------------------
 
 function databaseEnabled(): boolean {
-  const url = process.env.DATABASE_URL ?? "";
+  const url = process.env.DATABASE_URL || process.env.DIRECT_URL || "";
   return /^postgres(ql)?:\/\//.test(url) && !url.includes("placeholder");
 }
 

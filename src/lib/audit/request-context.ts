@@ -15,6 +15,11 @@ export type RequestContext = {
   ip: string | null;
 };
 
+/** Browser and platform label from a user-agent string; shared with sessions. */
+export function describeUserAgent(userAgent: string): { browser: string; platform: string } {
+  return { browser: detectBrowser(userAgent), platform: detectPlatform(userAgent) };
+}
+
 function detectBrowser(userAgent: string): string {
   if (/Edg\//.test(userAgent)) return "Edge";
   if (/OPR\//.test(userAgent)) return "Opera";

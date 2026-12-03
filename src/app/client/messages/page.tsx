@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
@@ -8,6 +9,11 @@ import { getI18n } from "@/lib/i18n";
 import { supportFor } from "@/lib/i18n/support-copy";
 import { listMessages, markSupportRead, withSignedUrls } from "@/lib/support/store";
 import { isStorageConfigured } from "@/lib/support/storage";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.messages") };
+}
 
 export default async function ClientMessagesPage() {
   const user = await getSessionUser();

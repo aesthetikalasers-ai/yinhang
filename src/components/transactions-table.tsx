@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, Download, SearchX, Activity } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Search, Download, SearchX, Activity } from "lucide-react";
 import type { Transaction } from "@/lib/client-data";
 import { formatDate, formatMoney } from "@/lib/format";
 import { downloadCsv } from "@/lib/csv";
 import { interpolate } from "@/lib/i18n/interpolate";
 import type { ClientCopy } from "@/lib/i18n/client-copy";
+import { Badge } from "@/components/ui/badge";
 
 type FilterKey = "all" | "buys" | "sells" | "income" | "fees" | "pending";
 
@@ -68,18 +69,20 @@ export function TransactionsTable({
     });
 
     // Sorting is done on the value the column actually shows, so "amount" orders
-    // by signed cash movement rather than by absolute size.
+    // by signed cash movement rather than by absolute size. Dates sort on the
+    // ISO timestamp: the rendered label ("02 Dec 2026") is not chronological as
+    // a string ("03 Dec" sorts before "28 Nov"), and not every browser parses it.
     const direction = sort.dir === "asc" ? 1 : -1;
     return [...matched].sort((a, b) => {
       if (sort.key === "amount") return (a.amount - b.amount) * direction;
       const left =
         sort.key === "description" ? a.description
           : sort.key === "status" ? statusLabel(a.status)
-            : a.date;
+            : (a.occurredAt ?? a.date);
       const right =
         sort.key === "description" ? b.description
           : sort.key === "status" ? statusLabel(b.status)
-            : b.date;
+            : (b.occurredAt ?? b.date);
       return left.localeCompare(right) * direction;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,7 +113,7 @@ export function TransactionsTable({
     downloadCsv(
       "transactions.csv",
       [labels.colDate, labels.colDescription, labels.colType, labels.colAccount, labels.colAmount, labels.colCurrency, labels.colStatus],
-      rows.map((tx) => [tx.date, tx.description, typeLabel(tx.type), tx.account, tx.amount, tx.currency, statusLabel(tx.status)])
+      rows.map((tx) => [formatDate(tx.occurredAt ?? tx.date, locale), tx.description, typeLabel(tx.type), tx.account, tx.amount, tx.currency, statusLabel(tx.status)])
     );
   };
 
@@ -122,10 +125,12 @@ export function TransactionsTable({
         onClick={() => toggleSort(key)}
         aria-label={interpolate(labels.sortColumn, { column: label })}
       >
-        {label}
-        <span className="sort-arrow" aria-hidden="true">
-          {sort.key === key ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
-        </span>
+        <span>{label}</span>
+        {sort.key === key ? (
+          sort.dir === "asc" ? <ArrowUp size={11} strokeWidth={2} aria-hidden="true" /> : <ArrowDown size={11} strokeWidth={2} aria-hidden="true" />
+        ) : (
+          <ChevronDown size={11} strokeWidth={1.6} className="sort-idle" aria-hidden="true" />
+        )}
       </button>
     </th>
   );
@@ -145,9 +150,9 @@ export function TransactionsTable({
       </div>
       {transactions.length > 0 && (
         <>
-      <div className="module-toolbar">
-        <label className="module-search">
-          <Search size={15} aria-hidden="true" />
+      <div className="register-toolbar">
+        <label className="register-search">
+          <Search size={13} strokeWidth={1.7} aria-hidden="true" />
           <input
             type="search"
             aria-label={labels.search}
@@ -159,33 +164,33 @@ export function TransactionsTable({
             }}
           />
         </label>
-        <div className="module-toolbar-actions">
+        <div className="register-actions">
+          <div className="register-chips" role="group" aria-label={labels.history}>
+            {filters.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={item.key === filter ? "register-chip active" : "register-chip"}
+                aria-pressed={item.key === filter}
+                onClick={() => {
+                  setFilter(item.key);
+                  setPage(0);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <button
-            className="module-filter"
+            className="register-export"
             type="button"
             onClick={exportCurrent}
             disabled={rows.length === 0}
             title={labels.export}
           >
-            <Download size={14} aria-hidden="true" /> {labels.export}
+            <Download size={13} strokeWidth={1.7} aria-hidden="true" /> {labels.export}
           </button>
         </div>
-      </div>
-      <div className="filter-chip-row">
-        {filters.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            className={item.key === filter ? "filter-chip active" : "filter-chip"}
-            aria-pressed={item.key === filter}
-            onClick={() => {
-              setFilter(item.key);
-              setPage(0);
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
       </div>
         </>
       )}
@@ -221,7 +226,7 @@ export function TransactionsTable({
             <tbody>
               {visible.map((tx) => (
                 <tr key={tx.id} className="data-row">
-                  <td data-label={labels.colDate}>{formatDate(tx.date, locale)}</td>
+                  <td data-label={labels.colDate}>{formatDate(tx.occurredAt ?? tx.date, locale)}</td>
                   <td className="strong" data-label={labels.colDescription}>{tx.description}</td>
                   <td data-label={labels.colType}>{typeLabel(tx.type)}</td>
                   <td data-label={labels.colAccount}>{tx.account}</td>
@@ -230,9 +235,14 @@ export function TransactionsTable({
                   </td>
                   <td data-label={labels.colCurrency}>{tx.currency}</td>
                   <td data-label={labels.colStatus}>
-                    <span className={`status-badge ${tx.status === "Settled" ? "status-active" : "status-pending"}`}>
+                    <Badge
+                      variant={
+                        tx.status === "Settled" ? "positive" : tx.status === "Pending" ? "warning" : "muted"
+                      }
+                      size="sm"
+                    >
                       {statusLabel(tx.status)}
-                    </span>
+                    </Badge>
                   </td>
                 </tr>
               ))}

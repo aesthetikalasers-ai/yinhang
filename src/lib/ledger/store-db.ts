@@ -8,8 +8,21 @@
 
 import { fxRates, type Currency } from "@/lib/client-data";
 import { prisma } from "@/lib/db";
+import { decimalToMinor, normalizeAmount } from "@/lib/money";
+import { dbGetRequest, dbInsertRequest, dbMarkDecision } from "@/lib/transfers/store-db";
+import type { TransferRequest } from "@/lib/transfers/store";
 import { instrumentBySymbol } from "./instruments";
+import { postEntry, SYSTEM_ACCOUNTS } from "./postings";
 import type { Ledger, LedgerAccount, LedgerHolding, LedgerTransaction } from "./store";
+
+/**
+ * Transaction client of the extended Prisma client (see `transfers/store-db.ts`
+ * for why `Prisma.TransactionClient` cannot be used here).
+ */
+type Tx = Omit<
+  typeof prisma,
+  "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends"
+>;
 
 type AccountRow = {
   id: string;
@@ -36,7 +49,8 @@ type TxRow = {
 type PositionRow = { symbol: string; quantity: unknown; averageCost: unknown };
 
 const num = (value: unknown): number => Number(value ?? 0);
-const round2 = (value: number) => Math.round(value * 100) / 100;
+/** Amounts are rounded through integer cents, never by binary arithmetic. */
+const round2 = normalizeAmount;
 
 const displayDate = (date: Date) =>
   date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -178,6 +192,16 @@ export async function openAccount(
           status: "POSTED"
         }
       });
+
+      await postEntry(tx, {
+        kind: "OPENING",
+        description: "Opening balance",
+        idempotencyKey: `opening:${created.id}`,
+        postings: [
+          { accountId: created.id, direction: "DEBIT", amount, currency: input.currency },
+          { systemAccount: SYSTEM_ACCOUNTS.opening, direction: "CREDIT", amount, currency: input.currency }
+        ]
+      });
     }
 
     return created;
@@ -206,7 +230,7 @@ export async function recordDeposit(
       }
     });
 
-    return tx.appTransaction.create({
+    const created = await tx.appTransaction.create({
       data: {
         ownerId: userId,
         accountId: account.id,
@@ -227,7 +251,19 @@ export async function recordDeposit(
         account: { select: { maskedNumber: true } }
       }
     });
-  }, { maxWait: 10_000, timeout: 20_000 });
+
+    await postEntry(tx, {
+      kind: "DEPOSIT",
+      description: reference.trim() || "Incoming transfer",
+      idempotencyKey: `txn:${created.id}`,
+      postings: [
+        { accountId: account.id, direction: "DEBIT", amount: value, currency: account.currency },
+        { systemAccount: SYSTEM_ACCOUNTS.cash, direction: "CREDIT", amount: value, currency: account.currency }
+      ]
+    });
+
+    return created;
+  }, TX_OPTIONS);
 
   return toTransaction(created);
 }
@@ -269,9 +305,14 @@ export async function trade(
       );
 
       if (existing) {
+        // Increment rather than write the absolute quantity: two orders placed
+        // at the same moment would otherwise both write the same total and one
+        // purchase would vanish. `averageCost` is still derived from the read
+        // above, so under concurrency it is a close approximation, not a
+        // substitute for an order-level ledger.
         await tx.appPosition.update({
           where: { ownerId_symbol: { ownerId: userId, symbol: instrument.symbol } },
-          data: { quantity: nextQty, averageCost: nextAverage }
+          data: { quantity: { increment: quantity }, averageCost: nextAverage }
         });
       } else {
         await tx.appPosition.create({
@@ -288,13 +329,23 @@ export async function trade(
     } else {
       if (heldQty + 0.005 < quantity) throw new Error("INSUFFICIENT_POSITION");
 
-      const nextQty = round2(heldQty - quantity);
-      if (nextQty > 0) {
-        await tx.appPosition.update({
-          where: { ownerId_symbol: { ownerId: userId, symbol: instrument.symbol } },
-          data: { quantity: nextQty }
-        });
-      } else {
+      // Conditional decrement: the balance check above is only advisory, the
+      // write itself has to refuse a sale that another order already consumed.
+      const sold = await tx.appPosition.updateMany({
+        where: {
+          ownerId: userId,
+          symbol: instrument.symbol,
+          quantity: { gte: quantity }
+        },
+        data: { quantity: { decrement: quantity } }
+      });
+      if (sold.count !== 1) throw new Error("INSUFFICIENT_POSITION");
+
+      const left = await tx.appPosition.findUnique({
+        where: { ownerId_symbol: { ownerId: userId, symbol: instrument.symbol } },
+        select: { quantity: true }
+      });
+      if (left && num(left.quantity) <= 0.0000000001) {
         await tx.appPosition.delete({
           where: { ownerId_symbol: { ownerId: userId, symbol: instrument.symbol } }
         });
@@ -303,13 +354,24 @@ export async function trade(
       settlementAmount = settlement;
     }
 
-    await tx.appBankAccount.update({
-      where: { id: account.id },
-      data: {
-        balance: { increment: settlementAmount },
-        available: { increment: settlementAmount }
-      }
-    });
+    if (settlementAmount < 0) {
+      const debited = await tx.appBankAccount.updateMany({
+        where: { id: account.id, available: { gte: -settlementAmount } },
+        data: {
+          balance: { increment: settlementAmount },
+          available: { increment: settlementAmount }
+        }
+      });
+      if (debited.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+    } else {
+      await tx.appBankAccount.update({
+        where: { id: account.id },
+        data: {
+          balance: { increment: settlementAmount },
+          available: { increment: settlementAmount }
+        }
+      });
+    }
 
     const created = await tx.appTransaction.create({
       data: {
@@ -328,8 +390,25 @@ export async function trade(
       where: { ownerId_symbol: { ownerId: userId, symbol: instrument.symbol } }
     });
 
+    const traded = Math.abs(settlementAmount);
+    await postEntry(tx, {
+      kind: "TRADE",
+      description: `${input.side === "Buy" ? "Purchase" : "Sale"} — ${instrument.name}`,
+      idempotencyKey: `txn:${created.id}`,
+      postings:
+        settlementAmount < 0
+          ? [
+              { accountId: account.id, direction: "CREDIT", amount: traded, currency: account.currency },
+              { systemAccount: SYSTEM_ACCOUNTS.securities, direction: "DEBIT", amount: traded, currency: account.currency }
+            ]
+          : [
+              { accountId: account.id, direction: "DEBIT", amount: traded, currency: account.currency },
+              { systemAccount: SYSTEM_ACCOUNTS.securities, direction: "CREDIT", amount: traded, currency: account.currency }
+            ]
+    });
+
     return { created, position };
-  }, { maxWait: 10_000, timeout: 20_000 });
+  }, TX_OPTIONS);
 
   return {
     transaction: toTransaction(result.created),
@@ -391,27 +470,32 @@ export async function transfer(
       where: { id: input.fromAccountId, ownerId: userId }
     });
     if (!from) throw new Error("ACCOUNT_NOT_FOUND");
-    if (round2(num(from.available)) + 0.005 < value) throw new Error("INSUFFICIENT_FUNDS");
+    if (decimalToMinor(from.available) < decimalToMinor(value)) throw new Error("INSUFFICIENT_FUNDS");
 
     const target = await tx.appAccount.findUnique({
       where: { clientNumber: input.toClientNumber.trim() },
       select: {
         id: true,
         clientNumber: true,
-        bankAccounts: { orderBy: { openedAt: "asc" }, take: 1 }
+        bankAccounts: { orderBy: { openedAt: "asc" } }
       }
     });
     if (!target) throw new Error("RECIPIENT_NOT_FOUND");
     if (target.id === userId) throw new Error("SAME_ACCOUNT");
 
-    const to = target.bankAccounts[0];
+    const to =
+      target.bankAccounts.find((account) => account.type === "Current") ?? target.bankAccounts[0];
     if (!to) throw new Error("RECIPIENT_NOT_FOUND");
     if (to.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
 
-    await tx.appBankAccount.update({
-      where: { id: from.id },
+    // The available-balance check above cannot reserve funds; this write is the
+    // only place that can guarantee the debit is covered.
+    const debited = await tx.appBankAccount.updateMany({
+      where: { id: from.id, available: { gte: value } },
       data: { balance: { decrement: value }, available: { decrement: value } }
     });
+    if (debited.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+
     await tx.appBankAccount.update({
       where: { id: to.id },
       data: { balance: { increment: value }, available: { increment: value } }
@@ -443,11 +527,21 @@ export async function transfer(
       }
     });
 
+    await postEntry(tx, {
+      kind: "TRANSFER",
+      description: label || `Transfer to ${target.clientNumber}`,
+      idempotencyKey: `txn:${outgoing.id}`,
+      postings: [
+        { accountId: from.id, direction: "CREDIT", amount: value, currency: from.currency },
+        { accountId: to.id, direction: "DEBIT", amount: value, currency: to.currency }
+      ]
+    });
+
     return {
       transaction: toTransaction(outgoing),
       recipient: { clientNumber: target.clientNumber, maskedNumber: to.maskedNumber }
     };
-  }, { maxWait: 10_000, timeout: 20_000 });
+  }, TX_OPTIONS);
 
   return result;
 }
@@ -455,7 +549,8 @@ export async function adjustBalance(
   userId: string,
   accountId: string,
   amount: number,
-  reference: string
+  reference: string,
+  idempotencyKey?: string
 ): Promise<LedgerTransaction> {
   const value = round2(amount);
   if (!Number.isFinite(value) || value === 0) throw new Error("INVALID_AMOUNT");
@@ -464,16 +559,22 @@ export async function adjustBalance(
     const account = await tx.appBankAccount.findFirst({ where: { id: accountId, ownerId: userId } });
     if (!account) throw new Error("ACCOUNT_NOT_FOUND");
 
-    if (value < 0 && round2(num(account.available) + value) < 0) {
-      throw new Error("INSUFFICIENT_FUNDS");
+    if (value < 0) {
+      // Conditional debit: a negative adjustment must not be able to take the
+      // account below zero when another instruction settles first.
+      const debited = await tx.appBankAccount.updateMany({
+        where: { id: account.id, available: { gte: -value } },
+        data: { balance: { increment: value }, available: { increment: value } }
+      });
+      if (debited.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
+    } else {
+      await tx.appBankAccount.update({
+        where: { id: account.id },
+        data: { balance: { increment: value }, available: { increment: value } }
+      });
     }
 
-    await tx.appBankAccount.update({
-      where: { id: account.id },
-      data: { balance: { increment: value }, available: { increment: value } }
-    });
-
-    return tx.appTransaction.create({
+    const created = await tx.appTransaction.create({
       data: {
         ownerId: userId,
         accountId: account.id,
@@ -485,7 +586,26 @@ export async function adjustBalance(
       },
       select: transactionSelect
     });
-  }, { maxWait: 10_000, timeout: 20_000 });
+
+    const magnitude = Math.abs(value);
+    await postEntry(tx, {
+      kind: value > 0 ? "DEPOSIT" : "WITHDRAWAL",
+      description: reference.trim() || (value > 0 ? "Cash deposit" : "Cash withdrawal"),
+      idempotencyKey: idempotencyKey ?? `txn:${created.id}`,
+      postings:
+        value > 0
+          ? [
+              { accountId: account.id, direction: "DEBIT", amount: magnitude, currency: account.currency },
+              { systemAccount: SYSTEM_ACCOUNTS.adjustments, direction: "CREDIT", amount: magnitude, currency: account.currency }
+            ]
+          : [
+              { accountId: account.id, direction: "CREDIT", amount: magnitude, currency: account.currency },
+              { systemAccount: SYSTEM_ACCOUNTS.adjustments, direction: "DEBIT", amount: magnitude, currency: account.currency }
+            ]
+    });
+
+    return created;
+  }, TX_OPTIONS);
 
   return toTransaction(created);
 }
@@ -494,7 +614,8 @@ export async function adjustBalance(
  * Place a hold for a transfer awaiting operator approval.
  * Available falls immediately; balance moves only when the request is settled.
  */
-export async function holdTransfer(
+async function holdInTx(
+  tx: Tx,
   userId: string,
   input: { accountId: string; toClientNumber: string; amount: number; reference: string }
 ): Promise<{
@@ -504,12 +625,11 @@ export async function holdTransfer(
   const value = round2(input.amount);
   if (!(value > 0)) throw new Error("INVALID_AMOUNT");
 
-  return prisma.$transaction(async (tx) => {
-    const from = await tx.appBankAccount.findFirst({
-      where: { id: input.accountId, ownerId: userId }
-    });
+  const from = await tx.appBankAccount.findFirst({
+    where: { id: input.accountId, ownerId: userId }
+  });
     if (!from) throw new Error("ACCOUNT_NOT_FOUND");
-    if (round2(num(from.available)) + 0.005 < value) throw new Error("INSUFFICIENT_FUNDS");
+    if (decimalToMinor(from.available) < decimalToMinor(value)) throw new Error("INSUFFICIENT_FUNDS");
 
     const target = await tx.appAccount.findUnique({
       where: { clientNumber: input.toClientNumber.trim() },
@@ -517,19 +637,23 @@ export async function holdTransfer(
         id: true,
         clientNumber: true,
         displayName: true,
-        bankAccounts: { orderBy: { openedAt: "asc" }, take: 1 }
+        bankAccounts: { orderBy: { openedAt: "asc" } }
       }
     });
     if (!target) throw new Error("RECIPIENT_NOT_FOUND");
     if (target.id === userId) throw new Error("SAME_ACCOUNT");
-    const to = target.bankAccounts[0];
+    const to =
+      target.bankAccounts.find((account) => account.type === "Current") ?? target.bankAccounts[0];
     if (!to) throw new Error("RECIPIENT_NOT_FOUND");
     if (to.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
 
-    await tx.appBankAccount.update({
-      where: { id: from.id },
+    // A hold reserves available funds; only the conditional write can prevent
+    // two instructions from reserving the same balance.
+    const held = await tx.appBankAccount.updateMany({
+      where: { id: from.id, available: { gte: value } },
       data: { available: { decrement: value } }
     });
+    if (held.count !== 1) throw new Error("INSUFFICIENT_FUNDS");
 
     const label = input.reference.trim();
     const created = await tx.appTransaction.create({
@@ -554,11 +678,193 @@ export async function holdTransfer(
         currency: to.currency
       }
     };
-  }, { maxWait: 10_000, timeout: 20_000 });
 }
 
 
-/** Settle an approved hold and credit the recipient in one transaction. */
+/** Settle an approved hold and credit the recipient, inside the caller's transaction. */
+async function settleInTx(
+  tx: Tx,
+  userId: string,
+  transactionId: string,
+  toClientNumber: string
+): Promise<{
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; maskedNumber: string };
+}> {
+  const pending = await tx.appTransaction.findFirst({
+    where: { id: transactionId, ownerId: userId, status: "PENDING" },
+    select: { ...transactionSelect, accountId: true }
+  });
+  if (!pending || !pending.accountId) throw new Error("TRANSFER_NOT_PENDING");
+
+  const value = Math.abs(num(pending.amount));
+  if (!(value > 0)) throw new Error("INVALID_AMOUNT");
+
+  const from = await tx.appBankAccount.findFirst({
+    where: { id: pending.accountId, ownerId: userId }
+  });
+  if (!from) throw new Error("ACCOUNT_NOT_FOUND");
+
+  const target = await tx.appAccount.findUnique({
+    where: { clientNumber: toClientNumber.trim() },
+    select: {
+      id: true,
+      clientNumber: true,
+      bankAccounts: { orderBy: { openedAt: "asc" } }
+    }
+  });
+  if (!target) throw new Error("RECIPIENT_NOT_FOUND");
+  const to =
+    target.bankAccounts.find((account) => account.type === "Current") ?? target.bankAccounts[0];
+  if (!to) throw new Error("RECIPIENT_NOT_FOUND");
+  if (to.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
+
+  // The status transition is the lock: two approvals of the same request
+  // cannot both settle, because only one of them can move PENDING -> POSTED.
+  const settled = await tx.appTransaction.updateMany({
+    where: { id: pending.id, ownerId: userId, status: "PENDING" },
+    data: { status: "POSTED" }
+  });
+  if (settled.count !== 1) throw new Error("TRANSFER_NOT_PENDING");
+
+  await tx.appBankAccount.update({
+    where: { id: from.id },
+    data: { balance: { decrement: value } }
+  });
+  await tx.appBankAccount.update({
+    where: { id: to.id },
+    data: { balance: { increment: value }, available: { increment: value } }
+  });
+
+  const updated = await tx.appTransaction.findUnique({
+    where: { id: pending.id },
+    select: transactionSelect
+  });
+  if (!updated) throw new Error("TRANSFER_NOT_PENDING");
+
+  await tx.appTransaction.create({
+    data: {
+      ownerId: target.id,
+      accountId: to.id,
+      description: pending.description.replace(" — awaiting approval", "") || `Transfer from ${from.maskedNumber}`,
+      type: "TRANSFER_IN",
+      amount: value,
+      currency: to.currency,
+      status: "POSTED"
+    }
+  });
+
+  await postEntry(tx, {
+    kind: "TRANSFER",
+    description: pending.description.replace(" — awaiting approval", "") || `Transfer from ${from.maskedNumber}`,
+    idempotencyKey: `transfer:${pending.id}`,
+    postings: [
+      { accountId: from.id, direction: "CREDIT", amount: value, currency: from.currency },
+      { accountId: to.id, direction: "DEBIT", amount: value, currency: to.currency }
+    ]
+  });
+
+  return {
+    transaction: toTransaction(updated),
+    recipient: { clientNumber: target.clientNumber, maskedNumber: to.maskedNumber }
+  };
+}
+
+/** Release a rejected hold without moving the balance, inside the caller's transaction. */
+async function releaseInTx(
+  tx: Tx,
+  userId: string,
+  transactionId: string
+): Promise<LedgerTransaction> {
+  const pending = await tx.appTransaction.findFirst({
+    where: { id: transactionId, ownerId: userId, status: "PENDING" },
+    select: { ...transactionSelect, accountId: true }
+  });
+  if (!pending || !pending.accountId) throw new Error("TRANSFER_NOT_PENDING");
+
+  const value = Math.abs(num(pending.amount));
+  // Same guard in reverse: a request can only be released while it is still
+  // pending, so a rejection and an approval cannot both take effect.
+  const released = await tx.appTransaction.updateMany({
+    where: { id: pending.id, ownerId: userId, status: "PENDING" },
+    data: { status: "CANCELLED" }
+  });
+  if (released.count !== 1) throw new Error("TRANSFER_NOT_PENDING");
+
+  await tx.appBankAccount.update({
+    where: { id: pending.accountId },
+    data: { available: { increment: value } }
+  });
+
+  const updated = await tx.appTransaction.findUnique({
+    where: { id: pending.id },
+    select: transactionSelect
+  });
+  if (!updated) throw new Error("TRANSFER_NOT_PENDING");
+  return toTransaction(updated);
+}
+
+/**
+ * Interactive transaction budget.
+ *
+ * Every statement is a network round trip to the pooler, and a money movement
+ * writes several (account, position, ledger entry, postings). 20 s was tight
+ * enough that a slow round trip closed the transaction mid-flight (P2028), so the
+ * budget is 60 s. It only bounds the commit, not how long a caller may wait.
+ */
+const TX_OPTIONS = { maxWait: 15_000, timeout: 60_000 } as const;
+
+/** Place a hold for a transfer awaiting operator approval. */
+export async function holdTransfer(
+  userId: string,
+  input: { accountId: string; toClientNumber: string; amount: number; reference: string }
+): Promise<{
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; clientName: string; maskedNumber: string; currency: string };
+}> {
+  return prisma.$transaction((tx) => holdInTx(tx, userId, input), TX_OPTIONS);
+}
+
+/**
+ * The client request path: reserve the funds and record the request in one
+ * commit, so the queue and the ledger can never disagree.
+ */
+export async function holdTransferWithRequest(
+  userId: string,
+  input: {
+    accountId: string;
+    toClientNumber: string;
+    amount: number;
+    reference: string;
+    clientName: string;
+    clientNumber: string;
+  }
+): Promise<{
+  request: TransferRequest;
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; clientName: string; maskedNumber: string; currency: string };
+}> {
+  return prisma.$transaction(async (tx) => {
+    const held = await holdInTx(tx, userId, input);
+    const request = await dbInsertRequest(tx, {
+      clientId: userId,
+      clientName: input.clientName,
+      clientNumber: input.clientNumber,
+      fromAccountId: input.accountId,
+      fromAccountMasked: held.transaction.account,
+      currency: held.transaction.currency,
+      toClientNumber: held.recipient.clientNumber,
+      toClientName: held.recipient.clientName,
+      toAccountMasked: held.recipient.maskedNumber,
+      amount: round2(input.amount),
+      reference: input.reference.trim(),
+      holdTransactionId: held.transaction.id
+    });
+    return { ...held, request };
+  }, TX_OPTIONS);
+}
+
+/** Settle an approved hold and credit the recipient. */
 export async function settleTransfer(
   userId: string,
   transactionId: string,
@@ -567,66 +873,43 @@ export async function settleTransfer(
   transaction: LedgerTransaction;
   recipient: { clientNumber: string; maskedNumber: string };
 }> {
+  return prisma.$transaction((tx) => settleInTx(tx, userId, transactionId, toClientNumber), TX_OPTIONS);
+}
+
+/**
+ * Operator approval: settle the hold and mark the request APPROVED in one
+ * commit. Two operators approving at once cannot both succeed.
+ */
+export async function settleTransferRequest(
+  requestId: string,
+  operator: string
+): Promise<{
+  request: TransferRequest;
+  transaction: LedgerTransaction;
+  recipient: { clientNumber: string; maskedNumber: string };
+}> {
   return prisma.$transaction(async (tx) => {
-    const pending = await tx.appTransaction.findFirst({
-      where: { id: transactionId, ownerId: userId, status: "PENDING" },
-      select: { ...transactionSelect, accountId: true }
-    });
-    if (!pending || !pending.accountId) throw new Error("TRANSFER_NOT_PENDING");
+    const request = await dbGetRequest(tx, requestId);
+    if (!request) throw new Error("REQUEST_NOT_FOUND");
+    if (request.status !== "PENDING" || !request.holdTransactionId) {
+      throw new Error("REQUEST_NOT_PENDING");
+    }
 
-    const value = Math.abs(num(pending.amount));
-    if (!(value > 0)) throw new Error("INVALID_AMOUNT");
-
-    const from = await tx.appBankAccount.findFirst({
-      where: { id: pending.accountId, ownerId: userId }
-    });
-    if (!from) throw new Error("ACCOUNT_NOT_FOUND");
-
-    const target = await tx.appAccount.findUnique({
-      where: { clientNumber: toClientNumber.trim() },
-      select: {
-        id: true,
-        clientNumber: true,
-        bankAccounts: { orderBy: { openedAt: "asc" }, take: 1 }
-      }
-    });
-    if (!target) throw new Error("RECIPIENT_NOT_FOUND");
-    const to = target.bankAccounts[0];
-    if (!to) throw new Error("RECIPIENT_NOT_FOUND");
-    if (to.currency !== from.currency) throw new Error("CURRENCY_MISMATCH");
-
-    await tx.appBankAccount.update({
-      where: { id: from.id },
-      data: { balance: { decrement: value } }
-    });
-    await tx.appBankAccount.update({
-      where: { id: to.id },
-      data: { balance: { increment: value }, available: { increment: value } }
-    });
-
-    const updated = await tx.appTransaction.update({
-      where: { id: pending.id },
-      data: { status: "POSTED" },
-      select: transactionSelect
-    });
-
-    await tx.appTransaction.create({
-      data: {
-        ownerId: target.id,
-        accountId: to.id,
-        description: pending.description.replace(" — awaiting approval", "") || `Transfer from ${from.maskedNumber}`,
-        type: "TRANSFER_IN",
-        amount: value,
-        currency: to.currency,
-        status: "POSTED"
-      }
-    });
+    const settled = await settleInTx(tx, request.clientId, request.holdTransactionId, request.toClientNumber);
+    const marked = await dbMarkDecision(tx, request.id, "APPROVED", operator, null);
+    if (marked !== 1) throw new Error("REQUEST_NOT_PENDING");
 
     return {
-      transaction: toTransaction(updated),
-      recipient: { clientNumber: target.clientNumber, maskedNumber: to.maskedNumber }
+      ...settled,
+      request: {
+        ...request,
+        status: "APPROVED",
+        decidedAt: new Date().toISOString(),
+        decidedBy: operator,
+        decisionReason: null
+      }
     };
-  }, { maxWait: 10_000, timeout: 20_000 });
+  }, TX_OPTIONS);
 }
 
 /** Release a rejected hold without moving the balance. */
@@ -634,25 +917,38 @@ export async function releaseTransfer(
   userId: string,
   transactionId: string
 ): Promise<LedgerTransaction> {
+  return prisma.$transaction((tx) => releaseInTx(tx, userId, transactionId), TX_OPTIONS);
+}
+
+/** Operator rejection: release the hold and mark the request REJECTED atomically. */
+export async function rejectTransferRequest(
+  requestId: string,
+  operator: string,
+  reason: string
+): Promise<{ request: TransferRequest; transaction: LedgerTransaction }> {
+  const trimmed = reason.trim().slice(0, 500);
+
   return prisma.$transaction(async (tx) => {
-    const pending = await tx.appTransaction.findFirst({
-      where: { id: transactionId, ownerId: userId, status: "PENDING" },
-      select: { ...transactionSelect, accountId: true }
-    });
-    if (!pending || !pending.accountId) throw new Error("TRANSFER_NOT_PENDING");
+    const request = await dbGetRequest(tx, requestId);
+    if (!request) throw new Error("REQUEST_NOT_FOUND");
+    if (request.status !== "PENDING" || !request.holdTransactionId) {
+      throw new Error("REQUEST_NOT_PENDING");
+    }
 
-    const value = Math.abs(num(pending.amount));
-    await tx.appBankAccount.update({
-      where: { id: pending.accountId },
-      data: { available: { increment: value } }
-    });
+    const transaction = await releaseInTx(tx, request.clientId, request.holdTransactionId);
+    const marked = await dbMarkDecision(tx, request.id, "REJECTED", operator, trimmed);
+    if (marked !== 1) throw new Error("REQUEST_NOT_PENDING");
 
-    const updated = await tx.appTransaction.update({
-      where: { id: pending.id },
-      data: { status: "CANCELLED" },
-      select: transactionSelect
-    });
-    return toTransaction(updated);
-  }, { maxWait: 10_000, timeout: 20_000 });
+    return {
+      transaction,
+      request: {
+        ...request,
+        status: "REJECTED",
+        decidedAt: new Date().toISOString(),
+        decidedBy: operator,
+        decisionReason: trimmed || null
+      }
+    };
+  }, TX_OPTIONS);
 }
 

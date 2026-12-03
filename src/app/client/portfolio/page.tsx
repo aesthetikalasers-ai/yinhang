@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowDownRight,
@@ -123,6 +124,11 @@ function phaseContent(phase: PortfolioPhase, t: (key: MessageKey) => string): Ph
     case "valued":
       return null;
   }
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.portfolio") };
 }
 
 export default async function ClientPortfolioPage() {

@@ -16,6 +16,7 @@ import type { Ledger, LedgerAccount, LedgerTransaction } from "@/lib/ledger/stor
 import { instrumentBySymbol } from "@/lib/ledger/instruments";
 import { getValuationHistory, type ValuationPoint } from "@/lib/portfolio/valuations";
 import { getClientControls, type ClientControls } from "@/lib/client-controls/store";
+import { hasActiveMfa } from "@/lib/mfa/store";
 
 export type ClientProfile = {
   displayName: string;
@@ -37,6 +38,10 @@ export type ClientProfile = {
   advisorAssigned: boolean;
   riskAssessed: boolean;
   kycStatus: "not_started" | "pending" | "verified" | "rejected";
+  /**
+   * True when a second factor is actually enrolled. Read from the MFA table, not
+   * from the legacy operator checkbox, so the UI always states the real state.
+   */
   mfaEnabled: boolean;
   preferredContact: "Secure message" | "Email" | "Phone";
   preferredLanguage: string;
@@ -113,7 +118,7 @@ const ASSET_CLASS_META_LABELS = [
   { key: "Cash", label: "Cash", color: "#c9d5c9" }
 ] as const;
 
-function emptyDataset(user: SessionUser, controls: ClientControls): ClientDataset {
+function emptyDataset(user: SessionUser, controls: ClientControls, mfaEnabled = false): ClientDataset {
   const advisorLabel = user.advisor?.trim() ? user.advisor : "Not assigned";
   const advisorInitials = user.advisor?.trim()
     ? user.advisor
@@ -144,7 +149,7 @@ function emptyDataset(user: SessionUser, controls: ClientControls): ClientDatase
     advisorAssigned: Boolean(user.advisor?.trim()),
     riskAssessed: Boolean(user.riskProfile?.trim()),
     kycStatus: user.kycStatus,
-    mfaEnabled: controls.mfaEnabled,
+    mfaEnabled,
     preferredContact: controls.preferredContact,
     preferredLanguage: user.preferredLanguage,
     accountsFrozen: controls.accountsFrozen,
@@ -240,10 +245,14 @@ const shortDate = (value: string | Date = new Date()) =>
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-/** Balance path for one account, oldest movement first. */
+/**
+ * Balance path for one account, oldest movement first. Only settled movements
+ * are included: a pending or cancelled transfer never changed the balance, and
+ * showing it would make the chart disagree with the register.
+ */
 function accountTrend(account: LedgerAccount, transactions: LedgerTransaction[]): number[] {
   const movements = transactions
-    .filter((tx) => tx.account === account.maskedNumber)
+    .filter((tx) => tx.account === account.maskedNumber && tx.status === "Settled")
     .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
 
   if (movements.length === 0) return [account.balance, account.balance];
@@ -265,9 +274,10 @@ function buildDataset(
   user: SessionUser,
   ledger: Ledger,
   valuations: ValuationPoint[],
-  controls: ClientControls
+  controls: ClientControls,
+  mfaEnabled = false
 ): ClientDataset {
-  const base = emptyDataset(user, controls);
+  const base = emptyDataset(user, controls, mfaEnabled);
   if (ledger.accounts.length === 0) return { ...base, valuationHistory: valuations };
 
   const accounts: Account[] = ledger.accounts.map((item) => ({
@@ -287,6 +297,7 @@ function buildDataset(
     .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
     .map((tx) => ({
       id: tx.id,
+      occurredAt: tx.occurredAt,
       date: tx.date,
       description: tx.description,
       type: tx.type,
@@ -313,8 +324,11 @@ function buildDataset(
     .reduce((sum, account) => sum + toBase(account.balance, account.currency), 0);
 
   // Cumulative net contributions in base currency; starts at zero so the
-  // first movement is visible as a step rather than as the baseline.
-  const ordered = [...ledger.transactions].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  // first movement is visible as a step rather than as the baseline. Cancelled
+  // and pending instructions are excluded: they have not moved any money.
+  const ordered = [...ledger.transactions]
+    .filter((tx) => tx.status === "Settled")
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   let running = 0;
   const wealthTrend = [0, ...ordered.map((tx) => (running = round2(running + toBase(tx.amount, tx.currency))))];
 
@@ -417,9 +431,11 @@ export async function getClientDataset(): Promise<ClientDataset> {
 
   // Two independent reads; issuing them together saves a round trip on a
   // hosted database, where each one is tens of milliseconds.
-  const [valuations, controls] = await Promise.all([
+  const [valuations, controls, mfaEnabled] = await Promise.all([
     getValuationHistory(snapshot.user.id),
-    getClientControls(snapshot.user.id)
+    getClientControls(snapshot.user.id),
+    // The legacy operator checkbox is ignored: this reads the enrolled factor.
+    hasActiveMfa(snapshot.user.id).catch(() => false)
   ]);
-  return buildDataset(toSessionUser(snapshot.user), snapshot.ledger, valuations, controls);
+  return buildDataset(toSessionUser(snapshot.user), snapshot.ledger, valuations, controls, mfaEnabled);
 }

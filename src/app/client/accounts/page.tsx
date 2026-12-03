@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Wallet, ArrowUpRight, ArrowDownRight, Landmark, CreditCard, PiggyBank } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -12,6 +13,8 @@ import { getI18n, interpolate } from "@/lib/i18n";
 import { bankingFor } from "@/lib/i18n/banking-copy";
 import { clientFor } from "@/lib/i18n/client-copy";
 import { listClientTransferRequests } from "@/lib/transfers/store";
+import { listBeneficiaries } from "@/lib/beneficiaries/store";
+import { beneficiaryCopyFor } from "@/lib/i18n/beneficiary-copy";
 
 const TYPE_ICON = {
   Current: Wallet,
@@ -19,6 +22,11 @@ const TYPE_ICON = {
   Deposit: PiggyBank,
   Credit: CreditCard
 } as const;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.accounts") };
+}
 
 export default async function ClientAccountsPage({
   searchParams
@@ -33,9 +41,11 @@ export default async function ClientAccountsPage({
   const user = await getSessionUser();
   if (!user) redirect("/");
 
-  const pendingTransfers = (await listClientTransferRequests(user.id)).filter(
-    (request) => request.status === "PENDING"
-  );
+  const [allTransfers, beneficiaries] = await Promise.all([
+    listClientTransferRequests(user.id),
+    listBeneficiaries(user.id)
+  ]);
+  const pendingTransfers = allTransfers.filter((request) => request.status === "PENDING");
   const restrictionReason = client.accountsFrozen
     ? interpolate(bankCopy.holdings.accountsRestricted, { reason: client.restrictionReason ?? t("shared.notAvailable") })
     : null;
@@ -87,9 +97,6 @@ export default async function ClientAccountsPage({
   return (
     <AppShell area="client">
       <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: copy.title }]} />
-      {ok === "deposit" && (
-        <p className="form-success" role="status">{copy.depositRecorded}</p>
-      )}
       {ok === "transfer" && (
         <p className="form-success" role="status">{copy.transferSubmitted}</p>
       )}
@@ -240,6 +247,13 @@ export default async function ClientAccountsPage({
         }))}
         disabledReason={restrictionReason}
         labels={copy}
+        beneficiaryLabels={beneficiaryCopyFor(locale).transfer}
+        beneficiaries={beneficiaries.map((beneficiary) => ({
+          id: beneficiary.id,
+          name: beneficiary.name,
+          clientNumber: beneficiary.clientNumber,
+          state: beneficiary.state
+        }))}
         awaitingFunding={awaitingFunding}
       />
 

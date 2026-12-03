@@ -1,14 +1,19 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, TrendingUp, Wallet, PieChart, Activity, ChevronRight, ShieldCheck } from "lucide-react";
+import { TrendingUp, Wallet, PieChart, Activity, ChevronRight, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
-import { AreaChart, DonutChart, Sparkline, WeightBar } from "@/components/charts";
+import { AreaChart, DonutChart, WeightBar } from "@/components/charts";
 import { isBase } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
-import { formatDateRange, formatMoney, formatPct } from "@/lib/format";
+import { formatDate, formatDateRange, formatMoney, formatPct } from "@/lib/format";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { overviewFor } from "@/lib/i18n/overview-copy";
 import { buildPortfolioView, confirmedValuations, periodReturn } from "@/lib/portfolio/derive";
+import { Badge } from "@/components/ui/badge";
+import { KpiCard } from "@/components/ui/kpi-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { DataTable } from "@/components/ui/data-table";
 
 const ASSET_KEYS: Record<string, string> = {
   Equities: "asset.equity",
@@ -17,6 +22,11 @@ const ASSET_KEYS: Record<string, string> = {
   Commodities: "asset.commodity",
   Cash: "asset.cash"
 } as const;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.overview") };
+}
 
 export default async function ClientOverviewPage() {
   const [dataset, { locale, t }] = await Promise.all([getClientDataset(), getI18n()]);
@@ -43,31 +53,13 @@ export default async function ClientOverviewPage() {
   };
 
   const shortcuts = [
-    {
-      href: "/client/accounts",
-      label: copy.accounts,
-      detail: `${accounts.length} · ${formatMoney(summary.cash, "USD", true)}`,
-      icon: Wallet
-    },
-    {
-      href: "/client/portfolio",
-      label: t("nav.portfolio"),
-      detail: ytd ? formatPct(ytd.portfolioPct) : copy.portfolioPending,
-      icon: PieChart
-    },
-    {
-      href: "/client/holdings",
-      label: copy.holdings,
-      detail: `${holdings.length}`,
-      icon: TrendingUp
-    },
-    {
-      href: "/client/transactions",
-      label: t("nav.transactions"),
-      detail: `${transactions.length}`,
-      icon: Activity
-    }
+    { href: "/client/accounts", label: copy.accounts, detail: `${accounts.length} · ${formatMoney(summary.cash, "USD", true)}`, icon: Wallet },
+    { href: "/client/portfolio", label: t("nav.portfolio"), detail: ytd ? formatPct(ytd.portfolioPct) : copy.portfolioPending, icon: PieChart },
+    { href: "/client/holdings", label: copy.holdings, detail: `${holdings.length}`, icon: TrendingUp },
+    { href: "/client/transactions", label: t("nav.transactions"), detail: `${transactions.length}`, icon: Activity }
   ];
+
+  const visibleHoldings = holdings.slice(0, 6);
 
   return (
     <AppShell area="client">
@@ -87,55 +79,55 @@ export default async function ClientOverviewPage() {
       </div>
 
       <section className="kpi-strip">
-        <article className="panel kpi-card kpi-primary">
-          <span className="kpi-label">{copy.totalWealth}</span>
-          <strong className="kpi-value">{formatMoney(summary.totalWealth)}</strong>
-          <span className={`kpi-delta ${summary.totalWealthChange >= 0 ? "positive" : "negative"}`}>
-            <ArrowUpRight size={14} />
-            {interpolate(copy.change, {
-              amount: formatMoney(summary.totalWealthChange, "USD", true),
-              pct: formatPct(summary.totalWealthChangePct),
-              period: summary.totalWealthChangePeriod === "net contributions"
-                ? (locale === "zh" ? "净入资" : "net contributions")
-                : (locale === "zh" ? "本月" : "this month")
-            })}
-          </span>
-          {summary.wealthTrend.length > 1 && (
-            <Sparkline values={summary.wealthTrend} width={180} height={38} />
-          )}
-        </article>
-        <article className="panel kpi-card">
-          <span className="kpi-label">{copy.ytd}</span>
-          <strong className="kpi-value">{ytd ? formatPct(ytd.portfolioPct) : "—"}</strong>
-          <span className="kpi-foot">{ytd ? copy.ytdFoot : copy.ytdUnavailable}</span>
-        </article>
-        <article className="panel kpi-card">
-          <span className="kpi-label">{copy.invested}</span>
-          <strong className="kpi-value">
-            {portfolio.hasPositions ? formatMoney(summary.invested, "USD", true) : "—"}
-          </strong>
-          <span className="kpi-foot">
-            {portfolio.hasPositions
+        <KpiCard
+          label={copy.totalWealth}
+          value={formatMoney(summary.totalWealth, "USD")}
+          delta={{
+            amount: summary.totalWealthChange,
+            pct: summary.totalWealthChangePct,
+            period:
+              summary.totalWealthChangePeriod === "net contributions"
+                ? locale === "zh"
+                  ? "净入资"
+                  : "net contributions"
+                : locale === "zh"
+                  ? "本月"
+                  : "this month",
+            positive: summary.totalWealthChange >= 0
+          }}
+          trend={summary.wealthTrend.length > 1 ? summary.wealthTrend : undefined}
+        />
+        <KpiCard
+          label={copy.ytd}
+          value={ytd ? formatPct(ytd.portfolioPct) : "—"}
+          footer={ytd ? copy.ytdFoot : copy.ytdUnavailable}
+        />
+        <KpiCard
+          label={copy.invested}
+          value={portfolio.hasPositions ? formatMoney(summary.invested, "USD") : "—"}
+          footer={
+            portfolio.hasPositions
               ? interpolate(copy.investedFoot, {
-                  pct: summary.totalWealth > 0 ? ((summary.invested / summary.totalWealth) * 100).toFixed(1) : "0.0"
+                  pct:
+                    summary.totalWealth > 0
+                      ? ((summary.invested / summary.totalWealth) * 100).toFixed(1)
+                      : "0.0"
                 })
-              : copy.noPositionsTitle}
-          </span>
-        </article>
-        <article className="panel kpi-card">
-          <span className="kpi-label">{copy.unrealised}</span>
-          <strong className="kpi-value">
-            {portfolio.hasPositions ? formatMoney(summary.unrealisedBase, "USD", true) : "—"}
-          </strong>
-          <span className="kpi-foot">
-            {portfolio.hasPositions
+              : copy.noPositionsTitle
+          }
+        />
+        <KpiCard
+          label={copy.unrealised}
+          value={portfolio.hasPositions ? formatMoney(summary.unrealisedBase, "USD") : "—"}
+          footer={
+            portfolio.hasPositions
               ? interpolate(copy.unrealisedFoot, {
                   count: holdings.length,
                   unit: holdings.length === 1 ? copy.unitOne : copy.unitMany
                 })
-              : copy.noPositionsTitle}
-          </span>
-        </article>
+              : copy.noPositionsTitle
+          }
+        />
       </section>
 
       <div className="dashboard-grid client-overview-grid">
@@ -156,17 +148,12 @@ export default async function ClientOverviewPage() {
           </div>
           <div className="panel-body">
             {performanceSeries.length > 1 ? (
-              <AreaChart
-                series={monthSeries}
-                secondary={benchmarkSeries}
-                height={210}
-                label={copy.performance}
-              />
+              <AreaChart series={monthSeries} secondary={benchmarkSeries} height={210} label={copy.performance} />
             ) : (
               <p className="panel-empty-note">{copy.performanceEmpty}</p>
             )}
             <Link className="text-link" href="/client/portfolio">
-              {t("nav.portfolio")}<ChevronRight size={14} />
+              {t("nav.portfolio")} <ChevronRight size={14} />
             </Link>
           </div>
         </section>
@@ -182,13 +169,9 @@ export default async function ClientOverviewPage() {
             {allocation.length > 0 ? (
               <>
                 <DonutChart
-                  slices={allocation.map((slice) => ({
-                    label: assetLabel(slice.label),
-                    value: slice.value,
-                    color: slice.color
-                  }))}
+                  slices={allocation.map((slice) => ({ label: assetLabel(slice.label), value: slice.value, color: slice.color }))}
                   centerLabel="100%"
-                  centerSub={formatMoney(summary.invested, "USD", true)}
+                  centerSub={formatMoney(summary.invested, "USD")}
                   label={copy.allocation}
                 />
                 <ul className="allocation-legend">
@@ -202,13 +185,7 @@ export default async function ClientOverviewPage() {
                 </ul>
               </>
             ) : (
-              <div>
-                <p className="panel-empty-note">{copy.allocationEmpty}</p>
-                <div className="empty-actions">
-                  <Link className="row-action" href="/client/accounts">{copy.fundAccount}</Link>
-                  <Link className="row-action muted" href="/client/holdings">{copy.goHoldings}</Link>
-                </div>
-              </div>
+              <EmptyState icon={<PieChart size={20} />} title={copy.allocationEmpty} action={{ label: copy.fundAccount, href: "/client/accounts" }} />
             )}
           </div>
         </section>
@@ -224,46 +201,38 @@ export default async function ClientOverviewPage() {
       </div>
       <section className="panel table-panel">
         {accounts.length === 0 ? (
-          <div className="module-empty">
-            <span className="empty-icon"><Wallet size={18} aria-hidden="true" /></span>
-            <p className="empty-title">{copy.noAccountsTitle}</p>
-            <p className="empty-copy">{copy.noAccountsBody}</p>
-            <div className="empty-actions">
-              <Link className="row-action" href="/client/accounts">{copy.openAccount}</Link>
-            </div>
-          </div>
+          <EmptyState
+            icon={<Wallet size={20} />}
+            title={copy.noAccountsTitle}
+            body={copy.noAccountsBody}
+            action={{ label: copy.openAccount, href: "/client/accounts" }}
+          />
         ) : (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">{copy.accounts}</th>
-                  <th scope="col">{copy.colCurrency}</th>
-                  <th scope="col" className="num">{copy.colBalance}</th>
-                  <th scope="col" className="num">{copy.colAvailable}</th>
-                  <th scope="col">{copy.colStatus}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {accounts.map((account) => (
-                  <tr key={account.id} className="data-row">
-                    <td>
-                      <span className="cell-primary">{account.maskedNumber}</span>
-                      <span className="cell-muted">{account.name}</span>
-                    </td>
-                    <td>{account.currency}</td>
-                    <td className="num strong">{formatMoney(account.balance, account.currency)}</td>
-                    <td className="num">{formatMoney(account.available, account.currency)}</td>
-                    <td>
-                      <span className={`status-badge ${account.status === "Active" ? "status-active" : "status-pending"}`}>
-                        {account.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={[
+              { key: "account", label: copy.accounts, align: "left" },
+              { key: "currency", label: copy.colCurrency },
+              { key: "balance", label: copy.colBalance, align: "right" },
+              { key: "available", label: copy.colAvailable, align: "right" },
+              { key: "status", label: copy.colStatus }
+            ]}
+            rows={accounts.map((account) => ({
+              account: (
+                <>
+                  <span className="cell-primary">{account.maskedNumber}</span>
+                  <span className="cell-muted">{account.name}</span>
+                </>
+              ),
+              currency: account.currency,
+              balance: <span className="num strong">{formatMoney(account.balance, account.currency)}</span>,
+              available: formatMoney(account.available, account.currency),
+              status: (
+                <Badge variant={account.status === "Active" ? "positive" : "default"}>
+                  {account.status}
+                </Badge>
+              )
+            }))}
+          />
         )}
       </section>
 
@@ -276,54 +245,52 @@ export default async function ClientOverviewPage() {
       </div>
       <section className="panel table-panel">
         {holdings.length === 0 ? (
-          <div className="module-empty">
-            <span className="empty-icon"><TrendingUp size={18} aria-hidden="true" /></span>
-            <p className="empty-title">{copy.noPositionsTitle}</p>
-            <p className="empty-copy">{copy.noPositionsBody}</p>
-            <div className="empty-actions">
-              <Link className="row-action" href="/client/holdings">{copy.goHoldings}</Link>
-            </div>
-          </div>
+          <EmptyState
+            icon={<TrendingUp size={20} />}
+            title={copy.noPositionsTitle}
+            body={copy.noPositionsBody}
+            action={{ label: copy.goHoldings, href: "/client/holdings" }}
+          />
         ) : (
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">{copy.colInstrument}</th>
-                  <th scope="col">{copy.colAssetClass}</th>
-                  <th scope="col" className="num">{copy.colValue}</th>
-                  <th scope="col" className="num">{copy.colWeight}</th>
-                  <th scope="col" className="num">{copy.colDay}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {holdings.slice(0, 6).map((holding) => (
-                  <tr key={holding.symbol} className="data-row">
-                    <td>
-                      <span className="cell-primary">{holding.symbol}</span>
-                      <span className="cell-muted">{holding.name}</span>
-                    </td>
-                    <td>{holding.assetClass}</td>
-                    <td className="num strong">
-                      {formatMoney(holding.value, holding.currency)}
-                      {!isBase(holding.currency) && (
-                        <span className="amount-base">≈ {formatMoney(holding.baseValue)}</span>
-                      )}
-                    </td>
-                    <td className="num">
-                      <div className="weight-cell">
-                        <WeightBar value={holding.weight} max={28} />
-                        <span>{holding.weight.toFixed(1)}%</span>
-                      </div>
-                    </td>
-                    <td className={`num ${holding.dayChangePct > 0 ? "positive" : holding.dayChangePct < 0 ? "negative" : ""}`}>
-                      {formatPct(holding.dayChangePct)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={[
+              { key: "instrument", label: copy.colInstrument, align: "left" },
+              { key: "assetClass", label: copy.colAssetClass },
+              { key: "value", label: copy.colValue, align: "right" },
+              { key: "weight", label: copy.colWeight, align: "right" },
+              { key: "day", label: copy.colDay, align: "right" }
+            ]}
+            rows={visibleHoldings.map((holding) => ({
+              instrument: (
+                <>
+                  <span className="cell-primary">{holding.symbol}</span>
+                  <span className="cell-muted">{holding.name}</span>
+                </>
+              ),
+              assetClass: holding.assetClass,
+              value: (
+                <>
+                  <span className="strong">{formatMoney(holding.value, holding.currency)}</span>
+                  {!isBase(holding.currency) && (
+                    <span className="amount-base">≈ {formatMoney(holding.baseValue)}</span>
+                  )}
+                </>
+              ),
+              weight: (
+                <>
+                  <WeightBar value={holding.weight} max={28} />
+                  <span>{holding.weight.toFixed(1)}%</span>
+                </>
+              ),
+              day: (
+                <span
+                  className={`num ${holding.dayChangePct > 0 ? "positive" : holding.dayChangePct < 0 ? "negative" : ""}`}
+                >
+                  {formatPct(holding.dayChangePct)}
+                </span>
+              )
+            }))}
+          />
         )}
       </section>
 
@@ -335,24 +302,22 @@ export default async function ClientOverviewPage() {
               <h2 className="panel-title">{copy.recent}</h2>
               <p className="section-caption">{copy.recentCaption}</p>
             </div>
-            <Link className="text-link" href="/client/transactions">{copy.allActivity}<ChevronRight size={14} /></Link>
+            <Link className="text-link" href="/client/transactions">{copy.allActivity} <ChevronRight size={14} /></Link>
           </div>
           {transactions.length === 0 ? (
-            <div className="module-empty">
-              <span className="empty-icon"><Activity size={18} aria-hidden="true" /></span>
-              <p className="empty-title">{copy.noActivityTitle}</p>
-              <p className="empty-copy">{copy.noActivityBody}</p>
-              <div className="empty-actions">
-                <Link className="row-action" href="/client/accounts">{copy.fundAccount}</Link>
-              </div>
-            </div>
+            <EmptyState
+              icon={<Activity size={20} />}
+              title={copy.noActivityTitle}
+              body={copy.noActivityBody}
+              action={{ label: copy.fundAccount, href: "/client/accounts" }}
+            />
           ) : (
             <ul className="activity-list">
               {transactions.slice(0, 5).map((tx) => (
                 <li key={tx.id}>
                   <div className="activity-main">
                     <strong>{tx.description}</strong>
-                    <small>{tx.date} · {tx.account} · {tx.type}</small>
+                    <small>{formatDate(tx.occurredAt ?? tx.date, locale)} · {tx.account} · {tx.type}</small>
                   </div>
                   <span className={`activity-amount ${tx.amount >= 0 ? "positive" : ""}`}>
                     {formatMoney(tx.amount, tx.currency)}

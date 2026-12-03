@@ -26,13 +26,19 @@ export async function GET(request: Request) {
   const actor = await resolveSupportActor(request);
   if ("error" in actor) return actor.error;
 
-  await markSupportRead(actor.clientId, actor.role);
+  // Reading is not acknowledging: a background poll must not clear the unread
+  // badge. Callers opt in with `read=1` when the conversation is on screen.
+  const url = new URL(request.url);
+  if (url.searchParams.get("read") === "1") {
+    await markSupportRead(actor.clientId, actor.role);
+  }
+
   const [messages, thread] = await Promise.all([
     listMessages(actor.clientId),
     getSupportThread(actor.clientId)
   ]);
 
-  const after = new URL(request.url).searchParams.get("after");
+  const after = url.searchParams.get("after");
   const visible = after
     ? messages.filter((message) => message.createdAt > after)
     : messages;

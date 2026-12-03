@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bell, ShieldCheck, FileText, AlertTriangle } from "lucide-react";
@@ -8,6 +9,11 @@ import { getSessionUser } from "@/lib/auth/user";
 import { listNotices } from "@/lib/notification/store";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { clientFor } from "@/lib/i18n/client-copy";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("nav.notifications") };
+}
 
 export default async function ClientNotificationsPage() {
   const user = await getSessionUser();

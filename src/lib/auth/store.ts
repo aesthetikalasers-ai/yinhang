@@ -20,6 +20,8 @@ export type KycStatus = "not_started" | "pending" | "verified" | "rejected";
 export type StoredUser = {
   id: string;
   email: string;
+  /** Null until the emailed verification link is consumed. */
+  emailVerifiedAt: string | null;
   displayName: string;
   passwordHash: string;
   clientNumber: string;
@@ -74,6 +76,9 @@ function locked<T>(task: () => Promise<T>): Promise<T> {
 function withDefaults(user: StoredUser): StoredUser {
   return {
     ...user,
+    // Records written before verification existed are treated as verified:
+    // otherwise a deploy would lock every existing client out.
+    emailVerifiedAt: user.emailVerifiedAt ?? user.createdAt,
     status: user.status === "frozen" ? "frozen" : "active",
     frozenReason: user.frozenReason ?? null,
     frozenAt: user.frozenAt ?? null,
@@ -144,6 +149,7 @@ function fileCreateUser(input: {
     const user: StoredUser = {
       id: randomUUID(),
       email,
+      emailVerifiedAt: null,
       displayName: input.displayName,
       passwordHash: input.passwordHash,
       clientNumber: generateClientNumber(new Set(users.map((item) => item.clientNumber))),
@@ -219,15 +225,48 @@ function fileUpdateUserProfile(userId: string, patch: UserProfilePatch): Promise
     const index = users.findIndex((user) => user.id === userId);
     if (index === -1) return null;
 
-    const nextEmail = patch.email ? normalizeEmail(patch.email) : undefined;
+    const nextEmail = patch.email?.trim() ? normalizeEmail(patch.email) : undefined;
     if (nextEmail && users.some((user) => user.email === nextEmail && user.id !== userId)) {
       throw new Error("EMAIL_TAKEN");
     }
 
-    const updated: StoredUser = { ...users[index], ...patch, ...(nextEmail ? { email: nextEmail } : {}) };
+    // An empty email field means "left unchanged"; without this the spread below
+    // would overwrite a verified address with an empty string.
+    const rest: UserProfilePatch = { ...patch };
+    delete rest.email;
+    const emailChanged = Boolean(nextEmail && nextEmail !== users[index].email);
+    const updated: StoredUser = {
+      ...users[index],
+      ...rest,
+      ...(nextEmail ? { email: nextEmail } : {}),
+      // A changed address must be proven again before it can receive resets.
+      ...(emailChanged ? { emailVerifiedAt: null } : {})
+    };
     users[index] = updated;
     await writeAll(users);
     return updated;
+  });
+}
+
+function fileSetUserPassword(userId: string, passwordHash: string): Promise<boolean> {
+  return locked(async () => {
+    const users = await readAll();
+    const index = users.findIndex((user) => user.id === userId);
+    if (index === -1) return false;
+    users[index] = { ...users[index], passwordHash };
+    await writeAll(users);
+    return true;
+  });
+}
+
+function fileSetEmailVerified(userId: string, verifiedAt: string): Promise<boolean> {
+  return locked(async () => {
+    const users = await readAll();
+    const index = users.findIndex((user) => user.id === userId);
+    if (index === -1) return false;
+    users[index] = { ...users[index], emailVerifiedAt: verifiedAt };
+    await writeAll(users);
+    return true;
   });
 }
 
@@ -240,7 +279,7 @@ function fileUpdateUserProfile(userId: string, patch: UserProfilePatch): Promise
 // ---------------------------------------------------------------------------
 
 function databaseEnabled(): boolean {
-  const url = process.env.DATABASE_URL ?? "";
+  const url = process.env.DATABASE_URL || process.env.DIRECT_URL || "";
   return /^postgres(ql)?:\/\//.test(url) && !url.includes("placeholder");
 }
 
@@ -291,4 +330,20 @@ export async function updateUserProfile(
 ): Promise<StoredUser | null> {
   if (databaseEnabled()) return (await dbStore()).updateUserProfile(userId, patch);
   return fileUpdateUserProfile(userId, patch);
+}
+
+/** Replace the password hash. Returns false when the account no longer exists. */
+export async function setUserPassword(userId: string, passwordHash: string): Promise<boolean> {
+  if (databaseEnabled()) return (await dbStore()).setUserPassword(userId, passwordHash);
+  return fileSetUserPassword(userId, passwordHash);
+}
+
+/** Mark the address as proven, or clear it when the address changes. */
+export async function setEmailVerified(
+  userId: string,
+  verifiedAt: string | null
+): Promise<boolean> {
+  if (databaseEnabled()) return (await dbStore()).setEmailVerified(userId, verifiedAt);
+  if (verifiedAt === null) return false;
+  return fileSetEmailVerified(userId, verifiedAt);
 }

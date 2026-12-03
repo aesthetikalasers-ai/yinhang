@@ -75,6 +75,11 @@ export type Holding = {
 
 export type Transaction = {
   id: string;
+  /**
+   * ISO timestamp of the movement, used for sorting and for locale-aware
+   * formatting. `date` is the pre-rendered label kept for older callers.
+   */
+  occurredAt?: string;
   date: string;
   description: string;
   type: "Buy" | "Sell" | "Dividend" | "Coupon" | "Fee" | "Transfer" | "Deposit" | "Withdrawal";

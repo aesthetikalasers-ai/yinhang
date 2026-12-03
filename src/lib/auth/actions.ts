@@ -9,11 +9,25 @@
 
 import { redirect } from "next/navigation";
 import { ensureClientAccount } from "@/lib/ledger/store";
+import { recordAudit } from "@/lib/audit/store";
+import { mailerConfigured } from "@/lib/email/mailer";
+import { getI18n } from "@/lib/i18n";
+import { verifyCopyFor } from "@/lib/i18n/verify-copy";
 import { hashPassword, verifyPassword } from "./password";
 import { createSession, destroySession } from "./session";
+import { createMfaChallenge } from "./mfa-challenge";
+import { hasActiveMfa } from "@/lib/mfa/store";
 import { createUser, findUserByEmail, normalizeEmail, recordLogin } from "./store";
+import { sendVerificationEmail } from "./verification";
 
-export type AuthState = { error: string } | null;
+export type AuthState = {
+  error?: string;
+  /** Registration succeeded but the account needs email verification. */
+  notice?: string;
+  /** Development-only verification link when no mailer is configured. */
+  devLink?: string;
+  needsVerification?: boolean;
+} | null;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MIN_PASSWORD_LENGTH = 10;
@@ -39,8 +53,35 @@ export async function signIn(_previous: AuthState, formData: FormData): Promise<
     return { error: "Email or password is incorrect." };
   }
 
+  // A password is not enough on its own: the address has to be proven, or a
+  // mistyped registration could be signed into and used.
+  if (!user.emailVerifiedAt) {
+    return {
+      error: "Verify your email address before signing in.",
+      needsVerification: true
+    };
+  }
+
+  // The password is only the first factor once an authenticator is enrolled.
+  if (await hasActiveMfa(user.id)) {
+    await createMfaChallenge(user.id, formData.get("remember") === "on");
+    redirect("/login/mfa");
+  }
+
   await recordLogin(user.id);
   await createSession(user.id, formData.get("remember") === "on");
+  // A failed audit write must not block a valid sign-in; the session and the
+  // login timestamp are already committed by this point.
+  await recordAudit({
+    actorId: user.id,
+    actorEmail: user.email,
+    actorName: user.displayName,
+    action: "auth.signin",
+    targetType: "auth",
+    targetId: user.id,
+    targetLabel: user.email,
+    detail: "client sign-in"
+  }).catch(() => undefined);
   redirect("/client");
 }
 
@@ -79,8 +120,34 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
   // "open an account" step and no way to hold more than one.
   await ensureClientAccount(created.id);
 
-  await createSession(created.id);
-  redirect("/client");
+  // Registration no longer signs the client in: the address must be proven
+  // first. The link is good for 24 hours and is single-use.
+  const { locale } = await getI18n();
+  const copy = verifyCopyFor(locale);
+  let devLink: string | undefined;
+
+  try {
+    const sent = await sendVerificationEmail(created, copy);
+    if (!mailerConfigured() && process.env.NODE_ENV !== "production") devLink = sent.link;
+  } catch (error) {
+    console.error(
+      "[signup] verification mail failed:",
+      error instanceof Error ? error.message : error
+    );
+  }
+
+  await recordAudit({
+    actorId: created.id,
+    actorEmail: created.email,
+    actorName: created.displayName,
+    action: "auth.verify_request",
+    targetType: "auth",
+    targetId: created.id,
+    targetLabel: created.email,
+    detail: "registration pending email verification"
+  }).catch(() => undefined);
+
+  return { notice: copy.body, ...(devLink ? { devLink } : {}) };
 }
 
 export async function signOut(): Promise<void> {

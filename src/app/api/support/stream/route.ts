@@ -2,8 +2,7 @@ import { getSessionUser } from "@/lib/auth/user";
 import { getOperator } from "@/lib/operator/current";
 import {
   getSupportThread,
-  listMessages,
-  markSupportRead
+  listMessages
 } from "@/lib/support/store";
 
 export const dynamic = "force-dynamic";
@@ -23,19 +22,16 @@ export async function GET(request: Request) {
 
   const operator = await getOperator();
   let clientId: string;
-  let role: "client" | "operator";
 
   if (operator) {
     if (!requestedClientId) {
       return Response.json({ error: "CLIENT_REQUIRED" }, { status: 400 });
     }
     clientId = requestedClientId;
-    role = "operator";
   } else {
     const user = await getSessionUser();
     if (!user) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });
     clientId = user.id;
-    role = "client";
   }
 
   const encoder = new TextEncoder();
@@ -59,7 +55,8 @@ export async function GET(request: Request) {
       const push = async () => {
         if (closed) return;
         try {
-          await markSupportRead(clientId, role);
+          // The stream only transports messages. Marking the thread read here
+          // would clear the badge while the tab is in the background.
           const [messages, thread] = await Promise.all([
             listMessages(clientId),
             getSupportThread(clientId)

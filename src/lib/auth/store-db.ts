@@ -15,6 +15,7 @@ import type { KycStatus, StoredUser, UserProfilePatch, UserStatus } from "./stor
 type Row = {
   id: string;
   email: string;
+  emailVerifiedAt: Date | null;
   displayName: string;
   passwordHash: string;
   clientNumber: string;
@@ -59,6 +60,7 @@ function toStored(row: Row): StoredUser {
   return {
     id: row.id,
     email: row.email,
+    emailVerifiedAt: row.emailVerifiedAt ? row.emailVerifiedAt.toISOString() : null,
     displayName: row.displayName,
     passwordHash: row.passwordHash,
     clientNumber: row.clientNumber,
@@ -118,7 +120,8 @@ export async function createUser(input: {
       displayName: input.displayName,
       passwordHash: input.passwordHash,
       clientNumber: await generateClientNumber(),
-      status: "ACTIVE"
+      status: "ACTIVE",
+      emailVerifiedAt: null
     }
   });
   return toStored(row);
@@ -162,10 +165,14 @@ export async function updateUserProfile(
     if (clash) throw new Error("EMAIL_TAKEN");
   }
 
+  const emailChanged = Boolean(patch.email && patch.email !== exists.email);
+
   const row = await prisma.appAccount.update({
     where: { id },
     data: {
       ...(patch.email !== undefined ? { email: patch.email } : {}),
+      // A changed address must be proven again before it can receive resets.
+      ...(emailChanged ? { emailVerifiedAt: null } : {}),
       ...(patch.displayName !== undefined ? { displayName: patch.displayName } : {}),
       ...(patch.mobile !== undefined ? { mobile: patch.mobile } : {}),
       ...(patch.dateOfBirth !== undefined ? { dateOfBirth: patch.dateOfBirth } : {}),
@@ -182,4 +189,22 @@ export async function updateUserProfile(
     }
   });
   return toStored(row);
+}
+
+/** Mark the address as proven, or clear it when the address changes. */
+export async function setEmailVerified(id: string, verifiedAt: string | null): Promise<boolean> {
+  const result = await prisma.appAccount.updateMany({
+    where: { id },
+    data: { emailVerifiedAt: verifiedAt ? new Date(verifiedAt) : null }
+  });
+  return result.count === 1;
+}
+
+/** Replace the password hash. Returns false when the account no longer exists. */
+export async function setUserPassword(id: string, passwordHash: string): Promise<boolean> {
+  const result = await prisma.appAccount.updateMany({
+    where: { id },
+    data: { passwordHash }
+  });
+  return result.count === 1;
 }

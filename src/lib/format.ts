@@ -1,3 +1,12 @@
+import type { Currency } from "./client-data";
+
+const currencySymbols: Record<Currency, string> = {
+  USD: "$",
+  EUR: "€",
+  CHF: "CHF",
+  GBP: "£"
+};
+
 export function formatMoney(value: number, currency = "USD", compact = false): string {
   const abs = Math.abs(value);
   const sign = value < 0 ? "-" : "";
@@ -19,6 +28,28 @@ export function formatPct(value: number, digits = 2): string {
 
 export function formatQty(value: number): string {
   return value.toLocaleString("en-US");
+}
+
+/** Format money with an explicit sign: +$1.2M / −$1.2M / $0.00. */
+export function formatMoneySigned(
+  value: number,
+  currency: Currency = "USD"
+): string {
+  const abs = Math.abs(value);
+  const suffix = abs >= 1_000_000 ? "M" : abs >= 1_000 ? "k" : "";
+  const scaled = suffix ? abs / (suffix === "M" ? 1_000_000 : 1_000) : abs;
+  const formatted = scaled.toLocaleString(undefined, {
+    minimumFractionDigits: suffix ? 1 : 2,
+    maximumFractionDigits: suffix ? 1 : 2
+  });
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  return `${sign}${currencySymbols[currency]}${formatted}${suffix}`;
+}
+
+/** Format percentage with explicit sign and one decimal: +1.2% / −0.4% / 0.0%. */
+export function formatPctSigned(value: number): string {
+  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  return `${sign}${Math.abs(value).toFixed(1)}%`;
 }
 
 const LOCALE_TAGS: Record<string, string> = {

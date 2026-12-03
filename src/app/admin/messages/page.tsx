@@ -7,7 +7,7 @@ import { operatorSignOut } from "@/lib/operator/actions";
 import { listMessages, listSupportThreads, markSupportRead } from "@/lib/support/store";
 
 export const metadata = {
-  title: "客服会话 · 瑞穗银行",
+  title: "客服会话",
   robots: { index: false, follow: false }
 };
 

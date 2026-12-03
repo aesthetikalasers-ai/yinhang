@@ -108,8 +108,8 @@ export async function listMessages(clientId: string): Promise<SupportMessage[]> 
   }));
 }
 
-/** Keep only well-formed, allowed attachments. */
-function normaliseAttachments(input: unknown): SupportAttachment[] {
+/** Keep only well-formed, allowed attachments that belong to this client. */
+function normaliseAttachments(input: unknown, clientId: string): SupportAttachment[] {
   if (!Array.isArray(input)) return [];
   return input
     .slice(0, MAX_ATTACHMENTS)
@@ -124,17 +124,31 @@ function normaliseAttachments(input: unknown): SupportAttachment[] {
       if (!isAllowedAttachmentType(type)) return null;
       if (size <= 0 || size > MAX_ATTACHMENT_BYTES) return null;
 
-      const storedInBucket = path.length > 0 && path.length <= 400 && !path.includes("..");
+      // A stored object must live under this client's prefix. Without the prefix
+      // check a client could reference another thread's object path and receive
+      // a signed URL for it.
+      const storedInBucket =
+        path.length > 0 &&
+        path.length <= 400 &&
+        !path.includes("..") &&
+        path.startsWith(`${clientId}/`);
       const inlineLegacy = data.startsWith(`data:${type};base64,`);
-      if (!storedInBucket && !inlineLegacy) return null;
 
-      return {
-        id: candidate.id ?? randomUUID(),
-        name,
-        type,
-        size,
-        ...(storedInBucket ? { path } : { data })
-      };
+      if (storedInBucket) {
+        return { id: candidate.id ?? randomUUID(), name, type, size, path };
+      }
+
+      if (inlineLegacy && size <= MAX_ATTACHMENT_BYTES) {
+        // The declared size is client-supplied; verify it against the payload so
+        // a small `size` cannot smuggle a much larger base64 body into the store.
+        const base64 = data.slice(data.indexOf(",") + 1);
+        const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+        const decodedBytes = Math.floor((base64.length * 3) / 4) - padding;
+        if (decodedBytes > MAX_ATTACHMENT_BYTES || Math.abs(decodedBytes - size) > 4) return null;
+        return { id: candidate.id ?? randomUUID(), name, type, size, data };
+      }
+
+      return null;
     })
     .filter((item): item is SupportAttachment => item !== null);
 }
@@ -150,9 +164,9 @@ export async function sendSupportMessage(input: {
   attachments?: SupportAttachment[];
 }): Promise<SupportMessage> {
   const body = input.body.trim().slice(0, MAX_BODY);
-  const attachments = normaliseAttachments(input.attachments);
-  if (!body && attachments.length === 0) throw new Error("EMPTY_MESSAGE");
   if (!input.clientId) throw new Error("CLIENT_REQUIRED");
+  const attachments = normaliseAttachments(input.attachments, input.clientId);
+  if (!body && attachments.length === 0) throw new Error("EMPTY_MESSAGE");
 
   return locked(async () => {
     const all = await readAll();

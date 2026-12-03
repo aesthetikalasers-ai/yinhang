@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { isDatabaseConfigured, prisma, runtimeTarget } from "@/lib/db";
 import { defaultLocale } from "@/lib/i18n/messages/en";
@@ -10,18 +11,33 @@ export const runtime = "nodejs";
 /**
  * Deployment self-check.
  *
- * A preview deployment that was created without the environment variables will
- * quietly fall back to the file stores and look like an empty bank. This
- * endpoint states which backend the running instance actually picked, without
- * exposing any value, so the answer is one request away on production, preview
- * and local alike.
- *
- * `?db=1` additionally runs one round trip and reports how long it took, which
- * separates "misconfigured" from "configured but slow or unreachable".
+ * The public answer is one boolean: a liveness probe must not disclose which
+ * backend an instance picked, let alone the host and port it connects to. The
+ * operational detail — backend, checks, runtime, and an optional round trip —
+ * requires `Authorization: Bearer $HEALTH_TOKEN`, so the diagnostics stay
+ * available to the deploy pipeline without being available to the internet.
  */
+function authorised(request: Request): boolean {
+  const expected = process.env.HEALTH_TOKEN ?? "";
+  if (expected.length < 16) return false;
+  const header = request.headers.get("authorization") ?? "";
+  const given = header.startsWith("Bearer ") ? header.slice(7) : "";
+  const a = Buffer.from(given, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export async function GET(request: Request) {
   const database = isDatabaseConfigured();
   const authSecret = (process.env.AUTH_SECRET ?? "").length >= 32;
+
+  if (!authorised(request)) {
+    return NextResponse.json(
+      { ok: database && authSecret },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   const adminCredentials = Boolean(environmentOperator());
   const wantsProbe = new URL(request.url).searchParams.get("db") === "1";
 

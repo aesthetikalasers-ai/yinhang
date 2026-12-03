@@ -10,6 +10,21 @@
 
 import { PrismaClient } from "@prisma/client";
 
+/** Load .env so the CLI sees the same configuration as the app (and the other scripts). */
+async function loadEnv() {
+  const { readFile } = await import("node:fs/promises");
+  const path = await import("node:path");
+  try {
+    const raw = await readFile(path.join(process.cwd(), ".env"), "utf8");
+    for (const line of raw.split("\n")) {
+      const match = /^([A-Z0-9_]+)="?(.*?)"?$/.exec(line.trim());
+      if (match && !process.env[match[1]]) process.env[match[1]] = match[2];
+    }
+  } catch {
+    /* no .env */
+  }
+}
+
 function maskUrl(raw) {
   try {
     const url = new URL(raw);
@@ -21,7 +36,8 @@ function maskUrl(raw) {
 }
 
 async function main() {
-  const raw = process.env.DATABASE_URL ?? "";
+  await loadEnv();
+  const raw = process.env.DATABASE_URL || process.env.DIRECT_URL || "";
   const configured = /^postgres(ql)?:\/\//.test(raw) && !raw.includes("placeholder");
 
   console.log(`DATABASE_URL  ${raw ? maskUrl(raw) : "(not set)"}`);
