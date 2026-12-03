@@ -8,6 +8,7 @@ import { listAudit } from "@/lib/audit/store";
 import { BrandLockup } from "@/components/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { isDatabaseConfigured } from "@/lib/db";
+import { dualApprovalEnabled } from "@/lib/operator/approval-policy";
 
 export const metadata = {
   title: "运营控制台",
@@ -53,7 +54,7 @@ export default async function AdminPage({
           </Badge>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
           <Link className="row-action" href="/admin/transfers">转账审批{pendingTransfers > 0 ? `（${pendingTransfers}）` : ""}</Link>
-          <Link className="row-action" href="/admin/approvals">双人复核</Link>
+          {dualApprovalEnabled() && <Link className="row-action" href="/admin/approvals">双人复核</Link>}
           <Link className="row-action" href="/admin/security">两步验证</Link>
           <span className="admin-operator">
             <strong>{operator.displayName}</strong>

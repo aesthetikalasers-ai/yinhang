@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/format";
 import { getOperator } from "@/lib/operator/current";
 import { approveTransfer, operatorSignOut, rejectTransfer } from "@/lib/operator/actions";
 import { listTransferRequests } from "@/lib/transfers/store";
+import { dualApprovalEnabled } from "@/lib/operator/approval-policy";
 
 export const metadata = {
   title: "转账审批",
@@ -55,7 +56,7 @@ export default async function AdminTransfersPage({
         <div className="admin-bar-right">
           <Link className="row-action" href="/admin">客户管理</Link>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
-          <Link className="row-action" href="/admin/approvals">双人复核</Link>
+          {dualApprovalEnabled() && <Link className="row-action" href="/admin/approvals">双人复核</Link>}
           <span className="admin-operator">
             <strong>{operator.displayName}</strong>
             <small>{operator.email}</small>

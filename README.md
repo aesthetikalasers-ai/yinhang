@@ -327,22 +327,22 @@ npm run maintenance:run
 
 ## Dual approval (maker-checker)
 
-Transfers above `DUAL_APPROVAL_THRESHOLD` (base-currency amount, default `10000`, `0` disables)
-require a second, different operator:
+**Off by default.** One operator can approve a transfer and post a balance adjustment alone, which is
+what a deployment with a single operator seat needs — a second approver can never exist there.
+
+Maker-checker is opt-in: set `DUAL_APPROVAL_THRESHOLD` to a non-zero base-currency amount and the
+actions at or above it are routed through `/admin/approvals` again:
 
 - approving a transfer above the threshold creates an approval instead of settling it;
-- the requester cannot confirm their own request; `/admin/approvals` lists the queue;
+- the requester cannot confirm their own request;
 - confirming claims the row (`PENDING -> PROCESSING`), executes the action, then marks it
   `APPROVED`; a failed execution returns it to `PENDING`;
 - rejecting a transfer approval also releases the client's hold.
 
-**Balance adjustments (上分/下分) are single-operator.** One member of staff may credit or debit an
-account directly, at any amount, and the entry posts immediately. The reference note is optional: an
-empty one is stored as "Cash deposit" / "Cash withdrawal" so the statement still reads sensibly. The
-audit trail records the operator, the amount, the direction and whatever reference was given. Set
-`DUAL_APPROVAL_ADJUSTMENTS=1` to route adjustments through the approval queue again; the adjustment
-path then uses `approval:<id>` as the ledger idempotency key, so a retry cannot post the same
-movement twice.
+Balance adjustments (上分/下分) stay single-operator even when a transfer threshold is set;
+`DUAL_APPROVAL_ADJUSTMENTS=1` opts them into the queue as well. The adjustment path then uses
+`approval:<id>` as the ledger idempotency key, so a retry cannot post the same movement twice. The
+reference note is optional: an empty one is stored as "Cash deposit" / "Cash withdrawal".
 
 Every step writes an audit entry (`approval.request`, `approval.confirm`, `approval.reject`).
 
@@ -351,6 +351,18 @@ maintenance pass: a stuck `PROCESSING` claim is released after 30 minutes, an ex
 approval releases the client's hold, and a single reminder email goes to the other operators after
 `DUAL_APPROVAL_REMIND_HOURS` (default 12). `/admin/approvals/history` lists the completed decisions.
 The same pass runs from the scheduler endpoint, so approvals still expire on a quiet day.
+
+If an approval is ever stuck because the deployment has only one operator, `scripts/settle-stuck-approval.mjs`
+settles it through the same ledger path (with `approval:<id>` as the idempotency key) and records an
+explicit `approval.override` audit entry rather than impersonating a second operator:
+
+```bash
+node --env-file=.env --import tsx scripts/settle-stuck-approval.mjs \
+  --email client@example.com --reason "single operator seat" --dry-run
+```
+
+Drop `--dry-run` to execute. The script refuses to act when the client has more than one pending
+adjustment, and returns the approval to `PENDING` if the ledger write fails.
 
 ## Client event emails
 

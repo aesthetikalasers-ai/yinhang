@@ -77,7 +77,7 @@ const OK_MESSAGES: Record<string, string> = {
   notice: "通知已发送给该客户。",
   kyc: "KYC 审核结果已记录。",
   mfa: "该客户的两步验证已重置。",
-  approval: "该笔调账已提交双人复核，等待另一名运营确认。",
+  approval: "该笔调账已提交复核，等待审核确认。"
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
