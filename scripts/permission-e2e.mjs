@@ -184,6 +184,13 @@ function check(name, passed, detail = "") {
 async function main() {
   const a = await createClient("a");
   const b = await createClient("b");
+  // Same fixtures as `a`/`b`, but the address is never confirmed; the checks
+  // below prove that this no longer blocks the portal.
+  const unverified = await createClient("unverified");
+  await prisma.appAccount.update({
+    where: { id: unverified.account.id },
+    data: { emailVerifiedAt: null }
+  });
 
   const kycDocument = await prisma.appKycDocument.create({
     data: {
@@ -236,6 +243,18 @@ async function main() {
       redirect: "manual"
     });
     check("authenticated /client renders", clientPage.status === 200, String(clientPage.status));
+
+    // Email verification is advisory: an account whose address was never
+    // confirmed still reaches the portal.
+    const unverifiedPage = await fetch(`${base}/client`, {
+      headers: { cookie: unverified.cookie },
+      redirect: "manual"
+    });
+    check(
+      "unverified address still reaches the portal",
+      unverifiedPage.status === 200,
+      String(unverifiedPage.status)
+    );
 
     // The second-factor step is only reachable with a challenge cookie.
     const mfaWithoutChallenge = await fetch(`${base}/login/mfa`, { redirect: "manual" });
@@ -316,12 +335,12 @@ async function main() {
     await prisma.appKycEvent.deleteMany({ where: { clientId: b.account.id } });
     await prisma.appStatement.deleteMany({ where: { id: statement.id } });
     await prisma.appSession.deleteMany({
-      where: { subjectId: { in: [a.account.id, b.account.id] } }
+      where: { subjectId: { in: [a.account.id, b.account.id, unverified.account.id] } }
     });
     await prisma.appAccount.deleteMany({
-      where: { id: { in: [a.account.id, b.account.id] } }
+      where: { id: { in: [a.account.id, b.account.id, unverified.account.id] } }
     });
-    await removeSupportMessages([a.account.id, b.account.id]);
+    await removeSupportMessages([a.account.id, b.account.id, unverified.account.id]);
     await prisma.$disconnect();
   }
 

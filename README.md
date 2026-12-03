@@ -209,15 +209,17 @@ has been re-keyed.
 
 ## Email verification
 
-Registration no longer signs the client in. It creates the account, issues a 24-hour single-use
-link and emails it; sign-in answers "verify your email address" until the link is consumed. The
-link is stored as a sha256 hash in `app_auth_tokens` with the purpose `EMAIL_VERIFICATION`, and
+Registration creates the account, signs the client in immediately, and emails a 24-hour single-use
+verification link. The link is **advisory**: an unverified address does not block sign-in, trading or
+support, but the flag is shown in the operator console and clearing it is what forces a new address
+to be proven before it can receive password resets.
+
+The link is stored as a sha256 hash in `app_auth_tokens` with the purpose `EMAIL_VERIFICATION`, and
 `/verify-email` can request a fresh one (rate-limited, and the response never reveals whether an
 address exists).
 
 Changing a client's email from the console clears `emailVerifiedAt`, so the new address has to be
-proven again before it can receive password resets. Existing accounts were backfilled as verified
-by the migration.
+proven again. Existing accounts were backfilled as verified by the migration.
 
 ## Two-factor authentication
 
