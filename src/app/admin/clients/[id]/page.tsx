@@ -138,6 +138,7 @@ export default async function AdminClientPage({
           <BrandLockup caption="运营控制台" height={38} />
         </div>
         <div className="admin-bar-right">
+          <Link className="row-action" href="/admin/kyc">身份验证</Link>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
           <Link className="row-action" href="/admin/transfers">转账审批</Link>
           <span className="admin-operator">
@@ -521,7 +522,7 @@ export default async function AdminClientPage({
           )}
         </section>
 
-        <section className="profile-card">
+        <section className="profile-card" id="kyc">
           <div className="profile-card-head">
             <h2>身份验证（KYC）</h2>
             <Badge variant={kyc?.status === "APPROVED" ? "positive" : "warning"} size="sm">

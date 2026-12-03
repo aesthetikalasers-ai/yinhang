@@ -35,6 +35,7 @@ export default async function ApprovalHistoryPage() {
         </div>
         <div className="admin-bar-right">
           <Link className="row-action" href="/admin">客户管理</Link>
+          <Link className="row-action" href="/admin/kyc">身份验证</Link>
           <Link className="row-action" href="/admin/transfers">转账审批</Link>
           <Link className="row-action" href="/admin/approvals">待处理复核</Link>
           <span className="admin-operator">

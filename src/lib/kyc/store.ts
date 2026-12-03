@@ -298,6 +298,65 @@ export async function reviewKyc(input: {
   }, TX_OPTIONS);
 }
 
+/**
+ * Who is waiting on a decision, newest submission first.
+ *
+ * The operator console had the review form only inside a single client's file, so
+ * nothing surfaced the queue: a submission sat unseen until someone happened to
+ * open that client. This returns the rows the queue page needs in one query.
+ */
+export type KycQueueEntry = {
+  clientId: string;
+  displayName: string;
+  clientNumber: string;
+  email: string;
+  status: KycStatusValue;
+  documentCount: number;
+  submittedAt: string | null;
+};
+
+export async function listKycQueue(): Promise<KycQueueEntry[]> {
+  requireDatabase();
+
+  const accounts = await prisma.appAccount.findMany({
+    where: { kycStatus: { in: ["SUBMITTED", "UNDER_REVIEW"] } },
+    select: { id: true, displayName: true, clientNumber: true, email: true, kycStatus: true },
+    orderBy: { createdAt: "asc" }
+  });
+  if (accounts.length === 0) return [];
+
+  const clientIds = accounts.map((account) => account.id);
+  const [documentTally, submissions] = await Promise.all([
+    prisma.appKycDocument.groupBy({
+      by: ["clientId"],
+      where: { clientId: { in: clientIds } },
+      _count: { _all: true }
+    }),
+    prisma.appKycEvent.findMany({
+      where: { clientId: { in: clientIds }, toStatus: { in: ["SUBMITTED", "UNDER_REVIEW"] } },
+      orderBy: { createdAt: "desc" },
+      select: { clientId: true, createdAt: true }
+    })
+  ]);
+
+  const documentCount = new Map(documentTally.map((row) => [row.clientId, row._count._all]));
+  // Ordered newest first, so the first hit per client is the latest submission.
+  const submittedAt = new Map<string, Date>();
+  for (const event of submissions) {
+    if (!submittedAt.has(event.clientId)) submittedAt.set(event.clientId, event.createdAt);
+  }
+
+  return accounts.map((account) => ({
+    clientId: account.id,
+    displayName: account.displayName,
+    clientNumber: account.clientNumber,
+    email: account.email,
+    status: account.kycStatus as KycStatusValue,
+    documentCount: documentCount.get(account.id) ?? 0,
+    submittedAt: submittedAt.get(account.id)?.toISOString() ?? null
+  }));
+}
+
 export async function getKycDocument(documentId: string): Promise<{
   id: string;
   clientId: string;

@@ -4,6 +4,7 @@ import { getOperator } from "@/lib/operator/current";
 import { freezeClient, operatorSignOut, sendNotice, unfreezeClient } from "@/lib/operator/actions";
 import { listUsers } from "@/lib/auth/store";
 import { listTransferRequests } from "@/lib/transfers/store";
+import { listKycQueue } from "@/lib/kyc/store";
 import { listAudit } from "@/lib/audit/store";
 import { BrandLockup } from "@/components/brand-logo";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,8 @@ export default async function AdminPage({
   const frozenCount = users.filter((user) => user.status === "frozen").length;
   const pendingTransfers = (await listTransferRequests("PENDING")).length;
   const audit = await listAudit({ limit: 8 });
+  const kycQueue = isDatabaseConfigured() ? await listKycQueue().catch(() => []) : [];
+  const kycPending = kycQueue.length;
 
   return (
     <main className="admin-shell">
@@ -52,6 +55,9 @@ export default async function AdminPage({
           >
             {isDatabaseConfigured() ? "数据源 · PostgreSQL" : "数据源 · 临时文件"}
           </Badge>
+          <Link className="row-action" href="/admin/kyc">
+            身份验证{kycPending > 0 ? `（${kycPending}）` : ""}
+          </Link>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
           <Link className="row-action" href="/admin/transfers">转账审批{pendingTransfers > 0 ? `（${pendingTransfers}）` : ""}</Link>
           {dualApprovalEnabled() && <Link className="row-action" href="/admin/approvals">双人复核</Link>}
@@ -93,6 +99,13 @@ export default async function AdminPage({
           <span className="kpi-label">待审批转账</span>
           <strong className="kpi-value">{pendingTransfers}</strong>
           <span className="kpi-foot">等待运营审批</span>
+        </article>
+        <article className="panel kpi-card">
+          <span className="kpi-label">待审核身份验证</span>
+          <strong className={`kpi-value${kycPending > 0 ? " negative" : ""}`}>{kycPending}</strong>
+          <span className="kpi-foot">
+            {kycPending > 0 ? <Link className="text-link" href="/admin/kyc">前往审核</Link> : "无待办"}
+          </span>
         </article>
       </div>
 

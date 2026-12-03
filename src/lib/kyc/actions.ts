@@ -91,22 +91,29 @@ export async function reviewKycAction(formData: FormData): Promise<void> {
   const decision = parseDecision(String(formData.get("decision") ?? ""));
   const note = String(formData.get("note") ?? "").trim();
   const expiryRaw = String(formData.get("expiresAt") ?? "").trim();
+  // The review can start from the queue instead of the client file; only an
+  // internal console path is honoured, so the field cannot be used as a redirect.
+  const requestedReturn = String(formData.get("returnTo") ?? "").trim();
+  const returnTo = requestedReturn.startsWith("/admin") ? requestedReturn : `/admin/clients/${clientId}`;
+  // Only builds the path: `redirect` itself must be called directly so TypeScript
+  // sees it terminate the branch and keeps the values below narrowed.
+  const backPath = (query: string) => `${returnTo}${query}`;
 
   if (!clientId) redirect("/admin?error=client");
-  if (!decision) redirect(`/admin/clients/${clientId}?error=kyc`);
+  if (!decision) redirect(backPath("?error=kyc"));
 
   let documentExpiresAt: Date | null = null;
   if (expiryRaw) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(expiryRaw)) {
-      redirect(`/admin/clients/${clientId}?error=kycdate`);
+      redirect(backPath("?error=kycdate"));
     }
     const parsed = new Date(`${expiryRaw}T23:59:59.999Z`);
-    if (Number.isNaN(parsed.getTime())) redirect(`/admin/clients/${clientId}?error=kycdate`);
+    if (Number.isNaN(parsed.getTime())) redirect(backPath("?error=kycdate"));
     documentExpiresAt = parsed;
   }
 
   if (decision !== "APPROVE" && note.length < 3) {
-    redirect(`/admin/clients/${clientId}?error=kycnote`);
+    redirect(backPath("?error=kycnote"));
   }
 
   let result;
@@ -126,7 +133,7 @@ export async function reviewKycAction(formData: FormData): Promise<void> {
         : code === "KYC_DOCUMENT_EXPIRED"
           ? "kycexpired"
           : "kyc";
-    redirect(`/admin/clients/${clientId}?error=${key}`);
+    redirect(backPath(`?error=${key}`));
   }
 
   await recordAudit({
@@ -143,8 +150,9 @@ export async function reviewKycAction(formData: FormData): Promise<void> {
   await notifyClient(clientId, result.toStatus, note);
 
   revalidatePath("/admin");
+  revalidatePath("/admin/kyc");
   revalidatePath(`/admin/clients/${clientId}`);
   revalidatePath("/client/kyc");
   revalidatePath("/client");
-  redirect(`/admin/clients/${clientId}?ok=kyc`);
+  redirect(`${returnTo}${returnTo === "/admin/kyc" ? "?ok=" : "?ok=kyc"}`);
 }
