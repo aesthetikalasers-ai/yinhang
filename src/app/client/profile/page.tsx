@@ -23,6 +23,13 @@ const SECTION_ORDER = ["Identity", "Contact", "Compliance", "Relationship"] as c
 /** Delivery/contact preferences belong to Settings, not the profile record. */
 const PREFERENCE_ROWS = new Set(["Preferred language", "Preferred contact"]);
 
+/**
+ * Risk profile and advisor are not shown on this page. Both are internal
+ * relationship attributes rather than client-supplied record data, so they are
+ * filtered out here even when the dataset still carries them.
+ */
+const HIDDEN_ROWS = new Set(["Risk profile", "Advisor"]);
+
 const KYC_LABELS: Record<string, string> = {
   not_started: "Not started",
   pending: "Pending review",
@@ -47,14 +54,12 @@ export default async function ClientProfilePage() {
   const copy = profileFor(locale);
   const relationship = relationshipLabel(client.relationshipSince, locale);
   const kycLabel = translateProfileValue(KYC_LABELS[client.kycStatus] ?? "Not started", copy);
-  const riskLabel = client.riskAssessed ? translateProfileValue(client.riskProfile, copy) : copy.values["Not assessed"];
-  const advisorLabel = client.advisorAssigned ? client.advisor : copy.values["Pending assignment"];
 
   const sections = SECTION_ORDER.map((title) => profileSections.find((section) => section.title === title))
     .filter((section): section is { title: string; rows: string[][] } => Boolean(section))
     .map((section) => ({
       title: section.title,
-      rows: section.rows.filter(([label]) => !PREFERENCE_ROWS.has(label))
+      rows: section.rows.filter(([label]) => !PREFERENCE_ROWS.has(label) && !HIDDEN_ROWS.has(label))
     }));
 
   const missingFields = sections
@@ -71,28 +76,12 @@ export default async function ClientProfilePage() {
       href: "/client/messages"
     });
   }
-  if (!client.riskAssessed) {
-    steps.push({
-      title: copy.onboarding.riskTitle,
-      body: copy.onboarding.riskBody,
-      cta: copy.onboarding.riskCta,
-      href: "/client/messages"
-    });
-  }
   if (missingFields.length > 0) {
     steps.push({
       title: copy.onboarding.detailsTitle,
       body: copy.onboarding.detailsBody,
       cta: copy.onboarding.detailsCta,
       href: "#profile-sections"
-    });
-  }
-  if (!client.advisorAssigned) {
-    steps.push({
-      title: copy.onboarding.advisorTitle,
-      body: copy.onboarding.advisorBody,
-      cta: copy.onboarding.advisorCta,
-      href: "/client/messages"
     });
   }
 
@@ -126,14 +115,6 @@ export default async function ClientProfilePage() {
           <div>
             <dt>{copy.tags.kyc}</dt>
             <dd className={client.kycStatus === "verified" ? "is-ok" : "is-pending"}>{kycLabel}</dd>
-          </div>
-          <div>
-            <dt>{copy.tags.risk}</dt>
-            <dd className={client.riskAssessed ? "is-ok" : "is-pending"}>{riskLabel}</dd>
-          </div>
-          <div>
-            <dt>{copy.tags.advisor}</dt>
-            <dd className={client.advisorAssigned ? "is-ok" : "is-pending"}>{advisorLabel}</dd>
           </div>
         </dl>
       </section>
