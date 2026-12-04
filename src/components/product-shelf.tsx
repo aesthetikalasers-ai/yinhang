@@ -13,15 +13,21 @@ import { formatMoney, formatPct } from "@/lib/format";
 export function ProductShelf({
   labels,
   assetLabel,
-  highlight
+  highlight,
+  wide = false
 }: {
   labels: { title: string; caption: string; buy: string; note: string };
   assetLabel: (assetClass: string) => string;
+  /** Full-width page (portfolio) fits a third column the side-by-side panel does not. */
+  wide?: boolean;
   /** Symbol carried in from the URL, so the card the client clicked is marked. */
   highlight?: string | null;
 }) {
   return (
-    <section className="panel product-shelf" aria-labelledby="product-shelf-title">
+    <section
+      className={`panel product-shelf${wide ? " product-shelf--wide" : ""}`}
+      aria-labelledby="product-shelf-title"
+    >
       <div className="panel-head">
         <div>
           <h2 className="panel-title" id="product-shelf-title">{labels.title}</h2>

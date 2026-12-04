@@ -7,6 +7,7 @@ import { ProfileChangeRequest } from "@/components/profile/profile-change-reques
 import { getClientDataset } from "@/lib/client-dataset";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { profileFor, translateProfileValue } from "@/lib/i18n/profile-copy";
+import { relationshipLabel } from "@/lib/i18n/relationship-label";
 import { maskField } from "@/lib/mask";
 import { isMissingValue, ruleFor } from "@/lib/profile/policy";
 
@@ -36,13 +37,6 @@ const KYC_LABELS: Record<string, string> = {
   verified: "Verified",
   rejected: "Rejected"
 };
-
-function relationshipLabel(value: string, locale: string): string {
-  const parsed = new Date(`1 ${value}`);
-  if (Number.isNaN(parsed.getTime())) return value;
-  const tag = locale === "zh" ? "zh-CN" : locale === "ja" ? "ja-JP" : locale === "es" ? "es-ES" : "en-GB";
-  return new Intl.DateTimeFormat(tag, { year: "numeric", month: "long" }).format(parsed);
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();

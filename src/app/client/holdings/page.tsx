@@ -93,57 +93,61 @@ export default async function ClientHoldingsPage({
         </Link>
       </div>
 
-      <section className="kpi-strip">
-        <article className="panel kpi-card kpi-primary">
-          <span className="kpi-label">{copy.holdings.totalValue}</span>
-          <strong className="kpi-value">{holdings.length > 0 ? formatMoney(total) : "—"}</strong>
-          {holdings.length > 0 ? (
-            <span className={`kpi-delta ${summary.portfolioDayChange >= 0 ? "positive" : "negative"}`}>
-              {summary.portfolioDayChange >= 0
-                ? <ArrowUpRight size={14} />
-                : <ArrowDownRight size={14} />}
-              {" "}
-              {interpolate(copy.holdings.todayChange, {
-                amount: formatMoney(summary.portfolioDayChange, "USD", true),
-                pct: formatPct(summary.portfolioDayChangePct)
+      {/* With no positions every cell of the strip reads "—"; the shelf is the
+          useful thing at the top of this page, so the strip steps aside. */}
+      {holdings.length > 0 && (
+        <section className="kpi-strip">
+          <article className="panel kpi-card kpi-primary">
+            <span className="kpi-label">{copy.holdings.totalValue}</span>
+            <strong className="kpi-value">{holdings.length > 0 ? formatMoney(total) : "—"}</strong>
+            {holdings.length > 0 ? (
+              <span className={`kpi-delta ${summary.portfolioDayChange >= 0 ? "positive" : "negative"}`}>
+                {summary.portfolioDayChange >= 0
+                  ? <ArrowUpRight size={14} />
+                  : <ArrowDownRight size={14} />}
+                {" "}
+                {interpolate(copy.holdings.todayChange, {
+                  amount: formatMoney(summary.portfolioDayChange, "USD", true),
+                  pct: formatPct(summary.portfolioDayChangePct)
+                })}
+              </span>
+            ) : (
+              <span className="kpi-foot">{copy.holdings.noPositions}</span>
+            )}
+          </article>
+
+          <article className="panel kpi-card">
+            <span className="kpi-label">{copy.holdings.positions}</span>
+            <strong className="kpi-value">{holdings.length}</strong>
+            <span className="kpi-foot">
+              {interpolate(copy.holdings.assetClasses, {
+                count: byClass.length,
+                unit: byClass.length === 1 ? copy.holdings.assetClassOne : copy.holdings.assetClassMany
               })}
             </span>
-          ) : (
-            <span className="kpi-foot">{copy.holdings.noPositions}</span>
-          )}
-        </article>
+          </article>
 
-        <article className="panel kpi-card">
-          <span className="kpi-label">{copy.holdings.positions}</span>
-          <strong className="kpi-value">{holdings.length}</strong>
-          <span className="kpi-foot">
-            {interpolate(copy.holdings.assetClasses, {
-              count: byClass.length,
-              unit: byClass.length === 1 ? copy.holdings.assetClassOne : copy.holdings.assetClassMany
-            })}
-          </span>
-        </article>
+          <article className="panel kpi-card">
+            <span className="kpi-label">{copy.holdings.movers}</span>
+            <strong className="kpi-value">{gainers} / {losers}</strong>
+            <span className="kpi-foot">
+              {best
+                ? interpolate(copy.holdings.bestPerformer, { symbol: best.symbol })
+                : copy.holdings.noPositions}
+            </span>
+          </article>
 
-        <article className="panel kpi-card">
-          <span className="kpi-label">{copy.holdings.movers}</span>
-          <strong className="kpi-value">{gainers} / {losers}</strong>
-          <span className="kpi-foot">
-            {best
-              ? interpolate(copy.holdings.bestPerformer, { symbol: best.symbol })
-              : copy.holdings.noPositions}
-          </span>
-        </article>
-
-        <article className="panel kpi-card">
-          <span className="kpi-label">{copy.holdings.unrealised}</span>
-          <strong className="kpi-value">
-            {holdings.length > 0 ? formatMoney(summary.unrealisedBase, "USD", true) : "—"}
-          </strong>
-          <span className="kpi-foot">
-            {holdings.length > 0 ? copy.holdings.againstCost : copy.holdings.noPositions}
-          </span>
-        </article>
-      </section>
+          <article className="panel kpi-card">
+            <span className="kpi-label">{copy.holdings.unrealised}</span>
+            <strong className="kpi-value">
+              {holdings.length > 0 ? formatMoney(summary.unrealisedBase, "USD", true) : "—"}
+            </strong>
+            <span className="kpi-foot">
+              {holdings.length > 0 ? copy.holdings.againstCost : copy.holdings.noPositions}
+            </span>
+          </article>
+        </section>
+      )}
 
       {/* Catalogue and ticket side by side: what can be bought, and the form
           that buys it. On narrow screens they stack in that order. */}
@@ -233,37 +237,41 @@ export default async function ClientHoldingsPage({
         }))}
       />
 
-      <div className="section-heading">
-        <div>
-          <h2 className="section-title">{copy.holdings.exposure}</h2>
-          <p className="section-caption">{copy.holdings.exposureCaption}</p>
-        </div>
-      </div>
-      <section className="panel exposure-list-panel">
-        {byClass.length === 0 ? (
-          <div className="module-empty">
-            <span className="empty-icon"><Briefcase size={18} aria-hidden="true" /></span>
-            <p className="empty-title">{copy.holdings.exposureEmptyTitle}</p>
-            <p className="empty-copy">{copy.holdings.exposureEmptyBody}</p>
+      {byClass.length > 0 && (
+        <>
+        <div className="section-heading">
+          <div>
+            <h2 className="section-title">{copy.holdings.exposure}</h2>
+            <p className="section-caption">{copy.holdings.exposureCaption}</p>
           </div>
-        ) : (
-          <ul className="exposure-list">
-            {byClass.map(([label, value]) => {
-              const share = total > 0 ? (value / total) * 100 : 0;
-              return (
-                <li key={label}>
-                  <span className="exposure-label">{assetLabel(label)}</span>
-                  <div className="exposure-bar">
-                    <WeightBar value={share} max={100} />
-                  </div>
-                  <span className="exposure-share">{share.toFixed(1)}%</span>
-                  <span className="exposure-value">{formatMoney(value, "USD", true)}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+        </div>
+        <section className="panel exposure-list-panel">
+          {byClass.length === 0 ? (
+            <div className="module-empty">
+              <span className="empty-icon"><Briefcase size={18} aria-hidden="true" /></span>
+              <p className="empty-title">{copy.holdings.exposureEmptyTitle}</p>
+              <p className="empty-copy">{copy.holdings.exposureEmptyBody}</p>
+            </div>
+          ) : (
+            <ul className="exposure-list">
+              {byClass.map(([label, value]) => {
+                const share = total > 0 ? (value / total) * 100 : 0;
+                return (
+                  <li key={label}>
+                    <span className="exposure-label">{assetLabel(label)}</span>
+                    <div className="exposure-bar">
+                      <WeightBar value={share} max={100} />
+                    </div>
+                    <span className="exposure-share">{share.toFixed(1)}%</span>
+                    <span className="exposure-value">{formatMoney(value, "USD", true)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+        </>
+      )}
 
       {holdings.length > 0 && (
         <p className="footnote">

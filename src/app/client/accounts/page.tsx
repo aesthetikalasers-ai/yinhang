@@ -163,7 +163,7 @@ export default async function ClientAccountsPage({
         </article>
         <article className="panel kpi-card">
           <span className="kpi-label">{copy.availableCash}</span>
-          <strong className="kpi-value">{formatMoney(summary.cash, "USD", true)}</strong>
+          <strong className="kpi-value">{formatMoney(summary.cash, "USD")}</strong>
           <span className="kpi-foot">{copy.immediatelyAvailable}</span>
         </article>
       </section>
@@ -275,6 +275,31 @@ export default async function ClientAccountsPage({
         </section>
       )}
 
+
+      {/* The ticket and the account it draws on, side by side: the form on the
+          left, the source balance on the right. Stacked on narrow screens. */}
+      <div className="services-grid">
+      <div id="transfer">
+        <AccountActions
+          accounts={accounts.map((account) => ({
+            id: account.id,
+            label: `${accountName(account.name, account.type)} ${account.maskedNumber}`,
+            currency: account.currency,
+            available: account.available
+          }))}
+          disabledReason={restrictionReason}
+          labels={copy}
+          beneficiaryLabels={beneficiaryCopyFor(locale).transfer}
+          beneficiaries={beneficiaries.map((beneficiary) => ({
+            id: beneficiary.id,
+            name: beneficiary.name,
+            clientNumber: beneficiary.clientNumber,
+            state: beneficiary.state
+          }))}
+          recipients={recipients}
+          awaitingFunding={awaitingFunding}
+        />
+      </div>
       <div className="account-card-grid">
         {accounts.map((account) => {
           const Icon = TYPE_ICON[account.type];
@@ -313,29 +338,6 @@ export default async function ClientAccountsPage({
           );
         })}
       </div>
-
-      {/* Act on the account only after it has been shown: balance first, then the
-          instruction that moves money out of it. */}
-      <div id="transfer">
-        <AccountActions
-          accounts={accounts.map((account) => ({
-            id: account.id,
-            label: `${accountName(account.name, account.type)} ${account.maskedNumber}`,
-            currency: account.currency,
-            available: account.available
-          }))}
-          disabledReason={restrictionReason}
-          labels={copy}
-          beneficiaryLabels={beneficiaryCopyFor(locale).transfer}
-          beneficiaries={beneficiaries.map((beneficiary) => ({
-            id: beneficiary.id,
-            name: beneficiary.name,
-            clientNumber: beneficiary.clientNumber,
-            state: beneficiary.state
-          }))}
-          recipients={recipients}
-          awaitingFunding={awaitingFunding}
-        />
       </div>
 
       <div className="section-heading">

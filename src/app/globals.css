@@ -4040,9 +4040,18 @@ table.data-table { font-variant-numeric: tabular-nums; }
 }
 
 @media (max-width: 560px) {
-  .kpi-strip { grid-template-columns: minmax(0, 1fr); }
-  .kpi-strip .kpi-card { border-left: 0 !important; }
-  .kpi-strip .kpi-card + .kpi-card { border-top: 1px solid var(--line-2); }
+  /* Two across, not one: four full-width cells of "—" is a screen of nothing.
+     The lead metric keeps the full width so the number still lands first. */
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-strip .kpi-card { padding: 13px 14px; }
+  .kpi-strip .kpi-primary { grid-column: 1 / -1; }
+  .kpi-strip .kpi-card:nth-child(3) { border-left: 0 !important; }
+  .kpi-strip .kpi-card:nth-child(n + 3) { border-top: 1px solid var(--line-2); }
+  .kpi-strip .kpi-card:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .kpi-strip .kpi-label { font-size: 9px; letter-spacing: .06em; }
+  .kpi-strip .kpi-value { font-size: 18px; }
+  .kpi-strip .kpi-foot,
+  .kpi-strip .kpi-delta { font-size: 9px; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -4191,6 +4200,7 @@ table.data-table { font-variant-numeric: tabular-nums; }
 .product-shelf-list {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:1fr;
   gap:10px;
   margin:0;
   padding:0 18px 12px;
@@ -4198,7 +4208,8 @@ table.data-table { font-variant-numeric: tabular-nums; }
 }
 
 .product-card {
-  display:grid;
+  display:flex;
+  flex-direction:column;
   gap:5px;
   border:1px solid var(--line-2);
   border-radius:10px;
@@ -4256,7 +4267,8 @@ table.data-table { font-variant-numeric: tabular-nums; }
   display:inline-flex;
   align-items:center;
   gap:2px;
-  margin-top:3px;
+  margin-top:auto;
+  padding-top:4px;
   color:var(--forest);
   font-size:10px;
   font-weight:650;
@@ -4282,4 +4294,82 @@ table.data-table { font-variant-numeric: tabular-nums; }
   .product-shelf-note { padding:0 14px 12px; }
   .product-name { font-size:11px; }
   .product-quote strong { font-size:16px; }
+}
+
+/* The ticket sits in a ~400px column beside the shelf, so its four fields can no
+   longer sit in one row: an option reading "AAPL · Apple Inc." was clipped to
+   "AAPL · Ap". One field per row keeps every label readable. */
+.workbench .ledger-inline { grid-template-columns:1fr; }
+
+/* The name line may wrap to two lines on one card and one on the next; pinning
+   the name block and the action keeps prices and "Buy" on the same baselines. */
+.product-name { min-height:2.9em; }
+
+/* Ticket beside the account it draws on. The card used to sit alone in a
+   two-column grid, which left half the page empty for a single-account client. */
+.services-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 8px;
+}
+
+.services-grid .account-card-grid {
+  grid-template-columns: 1fr;
+  margin-bottom: 0;
+}
+
+/* A fifth product in a two-column shelf left a hole the size of a card. The
+   last odd card takes the remaining span instead. */
+.product-shelf--wide .product-shelf-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.product-shelf-list > li:last-child:nth-child(odd) { grid-column: span 2; }
+
+@media (max-width: 1100px) {
+  .services-grid { grid-template-columns: 1fr; }
+  .product-shelf--wide .product-shelf-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .product-shelf--wide .product-shelf-list { grid-template-columns: 1fr; }
+  .product-shelf-list > li:last-child:nth-child(odd) { grid-column: auto; }
+}
+
+/* When the last card takes the leftover span it becomes a band: symbol and class
+   on the left, name, quote and action along one line, instead of a very wide box
+   with its content crowded into the left edge. */
+.product-shelf-list > li:last-child:nth-child(odd) {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+  align-items: center;
+  gap: 16px;
+}
+
+.product-shelf-list > li:last-child:nth-child(odd) .product-name { min-height: 0; }
+
+.product-shelf-list > li:last-child:nth-child(odd) .product-buy {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+@media (max-width: 760px) {
+  .product-shelf-list > li:last-child:nth-child(odd) {
+    display: flex;
+    grid-column: auto;
+  }
+}
+
+/* The band layout keeps its desktop alignment rules; on a phone the card goes
+   back to being a normal stacked card, flush left. */
+@media (max-width: 760px) {
+  .product-shelf-list > li:last-child:nth-child(odd) {
+    align-items: stretch;
+    gap: 5px;
+  }
+
+  .product-shelf-list > li:last-child:nth-child(odd) .product-buy {
+    padding-top: 4px;
+  }
 }

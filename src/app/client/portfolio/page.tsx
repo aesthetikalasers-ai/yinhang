@@ -499,6 +499,7 @@ export default async function ClientPortfolioPage() {
             note: banking.holdings.productsNote
           }}
           assetLabel={(key) => t(ASSET_CLASS_KEYS[key] ?? "asset.cash")}
+          wide
         />
       </div>
 

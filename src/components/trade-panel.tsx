@@ -156,7 +156,7 @@ export function TradePanel({
             </label>
             <label className="ledger-field">
               <span>{labels.quantity}</span>
-              <input name="quantity" type="number" min="0.01" step="0.01" placeholder="0" inputMode="decimal" required />
+              <input name="quantity" type="number" min="0.01" step="0.01" placeholder="0.00" inputMode="decimal" required />
             </label>
           </div>
           {!hasPositions && <p className="ledger-form-hint">{labels.noPositionsSell}</p>}

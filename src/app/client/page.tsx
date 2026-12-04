@@ -13,6 +13,7 @@ import { formatDate, formatDateRange, formatMoney, formatPct } from "@/lib/forma
 import { getI18n, interpolate } from "@/lib/i18n";
 import { clientFor } from "@/lib/i18n/client-copy";
 import { overviewFor } from "@/lib/i18n/overview-copy";
+import { relationshipLabel } from "@/lib/i18n/relationship-label";
 import { buildPortfolioView, confirmedValuations, periodReturn } from "@/lib/portfolio/derive";
 import { Badge } from "@/components/ui/badge";
 import { KpiCard } from "@/components/ui/kpi-card";
@@ -38,6 +39,29 @@ export default async function ClientOverviewPage() {
     getI18n(),
     getSessionUser()
   ]);
+  const clientCopy = clientFor(locale);
+  const activityKeys: Record<string, keyof typeof clientCopy.transactions> = {
+    Buy: "typeBuy",
+    Sell: "typeSell",
+    Dividend: "typeDividend",
+    Coupon: "typeCoupon",
+    Fee: "typeFee",
+    Transfer: "typeTransfer",
+    Deposit: "typeDeposit",
+    Withdrawal: "typeWithdrawal"
+  };
+  const activityTypeLabel = (type: string) => {
+    const key = activityKeys[type];
+    return key ? String(clientCopy.transactions[key]) : type;
+  };
+  const accountTypeLabel = (account: { name: string; type: string }) => {
+    if (account.type === "Current") return clientCopy.accounts.typeCurrent;
+    if (account.type === "Investment") return clientCopy.accounts.typeInvestment;
+    if (account.type === "Deposit") return clientCopy.accounts.typeDeposit;
+    if (account.type === "Credit") return clientCopy.accounts.typeCredit;
+    return account.name;
+  };
+
   const copy = overviewFor(locale);
 
   // Unread notices live on the overview only: they are a landing-page reminder,
@@ -101,6 +125,7 @@ export default async function ClientOverviewPage() {
 
       <section className="kpi-strip">
         <KpiCard
+          className="kpi-primary"
           label={copy.totalWealth}
           value={formatMoney(summary.totalWealth, "USD")}
           delta={{
@@ -241,7 +266,7 @@ export default async function ClientOverviewPage() {
               account: (
                 <>
                   <span className="cell-primary">{account.maskedNumber}</span>
-                  <span className="cell-muted">{account.name}</span>
+                  <span className="cell-muted">{accountTypeLabel(account)}</span>
                 </>
               ),
               currency: account.currency,
@@ -249,7 +274,9 @@ export default async function ClientOverviewPage() {
               available: formatMoney(account.available, account.currency),
               status: (
                 <Badge variant={account.status === "Active" ? "positive" : "default"}>
-                  {account.status}
+                  {account.status === "Active"
+                    ? clientCopy.accounts.statusActive
+                    : clientCopy.accounts.statusRestricted}
                 </Badge>
               )
             }))}
@@ -338,7 +365,10 @@ export default async function ClientOverviewPage() {
                 <li key={tx.id}>
                   <div className="activity-main">
                     <strong>{tx.description}</strong>
-                    <small>{formatDate(tx.occurredAt ?? tx.date, locale)} · {tx.account} · {tx.type}</small>
+                    <small>
+                      {formatDate(tx.occurredAt ?? tx.date, locale)} · {tx.account} ·{" "}
+                      {activityTypeLabel(tx.type)}
+                    </small>
                   </div>
                   <span className={`activity-amount ${tx.amount >= 0 ? "positive" : ""}`}>
                     {formatMoney(tx.amount, tx.currency)}
@@ -358,9 +388,15 @@ export default async function ClientOverviewPage() {
             <ShieldCheck size={17} className="muted-icon" />
           </div>
           <ul className="detail-list">
-            <li><span>{copy.riskProfile}</span><strong>{client.riskProfile}</strong></li>
+            <li>
+              <span>{copy.riskProfile}</span>
+              <strong>{client.riskAssessed ? client.riskProfile : t("shared.notAssessed")}</strong>
+            </li>
             <li><span>{copy.baseCurrency}</span><strong>{client.baseCurrency}</strong></li>
-            <li><span>{copy.relationshipSince}</span><strong>{client.relationshipSince}</strong></li>
+            <li>
+              <span>{copy.relationshipSince}</span>
+              <strong>{relationshipLabel(client.relationshipSince, locale)}</strong>
+            </li>
             <li><span>{copy.clientNumber}</span><strong>{client.clientNumber}</strong></li>
           </ul>
         </section>

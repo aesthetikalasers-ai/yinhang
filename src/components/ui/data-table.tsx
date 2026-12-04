@@ -84,7 +84,11 @@ export function DataTable({
               tabIndex={-1}
             >
               {columns.map((col) => (
-                <td key={col.key} className={col.align === "right" ? "num" : ""}>
+                <td
+                  key={col.key}
+                  data-label={col.label}
+                  className={col.align === "right" ? "num" : ""}
+                >
                   {row[col.key]}
                 </td>
               ))}
