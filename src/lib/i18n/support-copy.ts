@@ -10,6 +10,8 @@ import type { Locale } from "@/lib/i18n/messages/en";
 export type SupportCopy = {
   title: string;
   subtitle: string;
+  /** Short role line shown under the agent's name. */
+  agentRole: string;
   /** Names the client's dedicated support agent when one is assigned. */
   dedicated: string;
   dedicatedPending: string;
@@ -42,9 +44,10 @@ export type SupportCopy = {
 const en: SupportCopy = {
   title: "Dedicated support",
   subtitle: "A secure conversation with your dedicated support agent.",
+  agentRole: "Your dedicated support agent",
   dedicated: "Your dedicated support agent: {name}",
   dedicatedPending: "A dedicated support agent will be assigned during onboarding.",
-  online: "Your dedicated support agent replies here, usually within one business day.",
+  online: "Usually replies within one business day.",
   placeholder: "Write a message…",
   send: "Send",
   sending: "Sending…",
@@ -73,9 +76,10 @@ const en: SupportCopy = {
 const zh: SupportCopy = {
   title: "专属客服",
   subtitle: "与您的专属客服安全沟通。",
+  agentRole: "您的专属客服",
   dedicated: "您的专属客服：{name}",
   dedicatedPending: "专属客服将在开户后指派，在此之前由客服团队受理您的消息。",
-  online: "您的专属客服会在此回复，通常在一个工作日内。",
+  online: "通常在一个工作日内回复。",
   placeholder: "输入消息…",
   send: "发送",
   sending: "发送中…",
@@ -104,9 +108,10 @@ const zh: SupportCopy = {
 const ja: SupportCopy = {
   title: "専任サポート",
   subtitle: "専任サポートとの安全なやり取り。",
+  agentRole: "専任サポート",
   dedicated: "専任サポート：{name}",
   dedicatedPending: "専任サポートは口座開設後に割り当てられます。",
-  online: "専任サポートがここで返信します。通常 1 営業日以内です。",
+  online: "通常 1 営業日以内に返信します。",
   placeholder: "メッセージを入力…",
   send: "送信",
   sending: "送信中…",
@@ -135,9 +140,10 @@ const ja: SupportCopy = {
 const es: SupportCopy = {
   title: "Soporte dedicado",
   subtitle: "Conversación segura con su agente de soporte dedicado.",
+  agentRole: "Su agente de soporte dedicado",
   dedicated: "Su agente de soporte dedicado: {name}",
   dedicatedPending: "Se asignará un agente de soporte dedicado durante la apertura.",
-  online: "Su agente de soporte dedicado responde aquí, normalmente en un día laborable.",
+  online: "Normalmente responde en un día laborable.",
   placeholder: "Escriba un mensaje…",
   send: "Enviar",
   sending: "Enviando…",

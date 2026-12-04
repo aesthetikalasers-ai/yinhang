@@ -4,6 +4,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { FileText, MessageSquare, Search, Send } from "lucide-react";
 import type { SupportMessage, SupportThread } from "@/lib/support/store";
 
@@ -347,9 +348,18 @@ export function AdminSupportInbox({
                   <p className="section-caption">{active.clientNumber} · 专属客服：{active.supportAgent ?? "未分配"}</p>
                 </div>
               </div>
-              <span className="support-reply-note">
-                {active.unreadForOperator > 0 ? `${active.unreadForOperator} 条待回复` : "暂无待回复"}
-              </span>
+              <div className="support-head-actions">
+                <Link className="row-action" href={`/admin/clients/${active.clientId}`}>客户资料</Link>
+                <Link
+                  className="row-action"
+                  href={`/admin/support-agents?agent=${encodeURIComponent(active.supportAgent ?? "__unassigned")}`}
+                >
+                  专属客服
+                </Link>
+                <span className="support-reply-note">
+                  {active.unreadForOperator > 0 ? `${active.unreadForOperator} 条待回复` : "暂无待回复"}
+                </span>
+              </div>
             </div>
 
             <div className="support-thread" role="log" aria-live="polite">

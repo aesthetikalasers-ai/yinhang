@@ -118,6 +118,7 @@ export const es: Messages = {
   "frozen.clientNumber": "Número de cliente",
   "frozen.frozenOn": "Bloqueada el",
   "frozen.help": "Contacte con su agente de soporte dedicado para resolverlo.",
+  "support.contact": "Contactar con soporte",
 
   "portfolio.eyebrow": "Portal de clientes · Cartera",
   "portfolio.title": "Cartera",

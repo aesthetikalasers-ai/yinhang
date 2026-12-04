@@ -176,6 +176,11 @@ export default async function ClientProfilePage() {
                           {rule.policy === "readOnly" && (
                             <span className="profile-policy">{copy.actions.readOnly}</span>
                           )}
+                          {label === "Support agent" && (
+                            <Link className="profile-inline-link" href="/client/messages">
+                              {copy.onboarding.supportAgentCta}
+                            </Link>
+                          )}
                           {rule.policy === "selfService" && (
                             <Link className="profile-inline-link" href="/client/settings">
                               {copy.actions.managePreferences}

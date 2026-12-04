@@ -23,30 +23,37 @@ export const runtime = "nodejs";
  */
 
 export async function GET(request: Request) {
-  const actor = await resolveSupportActor(request);
-  if ("error" in actor) return actor.error;
+  try {
+    const actor = await resolveSupportActor(request);
+    if ("error" in actor) return actor.error;
 
-  // Reading is not acknowledging: a background poll must not clear the unread
-  // badge. Callers opt in with `read=1` when the conversation is on screen.
-  const url = new URL(request.url);
-  if (url.searchParams.get("read") === "1") {
-    await markSupportRead(actor.clientId, actor.role);
+    // Reading is not acknowledging: a background poll must not clear the unread
+    // badge. Callers opt in with `read=1` when the conversation is on screen.
+    const url = new URL(request.url);
+    if (url.searchParams.get("read") === "1") {
+      await markSupportRead(actor.clientId, actor.role);
+    }
+
+    const [messages, thread] = await Promise.all([
+      listMessages(actor.clientId),
+      getSupportThread(actor.clientId)
+    ]);
+
+    const after = url.searchParams.get("after");
+    const visible = after
+      ? messages.filter((message) => message.createdAt > after)
+      : messages;
+
+    return NextResponse.json(
+      { messages: await withSignedUrls(visible), thread, serverTime: new Date().toISOString() },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    // A cold database or a missing JSON-store table must not surface as an
+    // opaque 500 in the client; the UI retries and can show a retry action.
+    console.error("[support] failed to load thread:", error);
+    return NextResponse.json({ error: "LOAD_FAILED" }, { status: 503 });
   }
-
-  const [messages, thread] = await Promise.all([
-    listMessages(actor.clientId),
-    getSupportThread(actor.clientId)
-  ]);
-
-  const after = url.searchParams.get("after");
-  const visible = after
-    ? messages.filter((message) => message.createdAt > after)
-    : messages;
-
-  return NextResponse.json(
-    { messages: await withSignedUrls(visible), thread, serverTime: new Date().toISOString() },
-    { headers: { "Cache-Control": "no-store" } }
-  );
 }
 
 export async function POST(request: Request) {

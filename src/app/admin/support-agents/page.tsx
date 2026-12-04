@@ -121,7 +121,7 @@ export default async function AdminSupportAgentsPage({
           <div className="eyebrow">运营控制台 · 专属客服</div>
           <h1 className="page-title">专属客服</h1>
           <p className="page-subtitle">
-            每位客户由一位专属客服对接，不同客服负责不同客户。客户在门户与客服会话中看到的负责人即为这里的分配结果。
+            每位客户由一位专属客服对接，可在下方按客服分组查看或转交。
           </p>
         </div>
         <span className="data-status">
@@ -226,6 +226,7 @@ export default async function AdminSupportAgentsPage({
                   <th scope="col">客户</th>
                   <th scope="col">客户号</th>
                   <th scope="col">分配专属客服</th>
+                  <th scope="col">会话</th>
                 </tr>
               </thead>
               <tbody>
@@ -256,6 +257,9 @@ export default async function AdminSupportAgentsPage({
                           <button className="row-action" type="submit">分配</button>
                         </form>
                       )}
+                    </td>
+                    <td>
+                      <Link className="row-action" href={`/admin/messages?clientId=${user.id}`}>打开</Link>
                     </td>
                   </tr>
                 ))}
@@ -330,6 +334,7 @@ export default async function AdminSupportAgentsPage({
                             <small>{client.clientNumber} · {client.email}</small>
                           </div>
                           <div className="support-agent-client-actions">
+                            <Link className="row-action" href={`/admin/messages?clientId=${client.id}`}>会话</Link>
                             <Link className="row-action" href={`/admin/clients/${client.id}`}>资料</Link>
                             <form className="support-assign-form" action={assignSupportAgentAction}>
                               <input type="hidden" name="userId" value={client.id} />

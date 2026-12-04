@@ -36,12 +36,6 @@ export default async function ClientMessagesPage() {
           { label: t("nav.messages") }
         ]}
       />
-      <div className="page-heading">
-        <div>
-          <h1 className="page-title">{copy.title}</h1>
-          <p className="page-subtitle">{copy.subtitle}</p>
-        </div>
-      </div>
 
       <ClientSupportChat
         initialMessages={history}

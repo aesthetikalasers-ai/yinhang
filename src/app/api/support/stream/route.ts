@@ -80,7 +80,8 @@ export async function GET(request: Request) {
             serverTime: new Date().toISOString()
           });
           controller.enqueue(encoder.encode(`event: messages\ndata: ${payload}\n\n`));
-        } catch {
+        } catch (error) {
+          console.error("[support] stream tick failed:", error);
           close();
         }
       };

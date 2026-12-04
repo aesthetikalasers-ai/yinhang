@@ -100,6 +100,7 @@ export function ClientSupportChat({
   const [attachError, setAttachError] = useState<string | null>(null);
   const [delivery, setDelivery] = useState<Record<string, DeliveryState>>({});
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -117,6 +118,9 @@ export function ClientSupportChat({
     let stopped = false;
     let source: EventSource | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
+    // A single failed poll is usually a cold start or a dropped connection;
+    // showing a red banner straight away makes a healthy thread look broken.
+    let failures = 0;
 
     const markRead = () => {
       // Acknowledge only while the conversation is on screen; a tab left in the
@@ -127,6 +131,7 @@ export function ClientSupportChat({
 
     const apply = (next: SupportMessage[]) => {
       if (stopped) return;
+      failures = 0;
       setMessages(next);
       setError(null);
       markRead();
@@ -142,7 +147,8 @@ export function ClientSupportChat({
         const data = (await response.json()) as { messages: SupportMessage[] };
         apply(data.messages);
       } catch {
-        if (!stopped) setError(copy.error);
+        failures += 1;
+        if (!stopped && failures >= 3) setError(copy.error);
       }
     };
 
@@ -184,7 +190,7 @@ export function ClientSupportChat({
       source?.close();
       window.removeEventListener("focus", markRead);
     };
-  }, [copy.error]);
+  }, [copy.error, retryKey]);
 
   const deliver = async (body: string, temporaryId?: string, files: SupportAttachment[] = []) => {
     const text = body.trim();
@@ -325,11 +331,9 @@ export function ClientSupportChat({
         <div className="support-identity">
           <span className="avatar support-avatar" aria-hidden="true">{supportAgent ? supportAgentInitials : "CS"}</span>
           <div>
-            <h2 className="panel-title">{copy.title}</h2>
+            <h2 className="panel-title">{supportAgent ?? copy.title}</h2>
             <p className="section-caption">
-              {supportAgent
-                ? interpolate(copy.dedicated, { name: supportAgent })
-                : copy.dedicatedPending}
+              {supportAgent ? copy.agentRole : copy.dedicatedPending}
             </p>
           </div>
         </div>
@@ -384,7 +388,21 @@ export function ClientSupportChat({
         <div ref={bottomRef} />
       </div>
 
-      {error && <p className="form-error support-error" role="alert">{error}</p>}
+      {error && (
+        <div className="form-error support-error" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="row-action"
+            onClick={() => {
+              setError(null);
+              setRetryKey((key) => key + 1);
+            }}
+          >
+            {copy.retry}
+          </button>
+        </div>
+      )}
 
       {attachmentsEnabled && attachments.length > 0 && (
         <div className="composer-attachments">

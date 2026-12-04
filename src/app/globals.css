@@ -1578,6 +1578,8 @@ a { color: inherit; text-decoration: none; }
 
 .detail-list strong { color:var(--ink-soft); font-size:10px; font-weight:650; }
 
+.detail-agent-value { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+
 @media (max-width:1100px) {
   .kpi-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .client-overview-grid { grid-template-columns:1fr; }
@@ -3027,11 +3029,13 @@ tr:target { background: var(--forest-tint) !important; }
   text-align: center;
 }
 
-.support-panel { overflow: hidden; }
+.support-panel { display: flex; min-height: calc(100vh - 250px); flex-direction: column; overflow: hidden; }
+.support-panel .support-thread { flex: 1; max-height: none; }
 .support-head { align-items: center; }
 .support-identity { display: flex; min-width: 0; align-items: center; gap: 12px; }
 .support-avatar { width: 38px; height: 38px; font-size: 11px; }
 .support-head-meta { display: flex; align-items: center; gap: 10px; }
+.support-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .support-connection {
   display: inline-flex;
   align-items: center;
@@ -3115,7 +3119,8 @@ tr:target { background: var(--forest-tint) !important; }
 }
 .support-composer textarea:focus { outline: 2px solid var(--forest-line-strong); outline-offset: 1px; border-color: var(--forest-line); }
 .support-footnote { margin: 0; border-top: 1px solid var(--line-3); padding: 9px 20px 13px; color: var(--muted-4); font-size: 9.5px; }
-.support-error { margin: 0 20px 10px; }
+.support-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 20px 10px; }
+.support-error .row-action { flex: 0 0 auto; }
 
 .support-admin { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 14px; align-items: start; }
 .support-thread-list { overflow: hidden; }
@@ -3217,6 +3222,8 @@ tr:target { background: var(--forest-tint) !important; }
 @media (max-width: 1100px) {
   .support-admin { grid-template-columns: 1fr; }
   .support-thread { max-height: 460px; }
+  .support-panel { min-height: auto; }
+  .support-panel .support-thread { min-height: 320px; max-height: 55vh; }
 }
 
 @media (max-width: 760px) {

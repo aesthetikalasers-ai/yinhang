@@ -118,6 +118,7 @@ export const zh: Messages = {
   "frozen.clientNumber": "客户编号",
   "frozen.frozenOn": "冻结时间",
   "frozen.help": "请联系您的专属客服处理。",
+  "support.contact": "联系客服",
 
   "portfolio.eyebrow": "客户门户 · 投资组合",
   "portfolio.title": "投资组合",

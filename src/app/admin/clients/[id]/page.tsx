@@ -171,7 +171,7 @@ export default async function AdminClientPage({
         <div className="admin-bar-right">
           <Link className="row-action" href="/admin/support-agents">专属客服</Link>
           <Link className="row-action" href="/admin/kyc">身份验证</Link>
-          <Link className="row-action" href="/admin/messages">客服会话</Link>
+          <Link className="row-action" href={`/admin/messages?clientId=${user.id}`}>客服会话</Link>
           <Link className="row-action" href="/admin/transfers">转账审批</Link>
           <span className="admin-operator">
             <strong>{operator.displayName}</strong>

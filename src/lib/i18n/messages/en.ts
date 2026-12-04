@@ -136,6 +136,7 @@ export const en = {
   "frozen.clientNumber": "Client number",
   "frozen.frozenOn": "Frozen on",
   "frozen.help": "Contact your dedicated support agent to resolve this.",
+  "support.contact": "Message support",
 
   "portfolio.eyebrow": "Client portal · Portfolio",
   "portfolio.title": "Portfolio",

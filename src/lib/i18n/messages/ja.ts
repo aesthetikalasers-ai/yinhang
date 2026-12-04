@@ -118,6 +118,7 @@ export const ja: Messages = {
   "frozen.clientNumber": "お客さま番号",
   "frozen.frozenOn": "凍結日",
   "frozen.help": "専任サポートまでご連絡ください。",
+  "support.contact": "サポートに連絡",
 
   "portfolio.eyebrow": "クライアントポータル · ポートフォリオ",
   "portfolio.title": "ポートフォリオ",

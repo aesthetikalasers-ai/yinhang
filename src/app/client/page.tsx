@@ -395,9 +395,12 @@ export default async function ClientOverviewPage() {
             <li><span>{copy.clientNumber}</span><strong>{client.clientNumber}</strong></li>
             <li>
               <span>{copy.supportAgent}</span>
-              <strong className={client.supportAgentAssigned ? "" : "negative"}>
-                {client.supportAgentAssigned ? client.supportAgent : copy.supportAgentPending}
-              </strong>
+              <span className="detail-agent-value">
+                <strong className={client.supportAgentAssigned ? "" : "negative"}>
+                  {client.supportAgentAssigned ? client.supportAgent : copy.supportAgentPending}
+                </strong>
+                <Link className="text-link" href="/client/messages">{t("support.contact")}</Link>
+              </span>
             </li>
           </ul>
         </section>

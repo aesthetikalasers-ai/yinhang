@@ -12,10 +12,15 @@ export const metadata = {
   robots: { index: false, follow: false }
 };
 
-export default async function AdminMessagesPage() {
+export default async function AdminMessagesPage({
+  searchParams
+}: {
+  searchParams: Promise<{ clientId?: string }>;
+}) {
   const operator = await getOperator();
   if (!operator) redirect("/admin/login");
 
+  const { clientId: requestedClientId } = await searchParams;
   const oversight = await isSupportOversight(operator);
   const threads = await listSupportThreads(
     oversight ? undefined : { supportAgent: supportAgentNameFor(operator) }
@@ -24,7 +29,12 @@ export default async function AdminMessagesPage() {
   // the view to the whole desk.
   const mine = threads.filter((thread) => thread.supportAgent === supportAgentNameFor(operator));
   const pool = oversight && mine.length > 0 ? mine : threads;
-  const initial = pool.find((thread) => thread.messageCount > 0) ?? pool[0] ?? null;
+  // A link from the assignment desk or a client record opens that thread
+  // directly, but only if it belongs to the visible set.
+  const requested = requestedClientId
+    ? threads.find((thread) => thread.clientId === requestedClientId) ?? null
+    : null;
+  const initial = requested ?? pool.find((thread) => thread.messageCount > 0) ?? pool[0] ?? null;
   const initialClientId = initial?.clientId ?? null;
 
   if (initialClientId) await markSupportRead(initialClientId, "operator");
@@ -56,7 +66,7 @@ export default async function AdminMessagesPage() {
           <div className="eyebrow">运营控制台 · 客服</div>
           <h1 className="page-title">客户会话</h1>
           <p className="page-subtitle">
-            回复通过 SSE 实时推送至客户端门户，并以轮询作为兜底。
+            按专属客服分组查看客户会话，回复会同步到客户门户。
           </p>
         </div>
         <span className="data-status">
