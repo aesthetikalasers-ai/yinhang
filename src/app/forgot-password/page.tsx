@@ -33,9 +33,9 @@ export default async function ForgotPasswordPage() {
           <p>{copy.forgot.intro}</p>
         </div>
         <aside className="signin-card">
-          <h2>{copy.forgot.title}</h2>
-          <p className="signin-sub">{copy.common.rules}</p>
-          <ForgotPasswordForm copy={copy} />
+          <h2>{copy.forgot.cardTitle}</h2>
+          <p className="signin-sub">{copy.forgot.formHint}</p>
+          <ForgotPasswordForm copy={copy} supportEmail={process.env.SUPPORT_EMAIL?.trim() || undefined} />
         </aside>
       </section>
     </main>

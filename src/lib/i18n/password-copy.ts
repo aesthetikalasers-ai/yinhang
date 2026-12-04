@@ -16,6 +16,16 @@ export type PasswordCopy = {
     pending: string;
     sent: string;
     devHint: string;
+    /** Shown when mail cannot be sent: the request goes to the desk instead. */
+    handoff: string;
+    /** Card heading, distinct from the page title beside it. */
+    cardTitle: string;
+    /** What the emailed link does. The password rules do not belong here. */
+    formHint: string;
+    /** Always-visible "contact the desk" block. */
+    contactTitle: string;
+    contactBody: string;
+    contactAction: string;
   };
   reset: {
     title: string;
@@ -62,7 +72,13 @@ const en: PasswordCopy = {
     submit: "Send reset link",
     pending: "Sending…",
     sent: "If that address is registered, a reset link is on its way. The link expires in 45 minutes.",
-    devHint: "Development mode (no mail provider configured). Use this link:"
+    devHint: "Development mode (no mail provider configured). Use this link:",
+    cardTitle: "Send a reset link",
+    formHint: "The link works once and expires in 45 minutes.",
+    handoff: "We could not send the email just now. Please contact your advisory team: once they have verified your identity they can issue a one-time reset link from your record.",
+    contactTitle: "Prefer to speak to someone?",
+    contactBody: "Your advisory team can verify your identity and issue a reset link. Have your client number ready.",
+    contactAction: "Email the desk"
   },
   reset: {
     title: "Choose a new password",
@@ -109,7 +125,13 @@ const zh: PasswordCopy = {
     submit: "发送重置链接",
     pending: "发送中…",
     sent: "如果该邮箱已注册，重置链接已发出，45 分钟内有效。",
-    devHint: "开发模式（未配置邮件服务），请使用此链接："
+    devHint: "开发模式（未配置邮件服务），请使用此链接：",
+    cardTitle: "发送重置链接",
+    formHint: "链接 45 分钟内有效，且只能使用一次。",
+    handoff: "邮件暂时无法发送。请联系您的客户顾问团队：核验身份后，顾问可在客户档案中为您签发一次性重置链接。",
+    contactTitle: "更愿意联系人工？",
+    contactBody: "客户顾问团队可在核验身份后签发重置链接，来电时请准备您的客户编号。",
+    contactAction: "发送邮件给顾问团队"
   },
   reset: {
     title: "设置新密码",
@@ -156,7 +178,13 @@ const ja: PasswordCopy = {
     submit: "再設定リンクを送信",
     pending: "送信中…",
     sent: "登録がある場合、再設定リンクを送信しました。有効期限は 45 分です。",
-    devHint: "開発モード（メール未設定）。次のリンクを使用してください："
+    devHint: "開発モード（メール未設定）。次のリンクを使用してください：",
+    cardTitle: "再設定リンクを送信",
+    formHint: "リンクの有効期限は45分で、一度のみ使用できます。",
+    handoff: "メールを送信できませんでした。担当アドバイザーにご連絡ください。本人確認後、顧客記録から一度限りの再設定リンクを発行できます。",
+    contactTitle: "担当者へのご連絡",
+    contactBody: "本人確認のうえ再設定リンクを発行します。お客様番号をご用意ください。",
+    contactAction: "アドバイザーへメール"
   },
   reset: {
     title: "新しいパスワードを設定",
@@ -203,7 +231,13 @@ const es: PasswordCopy = {
     submit: "Enviar enlace",
     pending: "Enviando…",
     sent: "Si el correo está registrado, el enlace ya se ha enviado. Caduca en 45 minutos.",
-    devHint: "Modo desarrollo (sin proveedor de correo). Use este enlace:"
+    devHint: "Modo desarrollo (sin proveedor de correo). Use este enlace:",
+    cardTitle: "Enviar enlace",
+    formHint: "El enlace caduca en 45 minutos y solo puede usarse una vez.",
+    handoff: "No pudimos enviar el correo. Contacte con su equipo asesor: tras verificar su identidad pueden emitir un enlace de un solo uso desde su expediente.",
+    contactTitle: "¿Prefiere hablar con alguien?",
+    contactBody: "Su equipo asesor puede verificar su identidad y emitir un enlace de restablecimiento. Tenga a mano su número de cliente.",
+    contactAction: "Escribir al equipo"
   },
   reset: {
     title: "Elija una nueva contraseña",

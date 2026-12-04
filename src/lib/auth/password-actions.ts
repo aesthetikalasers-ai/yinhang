@@ -25,7 +25,17 @@ import { revokeSubjectSessions } from "./session-store";
 import { findUserByEmail, findUserById, normalizeEmail, setEmailVerified, setUserPassword } from "./store";
 import { getSessionUser } from "./user";
 
-export type PasswordState = { error?: string; success?: string; devLink?: string } | null;
+export type PasswordState =
+  | {
+      error?: string;
+      success?: string;
+      /** Dev only: the link, when no mailer is configured. */
+      devLink?: string;
+      /** Mail could not be sent; the request goes to the desk instead. */
+      notice?: string;
+      handoff?: boolean;
+    }
+  | null;
 
 const RESET_TTL_MS = 45 * 60 * 1000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -54,8 +64,44 @@ export async function requestPasswordReset(
   // not reveal whether an address exists or how often it was requested.
   if (!perAddress.ok || !perTarget.ok) return { success: copy.forgot.sent };
 
+  const mailReady = mailerConfigured();
   const user = await findUserByEmail(email);
-  let devLink: string | undefined;
+
+  // Without a mailer a link cannot reach the client. Say so and route the
+  // request to the desk, which can issue one from the client record once the
+  // caller's identity has been verified — rather than reporting a delivery that
+  // never happened.
+  if (!mailReady && process.env.NODE_ENV !== "production") {
+    // Local development: no mailer exists, so surface the link rather than
+    // sending the developer to the desk. Production never takes this branch.
+    if (!user) return { success: copy.forgot.sent };
+    const token = await issueAuthToken({
+      userId: user.id,
+      purpose: "PASSWORD_RESET",
+      ttlMs: RESET_TTL_MS,
+      requestIpHash: ipHash
+    });
+    return {
+      success: copy.forgot.sent,
+      devLink: `${appUrl()}/reset-password?token=${encodeURIComponent(token)}`
+    };
+  }
+
+  if (!mailReady) {
+    if (user) {
+      await recordAudit({
+        actorId: user.id,
+        actorEmail: user.email,
+        actorName: user.displayName,
+        action: "auth.password_reset_handoff",
+        targetType: "auth",
+        targetId: user.id,
+        targetLabel: user.email,
+        detail: "mail not configured; advisor must verify and issue a link"
+      }).catch(() => undefined);
+    }
+    return { notice: copy.forgot.handoff, handoff: true };
+  }
 
   if (user) {
     const token = await issueAuthToken({
@@ -75,13 +121,24 @@ export async function requestPasswordReset(
         text: `${copy.forgot.intro}\n\n${link}\n\n${copy.common.rules}`
       });
 
-      if (!mailerConfigured() && process.env.NODE_ENV !== "production") devLink = link;
     } catch (error) {
-      // Never turn a mail or configuration outage into an account-existence oracle.
+      // A configured mailer that fails is still no delivery: hand off instead
+      // of claiming the message is on its way.
       console.error(
         "[password-reset] mail delivery failed:",
         error instanceof Error ? error.message : error
       );
+      await recordAudit({
+        actorId: user.id,
+        actorEmail: user.email,
+        actorName: user.displayName,
+        action: "auth.password_reset_handoff",
+        targetType: "auth",
+        targetId: user.id,
+        targetLabel: user.email,
+        detail: "mail delivery failed; advisor must issue a link"
+      }).catch(() => undefined);
+      return { notice: copy.forgot.handoff, handoff: true };
     }
 
     await recordAudit({
@@ -100,7 +157,7 @@ export async function requestPasswordReset(
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
 
-  return { success: copy.forgot.sent, ...(devLink ? { devLink } : {}) };
+  return { success: copy.forgot.sent };
 }
 
 export async function resetPassword(

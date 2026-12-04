@@ -2036,19 +2036,18 @@ body:has(> .landing) {
   letter-spacing:.14em; text-transform:uppercase;
 }
 
-.signin-form input[type="text"],
-.signin-form input[type="password"] {
+/* Every text-like field, not just text/password: the forgot-password form posts
+   `type="email"` and was rendering as a bare browser input with no frame. */
+.signin-form input:not([type="checkbox"]):not([type="hidden"]):not([type="submit"]) {
   width:100%; height:43px; border:1px solid var(--line); border-radius:9px;
   padding:0 12px; color:var(--ink-soft); background:var(--surface-2);
   font-size:12px; letter-spacing:.02em;
   transition:border-color .15s, box-shadow .15s, background .15s;
 }
 
-.signin-form input[type="text"]:hover,
-.signin-form input[type="password"]:hover { border-color:var(--forest-line); }
+.signin-form input:not([type="checkbox"]):not([type="hidden"]):not([type="submit"]):hover { border-color:var(--forest-line); }
 
-.signin-form input[type="text"]:focus,
-.signin-form input[type="password"]:focus {
+.signin-form input:not([type="checkbox"]):not([type="hidden"]):not([type="submit"]):focus {
   outline:none; border-color:var(--forest-line-strong);
   background:var(--surface); box-shadow:0 0 0 3px rgba(31, 73, 56, .10);
 }
@@ -4623,3 +4622,165 @@ table.data-table { font-variant-numeric: tabular-nums; }
 /* Room between the result line and the box below it. */
 .profile-card-body .form-success,
 .profile-card-body .form-error { margin-bottom: 4px; }
+
+/* ---------- Password reset: handoff to the desk ---------- */
+
+.reset-handoff {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border: 1px solid var(--gold-line);
+  border-radius: 9px;
+  background: var(--gold-tint);
+  padding: 10px 12px;
+  color: var(--gold-ink);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.reset-handoff svg { flex: 0 0 auto; margin-top: 2px; }
+
+.reset-contact {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line-3);
+  padding-top: 12px;
+}
+
+.reset-contact-title {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.reset-contact-body {
+  margin: 0;
+  color: var(--muted-3);
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+
+.reset-contact-action {
+  justify-self: start;
+  margin-top: 2px;
+  color: var(--forest);
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------------------
+   Mobile reading scale
+   Desktop type here is deliberately compact (9–11px labels). On a phone that is
+   unreadable and the layout just looked like a shrunken desktop page. These
+   rules raise the floor to 12px for anything a client has to read, enlarge the
+   controls to a 44px touch target, and reflow the few blocks that were still
+   behaving like a desktop grid.
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  /* Text */
+  .content { padding: 20px 16px calc(112px + env(safe-area-inset-bottom)); }
+
+  .page-title { font-size: 26px; line-height: 1.2; }
+  .page-subtitle { font-size: 13px; line-height: 1.6; }
+  .section-title { font-size: 18px; }
+  .panel-title { font-size: 14px; }
+  .section-caption { font-size: 12px; line-height: 1.55; }
+  .panel-note { font-size: 11.5px; }
+  .eyebrow { font-size: 10.5px; }
+
+  .kpi-label { font-size: 11px; letter-spacing: .05em; }
+  .kpi-value { font-size: 21px; }
+  .kpi-foot,
+  .kpi-delta { font-size: 11px; line-height: 1.5; }
+
+  /* Tables turn into cards here, so the cells carry the body size. */
+  .data-table th { font-size: 10.5px; }
+  .data-table td { font-size: 13px; }
+  .data-table td[data-label]::before { font-size: 11px; }
+  .cell-primary { font-size: 13px; }
+  .cell-muted { font-size: 11.5px; }
+  .data-table .amount-base { font-size: 11px; }
+
+  .detail-list { padding: 4px 16px 10px; }
+  .detail-list span { font-size: 12px; }
+  .detail-list strong { font-size: 13px; }
+
+  .activity-list { padding: 4px 16px 10px; }
+  .activity-list strong { font-size: 13px; }
+  .activity-list small { font-size: 11.5px; line-height: 1.5; }
+  .activity-amount { font-size: 13px; }
+
+  .exposure-label,
+  .exposure-share { font-size: 11.5px; }
+  .exposure-value { font-size: 11px; }
+
+  /* Forms: readable labels and a real touch target. */
+  .ledger-form { padding: 16px; gap: 13px; }
+  .ledger-form-title { font-size: 14px; }
+  .ledger-field > span { font-size: 11.5px; }
+  .ledger-field input,
+  .ledger-field select { min-height: 44px; font-size: 14px; }
+  .ledger-form-hint,
+  .ledger-available,
+  .ledger-empty { font-size: 11.5px; line-height: 1.6; }
+  .ledger-max { min-height: 44px; font-size: 12.5px; }
+  .primary-action { min-height: 46px; font-size: 13.5px; }
+  .row-action { min-height: 40px; font-size: 12.5px; }
+  .shelf-chip { min-height: 34px; font-size: 11.5px; }
+
+  /* Profile / console cards */
+  .profile-label { font-size: 11px; }
+  .profile-card-body p { font-size: 12.5px; }
+  .profile-field input,
+  .profile-field select { min-height: 44px; font-size: 14px; }
+
+  /* Blocks that were still desktop grids */
+  .account-hero-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+  }
+  .account-hero-caption { font-size: 11.5px; }
+  .account-hero-meta dt { font-size: 10.5px; }
+  .account-hero-meta dd { font-size: 13px; }
+
+  .shortcut-card strong { font-size: 13px; }
+  .shortcut-card small { font-size: 11px; }
+
+  .footnote { font-size: 11px; line-height: 1.65; }
+
+  /* Auth pages: same floor, so the form does not read as a 9px wall. */
+  .signin-form label span { font-size: 12px; }
+  .signin-form input { min-height: 46px; font-size: 15px; }
+  .signin-help,
+  .signin-sub { font-size: 12px; line-height: 1.6; }
+  .signin-card h2 { font-size: 20px; }
+  .reset-contact-body,
+  .reset-handoff { font-size: 12px; }
+}
+
+@media (max-width: 380px) {
+  .kpi-value { font-size: 19px; }
+  .page-title { font-size: 23px; }
+  .data-table td { font-size: 12.5px; }
+}
+
+/* Remaining small type on phones: chart legends, inline links, badges and the
+   breadcrumb were still at 9–10px. */
+@media (max-width: 760px) {
+  .legend-label,
+  .legend-value { font-size: 12px; }
+  .text-link { font-size: 12.5px; }
+  .status-badge,
+  .data-status { font-size: 11px; }
+  .breadcrumb,
+  .breadcrumb a,
+  .breadcrumb span { font-size: 11.5px; }
+
+  /* Two meta columns leave the third item alone on its row; let it span. */
+  .account-hero-meta > div:last-child { grid-column: 1 / -1; }
+}

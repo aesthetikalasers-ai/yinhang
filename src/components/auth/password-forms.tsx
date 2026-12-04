@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import {
   changePassword,
   requestPasswordReset,
@@ -20,7 +20,7 @@ function Submit({ pending, label, pendingLabel }: { pending: boolean; label: str
   );
 }
 
-export function ForgotPasswordForm({ copy }: { copy: PasswordCopy }) {
+export function ForgotPasswordForm({ copy, supportEmail }: { copy: PasswordCopy; supportEmail?: string }) {
   const [state, action, pending] = useActionState<PasswordState, FormData>(requestPasswordReset, null);
 
   return (
@@ -31,6 +31,12 @@ export function ForgotPasswordForm({ copy }: { copy: PasswordCopy }) {
       </label>
       {state?.error && <p className="form-error" role="alert">{state.error}</p>}
       {state?.success && <p className="form-success" role="status">{state.success}</p>}
+      {state?.notice && (
+        <div className="reset-handoff" role="status">
+          <ShieldCheck size={15} aria-hidden="true" />
+          <span>{state.notice}</span>
+        </div>
+      )}
       {state?.devLink && (
         <p className="signin-help">
           {copy.forgot.devHint}{" "}
@@ -38,6 +44,20 @@ export function ForgotPasswordForm({ copy }: { copy: PasswordCopy }) {
         </p>
       )}
       <Submit pending={pending} label={copy.forgot.submit} pendingLabel={copy.forgot.pending} />
+
+      {/* A reset link only helps if it can be delivered. The desk can issue one
+          from the client record after verifying the caller, so the route is
+          always visible — not only after a failed request. */}
+      <div className="reset-contact">
+        <p className="reset-contact-title">{copy.forgot.contactTitle}</p>
+        <p className="reset-contact-body">{copy.forgot.contactBody}</p>
+        {supportEmail && (
+          <a className="reset-contact-action" href={`mailto:${supportEmail}`}>
+            {copy.forgot.contactAction}
+          </a>
+        )}
+      </div>
+
       <p className="signin-help">
         <Link href="/">{copy.common.back}</Link>
       </p>
