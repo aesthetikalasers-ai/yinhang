@@ -146,16 +146,27 @@ export default async function ClientPortfolioPage() {
   const currency = client.baseCurrency;
   const valuedOn = client.valuationAt ? formatDate(client.valuationAt, locale) : null;
   const fxOn = formatDate(fxAsOfIso, locale);
+  // "Mandate not assigned · base currency USD · not yet valued" is a lot of
+  // chrome for a fact the client cannot act on. Drop the mandate when it is
+  // unset; the overview still carries the mandate field.
+  const mandateAssigned = Boolean(summary.mandate?.trim()) &&
+    !summary.mandate.toLowerCase().includes("not assigned");
   const subtitle = valuedOn
-    ? interpolate(t("portfolio.subtitle"), {
-        mandate: mandateLabel(summary.mandate, t),
-        currency,
-        date: valuedOn
-      })
-    : interpolate(t("portfolio.subtitle.notValued"), {
-        mandate: mandateLabel(summary.mandate, t),
-        currency
-      });
+    ? interpolate(
+        t(mandateAssigned ? "portfolio.subtitle" : "portfolio.subtitle.short"),
+        {
+          mandate: mandateLabel(summary.mandate, t),
+          currency,
+          date: valuedOn
+        }
+      )
+    : interpolate(
+        t(mandateAssigned ? "portfolio.subtitle.notValued" : "portfolio.subtitle.notValuedShort"),
+        {
+          mandate: mandateLabel(summary.mandate, t),
+          currency
+        }
+      );
 
   const ytdValue = ytd?.portfolioPct ?? null;
   const benchmarkPct = ytd?.benchmarkPct ?? null;
@@ -186,12 +197,6 @@ export default async function ClientPortfolioPage() {
           <h1 className="page-title">{t("portfolio.title")}</h1>
           <p className="page-subtitle">{subtitle}</p>
         </div>
-        <span className="data-status">
-          <span className="status-dot" />
-          {valuedOn
-            ? interpolate(t("portfolio.status.valued"), { date: valuedOn })
-            : t("portfolio.status.notValued")}
-        </span>
       </div>
 
       {state && (

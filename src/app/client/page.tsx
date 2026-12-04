@@ -71,6 +71,10 @@ export default async function ClientOverviewPage() {
   const benchmarkSeries = performanceSeries.map((point) => ({ label: point.label, value: point.benchmark }));
   const portfolio = buildPortfolioView(dataset);
   const ytd = periodReturn(confirmedValuations(dataset), "YTD");
+  // A funded account with no positions and no valuation history has nothing to
+  // say about YTD, invested value or unrealised gain. Three cards of "—" read as
+  // broken data; the total-wealth card and the panels below carry the message.
+  const showPerformanceKpis = Boolean(ytd) || portfolio.hasPositions;
 
   const now = new Date();
   const range = formatDateRange(new Date(now.getFullYear(), 0, 1), now, locale);
@@ -138,37 +142,41 @@ export default async function ClientOverviewPage() {
           }}
           trend={summary.wealthTrend.length > 1 ? summary.wealthTrend : undefined}
         />
-        <KpiCard
-          label={copy.ytd}
-          value={ytd ? formatPct(ytd.portfolioPct) : "—"}
-          footer={ytd ? copy.ytdFoot : copy.ytdUnavailable}
-        />
-        <KpiCard
-          label={copy.invested}
-          value={portfolio.hasPositions ? formatMoney(summary.invested, "USD") : "—"}
-          footer={
-            portfolio.hasPositions
-              ? interpolate(copy.investedFoot, {
-                  pct:
-                    summary.totalWealth > 0
-                      ? ((summary.invested / summary.totalWealth) * 100).toFixed(1)
-                      : "0.0"
-                })
-              : copy.noPositionsTitle
-          }
-        />
-        <KpiCard
-          label={copy.unrealised}
-          value={portfolio.hasPositions ? formatMoney(summary.unrealisedBase, "USD") : "—"}
-          footer={
-            portfolio.hasPositions
-              ? interpolate(copy.unrealisedFoot, {
-                  count: holdings.length,
-                  unit: holdings.length === 1 ? copy.unitOne : copy.unitMany
-                })
-              : copy.unrealisedIdle
-          }
-        />
+        {showPerformanceKpis && (
+          <>
+            <KpiCard
+              label={copy.ytd}
+              value={ytd ? formatPct(ytd.portfolioPct) : "—"}
+              footer={ytd ? copy.ytdFoot : undefined}
+            />
+            <KpiCard
+              label={copy.invested}
+              value={portfolio.hasPositions ? formatMoney(summary.invested, "USD") : "—"}
+              footer={
+                portfolio.hasPositions
+                  ? interpolate(copy.investedFoot, {
+                      pct:
+                        summary.totalWealth > 0
+                          ? ((summary.invested / summary.totalWealth) * 100).toFixed(1)
+                          : "0.0"
+                    })
+                  : undefined
+              }
+            />
+            <KpiCard
+              label={copy.unrealised}
+              value={portfolio.hasPositions ? formatMoney(summary.unrealisedBase, "USD") : "—"}
+              footer={
+                portfolio.hasPositions
+                  ? interpolate(copy.unrealisedFoot, {
+                      count: holdings.length,
+                      unit: holdings.length === 1 ? copy.unitOne : copy.unitMany
+                    })
+                  : undefined
+              }
+            />
+          </>
+        )}
       </section>
 
       <div className="dashboard-grid client-overview-grid">
@@ -177,7 +185,7 @@ export default async function ClientOverviewPage() {
             <div>
               <h2 className="panel-title">{copy.performance}</h2>
               <p className="section-caption">
-                {ytd ? interpolate(copy.performanceCaption, { range }) : copy.ytdUnavailable}
+                {ytd ? interpolate(copy.performanceCaption, { range }) : copy.portfolioPending}
               </p>
             </div>
             {performanceSeries.length > 1 && (

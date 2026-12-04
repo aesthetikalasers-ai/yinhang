@@ -4900,3 +4900,42 @@ table.data-table { font-variant-numeric: tabular-nums; }
   .verify-banner-body p { font-size: 12px; }
   .verify-banner .row-action { min-height: 40px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Client portal readability pass.
+
+   Secondary text used to sit at 9–10px, which flattened the hierarchy and made
+   captions compete with data. These overrides keep one clear scale:
+   page title 30–32 > section 19 > card 14 > body 13–14 > caption 11.5–12.
+   Scoped to `.shell` so the operator console keeps its denser layout.
+   --------------------------------------------------------------------------- */
+.shell .breadcrumb-item { font-size: 11.5px; }
+.shell .page-subtitle { color: var(--muted-2); font-size: 14px; }
+.shell .section-caption { color: var(--muted-3); font-size: 12px; }
+.shell .panel-title { font-size: 14px; }
+.shell .kpi-label { font-size: 11px; letter-spacing: 0.07em; }
+.shell .kpi-foot { color: var(--muted-3); font-size: 11.5px; }
+.shell .kpi-value { font-size: 30px; }
+.shell .kpi-strip > .kpi-card:only-child { grid-column: 1 / -1; }
+.shell .kpi-delta { font-size: 12px; }
+.shell .account-hero-caption { font-size: 12px; }
+.shell .account-hero-meta dt { font-size: 11.5px; }
+.shell .account-hero-meta dd { font-size: 14px; }
+.shell .empty-copy { color: var(--muted-2); font-size: 12.5px; }
+.shell .cell-muted { font-size: 11.5px; }
+.shell .detail-list span { font-size: 11.5px; }
+.shell .detail-list strong { font-size: 12.5px; }
+.shell .panel-note { font-size: 11.5px; }
+.shell .data-status { font-size: 11px; }
+.shell .portfolio-state-body h2 { font-size: 15px; }
+.shell .portfolio-state-body p { color: var(--muted-2); font-size: 12.5px; }
+.shell .mobile-nav-link { font-size: 10.5px; }
+.shell .mobile-nav-link svg { width: 20px; height: 20px; }
+
+@media (max-width: 760px) {
+  .shell .page-title { font-size: 30px; }
+  .shell .page-subtitle { font-size: 13px; }
+  .shell .kpi-value { font-size: 26px; }
+  .shell .kpi-label { font-size: 11px; }
+}
+

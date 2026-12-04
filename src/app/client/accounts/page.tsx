@@ -134,10 +134,13 @@ export default async function ClientAccountsPage({
           ) : (
             <span className={`kpi-delta ${summary.totalWealthChange >= 0 ? "positive" : "negative"}`}>
               {summary.totalWealthChange >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-              {interpolate(copy.monthChange, {
-                amount: formatMoney(summary.totalWealthChange, client.baseCurrency, true),
-                pct: formatPct(summary.totalWealthChangePct)
-              })}
+              {interpolate(
+                summary.totalWealthChangePct === 0 ? copy.monthChangeAmount : copy.monthChange,
+                {
+                  amount: formatMoney(summary.totalWealthChange, client.baseCurrency, true),
+                  pct: formatPct(summary.totalWealthChangePct)
+                }
+              )}
             </span>
           )}
         </article>

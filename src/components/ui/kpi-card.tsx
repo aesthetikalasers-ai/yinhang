@@ -73,7 +73,8 @@ export function KpiCard({
                   <ArrowDownRight size={10} strokeWidth={1.6} />
                 )}
                 <span className="font-variant-numeric">
-                  {money(delta.amount)} ({pct(delta.pct)})
+                  {money(delta.amount)}
+                  {delta.pct !== 0 && <> ({pct(delta.pct)})</>}
                 </span>
                 <span className="hidden text-[10px] sm:inline">{delta.period}</span>
               </span>

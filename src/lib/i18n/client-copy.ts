@@ -28,6 +28,8 @@ export type ClientCopy = {
     wealthAccount: string;
     immediatelyAvailable: string;
     monthChange: string;
+    /** Amount-only variant used before a valuation history exists. */
+    monthChangeAmount: string;
     pendingTransfers: string;
     pendingTransfersNote: string;
     awaitingApproval: string;
@@ -245,6 +247,7 @@ const enAccounts: ClientCopy["accounts"] = {
     wealthAccount: "Wealth management account",
     immediatelyAvailable: "Immediately available",
     monthChange: "{amount} ({pct}) this month",
+    monthChangeAmount: "{amount} this month",
     pendingTransfers: "Pending transfers",
     pendingTransfersNote: "The amount is held from available cash until your dedicated support team approves or rejects it.",
     awaitingApproval: "{count} awaiting approval",
@@ -333,6 +336,7 @@ const zhAccounts: ClientCopy["accounts"] = {
   wealthAccount: "财富管理账户",
   immediatelyAvailable: "可即时动用",
   monthChange: "本月 {amount}（{pct}）",
+  monthChangeAmount: "本月 {amount}",
   pendingTransfers: "待审批转账",
   pendingTransfersNote: "该笔金额已从可用现金中冻结，待专属客服团队审批或驳回。",
   awaitingApproval: "{count} 笔待审批",
@@ -420,6 +424,7 @@ const jaAccounts: ClientCopy["accounts"] = {
   wealthAccount: "ウェルスマネジメント口座",
   immediatelyAvailable: "即時利用可能",
   monthChange: "今月 {amount}（{pct}）",
+  monthChangeAmount: "今月 {amount}",
   pendingTransfers: "未決済の振込",
   pendingTransfersNote: "専任サポートが承認または否認するまで、金額は利用可能現金から確保されます。",
   awaitingApproval: "{count} 件が承認待ち",
@@ -511,6 +516,7 @@ const esAccounts: ClientCopy["accounts"] = {
   wealthAccount: "Cuenta de gestión de patrimonios",
   immediatelyAvailable: "Disponible de inmediato",
   monthChange: "{amount} ({pct}) este mes",
+  monthChangeAmount: "{amount} este mes",
   pendingTransfers: "Transferencias pendientes",
   pendingTransfersNote:
     "El importe se retiene del efectivo disponible hasta que su equipo de soporte dedicado lo apruebe o rechace.",
