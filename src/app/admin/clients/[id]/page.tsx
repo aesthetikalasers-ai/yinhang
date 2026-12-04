@@ -17,6 +17,10 @@ import {
   updateClientProfile
 } from "@/lib/operator/actions";
 import { hasActiveMfa } from "@/lib/mfa/store";
+import { mailerConfigured } from "@/lib/email/mailer";
+import { ledgerStatusLabel, ledgerTypeLabel } from "@/lib/i18n/ledger-labels";
+import { clientFor } from "@/lib/i18n/client-copy";
+import { ClientPasswordReset } from "@/components/admin/client-password-reset";
 import { isDatabaseConfigured } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
 import { BrandLockup } from "@/components/brand-logo";
@@ -71,6 +75,20 @@ const KYC_SCAN_LABELS: Record<string, string> = {
   SKIPPED: "未扫描"
 };
 
+/** Ledger display strings the console shows in Chinese. */
+const ACCOUNT_TYPE_ZH: Record<string, string> = {
+  Current: "活期",
+  Investment: "投资",
+  Deposit: "定期",
+  Credit: "授信"
+};
+
+function dateZh(value: string): string {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric" }).format(parsed);
+}
+
 const OK_MESSAGES: Record<string, string> = {
   created: "客户账户已开立。客户可使用初始密码直接登录。",
   profile: "客户资料已更新。",
@@ -117,6 +135,7 @@ export default async function AdminClientPage({
   if (!user) notFound();
 
   const { ok, error } = await searchParams;
+  const ledgerCopy = clientFor("zh").transactions;
   const ledger = await getLedger(user.id);
   const notices = await listNotices(user.id);
   const controls = await getClientControls(user.id);
@@ -315,11 +334,11 @@ export default async function AdminClientPage({
                   {ledger.accounts.map((account) => (
                     <tr key={account.id} className="data-row">
                       <td className="strong">{account.maskedNumber}</td>
-                      <td>{account.name}</td>
+                      <td>{ACCOUNT_TYPE_ZH[account.name] ?? account.name}</td>
                       <td>{account.currency}</td>
                       <td className="num strong">{formatMoney(account.balance, account.currency)}</td>
                       <td className="num">{formatMoney(account.available, account.currency)}</td>
-                      <td>{account.openedOn}</td>
+                      <td>{dateZh(account.openedOn)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -346,7 +365,7 @@ export default async function AdminClientPage({
                       <select name="accountId" defaultValue={ledger.accounts[0].id}>
                         {ledger.accounts.map((account) => (
                           <option key={account.id} value={account.id}>
-                            {account.name} {account.maskedNumber} · {account.currency} ·{" "}
+                            {ACCOUNT_TYPE_ZH[account.name] ?? account.name} {account.maskedNumber} · {account.currency} ·{" "}
                             {formatMoney(account.available, account.currency)} 可用
                           </option>
                         ))}
@@ -374,6 +393,18 @@ export default async function AdminClientPage({
                 </form>
               )}
             </div>
+          </section>
+
+          <section className="profile-card">
+            <div className="profile-card-head">
+              <h2>登录密码</h2>
+              <span className="profile-card-note">仅可重置，不可查看</span>
+            </div>
+            <ClientPasswordReset
+              userId={user.id}
+              email={user.email}
+              mailConfigured={mailerConfigured()}
+            />
           </section>
 
           <section className="profile-card">
@@ -500,9 +531,9 @@ export default async function AdminClientPage({
                 <tbody>
                   {ledger.transactions.slice(0, 12).map((tx) => (
                     <tr key={tx.id} className="data-row">
-                      <td>{tx.date}</td>
+                      <td>{dateZh(tx.date)}</td>
                       <td className="strong">{tx.description}</td>
-                      <td>{tx.type}</td>
+                      <td>{ledgerTypeLabel(tx.type, ledgerCopy)}</td>
                       <td>{tx.account}</td>
                       <td className={`num strong ${tx.amount >= 0 ? "positive" : ""}`}>
                         {formatMoney(tx.amount, tx.currency)}
@@ -512,7 +543,7 @@ export default async function AdminClientPage({
                           variant={tx.status === "Settled" ? "positive" : tx.status === "Pending" ? "warning" : "muted"}
                           size="sm"
                         >
-                          {tx.status}
+                          {ledgerStatusLabel(tx.status, ledgerCopy)}
                         </Badge>
                       </td>
                     </tr>

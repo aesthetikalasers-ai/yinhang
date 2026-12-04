@@ -15,6 +15,7 @@ import { clientFor } from "@/lib/i18n/client-copy";
 import { overviewFor } from "@/lib/i18n/overview-copy";
 import type { MessageKey } from "@/lib/i18n/messages/en";
 import { relationshipLabel } from "@/lib/i18n/relationship-label";
+import { ledgerTypeLabel } from "@/lib/i18n/ledger-labels";
 import { segmentLabel } from "@/lib/i18n/segment";
 import { buildPortfolioView, confirmedValuations, periodReturn } from "@/lib/portfolio/derive";
 import { Badge } from "@/components/ui/badge";
@@ -50,20 +51,6 @@ export default async function ClientOverviewPage() {
     getSessionUser()
   ]);
   const clientCopy = clientFor(locale);
-  const activityKeys: Record<string, keyof typeof clientCopy.transactions> = {
-    Buy: "typeBuy",
-    Sell: "typeSell",
-    Dividend: "typeDividend",
-    Coupon: "typeCoupon",
-    Fee: "typeFee",
-    Transfer: "typeTransfer",
-    Deposit: "typeDeposit",
-    Withdrawal: "typeWithdrawal"
-  };
-  const activityTypeLabel = (type: string) => {
-    const key = activityKeys[type];
-    return key ? String(clientCopy.transactions[key]) : type;
-  };
   const accountTypeLabel = (account: { name: string; type: string }) => {
     if (account.type === "Current") return clientCopy.accounts.typeCurrent;
     if (account.type === "Investment") return clientCopy.accounts.typeInvestment;
@@ -379,7 +366,7 @@ export default async function ClientOverviewPage() {
                     <strong>{tx.description}</strong>
                     <small>
                       {formatDate(tx.occurredAt ?? tx.date, locale)} · {tx.account} ·{" "}
-                      {activityTypeLabel(tx.type)}
+                      {ledgerTypeLabel(tx.type, clientCopy.transactions)}
                     </small>
                   </div>
                   <span className={`activity-amount ${tx.amount >= 0 ? "positive" : ""}`}>

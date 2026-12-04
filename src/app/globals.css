@@ -4597,3 +4597,29 @@ table.data-table { font-variant-numeric: tabular-nums; }
 .ledger-empty .gate-note { margin-bottom: 12px; }
 
 .ledger-empty .primary-action { text-decoration: none; }
+
+/* One-time link handed to the desk when no mailer is configured. */
+.reset-link-box {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  border: 1px solid var(--gold-line);
+  border-radius: 9px;
+  background: var(--gold-tint);
+  padding: 11px 13px;
+}
+
+.reset-link-box code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.reset-link-box .section-caption { margin: 0; }
+
+/* Room between the result line and the box below it. */
+.profile-card-body .form-success,
+.profile-card-body .form-error { margin-bottom: 4px; }

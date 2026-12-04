@@ -7,6 +7,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { validatePassword } from "@/lib/auth/password-policy";
 import {
   createUser,
+  findUserById,
   listUsers,
   normalizeEmail,
   setEmailVerified,
@@ -26,6 +27,9 @@ import { minorToAmount, parseAmountToMinor } from "@/lib/money";
 import { sendClientEvent } from "@/lib/notification/events";
 import { approveTransferRequest, getTransferRequest, rejectTransferRequest } from "@/lib/transfers/store";
 import { requiresDualApproval } from "./approval-policy";
+import { issueAuthToken } from "@/lib/auth/auth-tokens";
+import { appUrl, mailerConfigured, sendMail } from "@/lib/email/mailer";
+import { maskEmail } from "@/lib/mask";
 import {
   claimApproval,
   createApproval,
@@ -261,6 +265,92 @@ export async function resetClientMfa(formData: FormData): Promise<void> {
   revalidatePath("/client/settings");
   revalidatePath("/client/settings/mfa");
   redirect(`/admin/clients/${userId}?ok=mfa`);
+}
+
+/**
+ * Issues a password reset link for a client.
+ *
+ * The desk never sets or sees a password: it mints the same single-use,
+ * 45-minute token the self-service flow uses, emails it to the address on file,
+ * and records who asked and why. When no mailer is configured the link comes
+ * back once, for the operator to hand over through a verified channel.
+ *
+ * Redeeming the link rotates the password and revokes the client's other
+ * sessions, so a stuck cookie stops working at that moment.
+ */
+export type ClientPasswordResetState =
+  | { error?: string; success?: string; link?: string }
+  | null;
+
+export async function issueClientPasswordReset(
+  _previous: ClientPasswordResetState,
+  formData: FormData
+): Promise<ClientPasswordResetState> {
+  const operator = await getOperator();
+  if (!operator) return { error: "会话已过期，请重新登录后台。" };
+
+  const userId = String(formData.get("userId") ?? "").trim();
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!userId) return { error: "缺少客户标识。" };
+  if (reason.length < 3) return { error: "请填写操作原因（至少 3 个字符）。" };
+
+  const user = await findUserById(userId);
+  if (!user) return { error: "未找到该客户。" };
+
+  // `appUrl()` refuses to guess in production: a reset link pointing at
+  // localhost is worse than a visible failure. Report it in the card instead of
+  // letting the action throw and take the whole record down with it.
+  let base: string;
+  try {
+    base = appUrl();
+  } catch {
+    return {
+      error: "未配置 APP_URL，无法生成重置链接。请先在部署环境设置 APP_URL（例如 https://portal.example.com）后重试。"
+    };
+  }
+
+  const token = await issueAuthToken({
+    userId: user.id,
+    purpose: "PASSWORD_RESET",
+    ttlMs: 45 * 60 * 1000,
+    requestIpHash: null
+  });
+  const link = `${base}/reset-password?token=${encodeURIComponent(token)}`;
+
+  let delivered = false;
+  try {
+    await sendMail({
+      to: user.email,
+      subject: "重置登录密码 · Mizuho Private Bank",
+      text: `我们收到了重置登录密码的申请。请在 45 分钟内打开以下链接设置新密码；如非本人操作，请忽略本邮件并联系客户顾问团队。
+
+${link}`
+    });
+    delivered = mailerConfigured();
+  } catch (error) {
+    console.error(
+      "[operator] password reset mail failed:",
+      error instanceof Error ? error.message : error
+    );
+  }
+
+  await recordAudit({
+    actorId: operator.id,
+    actorEmail: operator.email,
+    actorName: operator.displayName,
+    action: "client.password_reset_issued",
+    targetType: "client",
+    targetId: user.id,
+    targetLabel: user.email,
+    detail: delivered ? `link emailed · ${reason}` : `link issued for manual hand-over · ${reason}`
+  });
+
+  return delivered
+    ? { success: `重置链接已发送至 ${maskEmail(user.email)}，45 分钟内有效，仅可使用一次。` }
+    : {
+        success: `邮件服务未配置，请通过已核验的渠道把下面的链接转交客户（${maskEmail(user.email)}）。`,
+        link
+      };
 }
 
 // ---------------------------------------------------------------------------
