@@ -51,6 +51,11 @@ export type BankingCopy = {
     emptyTitle: string;
     emptyBody: string;
     fundAccount: string;
+    /** Shelf of tradable products above the trade ticket. */
+    productsTitle: string;
+    productsCaption: string;
+    productsBuy: string;
+    productsNote: string;
     exposure: string;
     exposureCaption: string;
     exposureEmptyTitle: string;
@@ -153,6 +158,10 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       emptyTitle: "No positions held",
       emptyBody: "Fund the account, then submit a first trade below. Positions and weights appear once the trade settles.",
       fundAccount: "Fund the account",
+      productsTitle: "Available products",
+      productsCaption: "Indicative prices — pick a product to open a buy order.",
+      productsBuy: "Buy",
+      productsNote: "Reference levels only; they do not stream live.",
       exposure: "Exposure by asset class",
       exposureCaption: "Share of total market value",
       exposureEmptyTitle: "No exposure to report",
@@ -250,6 +259,10 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       emptyTitle: "暂无持仓",
       emptyBody: "请先为账户入资，再在下方提交首笔交易指令；成交后持仓与权重将在此显示。",
       fundAccount: "前往账户入资",
+      productsTitle: "可投资产品",
+      productsCaption: "参考报价，选择产品即可发起买入指令。",
+      productsBuy: "买入",
+      productsNote: "报价仅为参考价格，不做实时更新。",
       exposure: "资产类别敞口",
       exposureCaption: "占持仓总市值比例",
       exposureEmptyTitle: "暂无敞口",
@@ -347,6 +360,10 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       emptyTitle: "保有銘柄なし",
       emptyBody: "口座に入金後、下のフォームから最初の取引を発注してください。約定後に保有銘柄とウェイトが表示されます。",
       fundAccount: "口座に入金",
+      productsTitle: "取扱商品",
+      productsCaption: "参考価格です。商品を選ぶと買付注文を開始できます。",
+      productsBuy: "買付",
+      productsNote: "価格は参考値であり、リアルタイム更新ではありません。",
       exposure: "資産クラス別エクスポージャー",
       exposureCaption: "保有時価合計に対する比率",
       exposureEmptyTitle: "エクスポージャーなし",
@@ -444,6 +461,10 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       emptyTitle: "Sin posiciones",
       emptyBody: "Ingrese fondos y envíe la primera orden. Las posiciones y los pesos aparecerán al liquidarse.",
       fundAccount: "Ingresar fondos",
+      productsTitle: "Productos disponibles",
+      productsCaption: "Precios de referencia: elige un producto para abrir una orden de compra.",
+      productsBuy: "Comprar",
+      productsNote: "Niveles indicativos, sin actualización en tiempo real.",
       exposure: "Exposición por clase de activo",
       exposureCaption: "Porcentaje del valor de mercado total",
       exposureEmptyTitle: "Sin exposición",

@@ -17,10 +17,12 @@ import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { DonutChart, WeightBar } from "@/components/charts";
 import { PerformanceChart } from "@/components/portfolio/performance-chart";
+import { ProductShelf } from "@/components/product-shelf";
 import { fxAsOfIso, isBase } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
 import { formatDate, formatMoney, formatPct } from "@/lib/format";
 import { getI18n, interpolate } from "@/lib/i18n";
+import { bankingFor } from "@/lib/i18n/banking-copy";
 import type { MessageKey } from "@/lib/i18n/messages/en";
 import {
   buildPortfolioView,
@@ -134,6 +136,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ClientPortfolioPage() {
   const [dataset, { locale, t }] = await Promise.all([getClientDataset(), getI18n()]);
   const { client, summary, transactions, valuationHistory } = dataset;
+  const banking = bankingFor(locale);
   const view = buildPortfolioView(dataset);
   const valuations = confirmedValuations(dataset);
   const ytd = periodReturn(valuations, "YTD");
@@ -483,6 +486,21 @@ export default async function ClientPortfolioPage() {
 
         </>
       )}
+
+
+      {/* The analysis above explains what is held; the shelf says what else can be
+          bought, so the page is not a dead end for a client holding nothing. */}
+      <div style={{ marginTop: 18 }}>
+        <ProductShelf
+          labels={{
+            title: banking.holdings.productsTitle,
+            caption: banking.holdings.productsCaption,
+            buy: banking.holdings.productsBuy,
+            note: banking.holdings.productsNote
+          }}
+          assetLabel={(key) => t(ASSET_CLASS_KEYS[key] ?? "asset.cash")}
+        />
+      </div>
 
       <div className="dashboard-grid client-overview-grid" style={{ marginTop: 18 }}>
         <section className="panel">

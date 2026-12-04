@@ -4175,3 +4175,111 @@ table.data-table { font-variant-numeric: tabular-nums; }
   .profile-record-row { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 9px 0; }
   .profile-record-row dt { font-size: 10.5px; }
 }
+
+/* Tradable products, and the ticket that buys them.
+   Two columns on desktop because the shelf answers "what can I buy?" while the
+   ticket asks "how much?" — reading them side by side is the whole point. They
+   stack (catalogue first) on narrow screens, where a client scrolls anyway. */
+.workbench {
+  display:grid;
+  grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+  gap:16px;
+  align-items:start;
+  margin-bottom:22px;
+}
+
+.product-shelf-list {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin:0;
+  padding:0 18px 12px;
+  list-style:none;
+}
+
+.product-card {
+  display:grid;
+  gap:5px;
+  border:1px solid var(--line-2);
+  border-radius:10px;
+  background:var(--surface);
+  padding:12px 13px;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+
+.product-card:hover { border-color:var(--forest-line-strong); box-shadow:0 1px 3px rgba(24,37,31,.07); }
+
+.product-card.is-active { border-color:var(--forest-line-strong); background:var(--forest-wash); }
+
+.product-card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+
+.product-symbol {
+  color:var(--ink-strong);
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:650;
+  letter-spacing:.04em;
+}
+
+.product-class {
+  border:1px solid var(--gold-line);
+  border-radius:999px;
+  background:var(--gold-tint);
+  padding:1px 7px;
+  color:var(--gold-ink);
+  font-size:9px;
+  font-weight:600;
+  white-space:nowrap;
+}
+
+.product-name {
+  margin:0;
+  color:var(--muted-2);
+  font-size:10px;
+  line-height:1.45;
+}
+
+.product-quote { display:flex; align-items:baseline; gap:9px; }
+
+.product-quote strong {
+  color:var(--ink-strong);
+  font-family:var(--font-display);
+  font-size:17px;
+  font-weight:400;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.01em;
+}
+
+.product-quote span { display:inline-flex; align-items:center; gap:2px; font-size:10px; font-weight:600; }
+
+.product-buy {
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  margin-top:3px;
+  color:var(--forest);
+  font-size:10px;
+  font-weight:650;
+  text-decoration:none;
+}
+
+.product-buy:hover { text-decoration:underline; }
+
+.product-shelf-note { margin:0; padding:0 18px 14px; color:var(--muted-4); font-size:9px; }
+
+/* A single transfer ticket should not stretch across the full panel: it reads
+   as a form, not as a spreadsheet. */
+.ledger-panel .ledger-grid { grid-template-columns:1fr; }
+.ledger-panel .ledger-form { max-width:560px; }
+
+@media (max-width:1100px) {
+  .workbench { grid-template-columns:1fr; }
+  .ledger-panel .ledger-form { max-width:none; }
+}
+
+@media (max-width:760px) {
+  .product-shelf-list { grid-template-columns:1fr; padding:0 14px 10px; }
+  .product-shelf-note { padding:0 14px 12px; }
+  .product-name { font-size:11px; }
+  .product-quote strong { font-size:16px; }
+}

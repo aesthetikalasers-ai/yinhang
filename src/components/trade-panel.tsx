@@ -31,7 +31,8 @@ export function TradePanel({
   funded = true,
   availableCash,
   fundHref = "/client/accounts",
-  fundLabel
+  fundLabel,
+  initialSymbol
 }: {
   accounts: TradeAccount[];
   instruments: TradeInstrument[];
@@ -43,6 +44,8 @@ export function TradePanel({
   availableCash?: number;
   fundHref?: string;
   fundLabel?: string;
+  /** Symbol carried in from the product shelf, preselected in the ticket. */
+  initialSymbol?: string | null;
 }) {
   const [state, formAction, pending] = useActionState<LedgerState, FormData>(tradeAction, null);
   const blocked = Boolean(disabledReason);
@@ -143,7 +146,7 @@ export function TradePanel({
             </label>
             <label className="ledger-field">
               <span>{labels.instrument}</span>
-              <select name="symbol" defaultValue={instruments[0]?.symbol}>
+              <select name="symbol" defaultValue={initialSymbol ?? instruments[0]?.symbol}>
                 {instruments.map((item) => (
                   <option key={item.symbol} value={item.symbol}>
                     {item.symbol} · {item.name} · {item.currency} {item.price.toFixed(2)}

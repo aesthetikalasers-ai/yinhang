@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { WeightBar } from "@/components/charts";
 import { TradePanel } from "@/components/trade-panel";
+import { ProductShelf } from "@/components/product-shelf";
 import { HoldingsRegister } from "@/components/holdings-register";
 import { fxAsOfIso } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
@@ -30,9 +31,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ClientHoldingsPage({
   searchParams
 }: {
-  searchParams: Promise<{ ok?: string; m?: string }>;
+  searchParams: Promise<{ ok?: string; m?: string; product?: string }>;
 }) {
-  const { ok, m } = await searchParams;
+  const { ok, m, product } = await searchParams;
   const [{ holdings, summary, client, investedBase, accounts }, { locale, t }] = await Promise.all([
     getClientDataset(),
     getI18n()
@@ -144,26 +145,41 @@ export default async function ClientHoldingsPage({
         </article>
       </section>
 
-      <TradePanel
-        accounts={cashAccounts.map((account) => ({
-          id: account.id,
-          label: `${account.name} ${account.maskedNumber}`,
-          currency: account.currency
-        }))}
-        instruments={instruments.map((item) => ({
-          symbol: item.symbol,
-          name: item.name,
-          currency: item.currency,
-          price: item.price
-        }))}
-        labels={copy.trade}
-        disabledReason={tradingBlocked}
-        hasPositions={holdings.length > 0}
-        funded={availableCash > 0}
-        availableCash={availableCash}
-        fundHref="/client/accounts"
-        fundLabel={copy.holdings.fundAccount}
-      />
+      {/* Catalogue and ticket side by side: what can be bought, and the form
+          that buys it. On narrow screens they stack in that order. */}
+      <div className="workbench" id="trade">
+        <ProductShelf
+          labels={{
+            title: copy.holdings.productsTitle,
+            caption: copy.holdings.productsCaption,
+            buy: copy.holdings.productsBuy,
+            note: copy.holdings.productsNote
+          }}
+          assetLabel={assetLabel}
+          highlight={product ?? null}
+        />
+        <TradePanel
+          accounts={cashAccounts.map((account) => ({
+            id: account.id,
+            label: `${account.name} ${account.maskedNumber}`,
+            currency: account.currency
+          }))}
+          instruments={instruments.map((item) => ({
+            symbol: item.symbol,
+            name: item.name,
+            currency: item.currency,
+            price: item.price
+          }))}
+          labels={copy.trade}
+          disabledReason={tradingBlocked}
+          hasPositions={holdings.length > 0}
+          funded={availableCash > 0}
+          availableCash={availableCash}
+          fundHref="/client/accounts#transfer"
+          fundLabel={copy.holdings.fundAccount}
+          initialSymbol={product ?? null}
+        />
+      </div>
 
       <div className="section-heading">
         <div>

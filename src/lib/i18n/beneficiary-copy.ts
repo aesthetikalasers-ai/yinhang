@@ -20,7 +20,10 @@ export type BeneficiaryCopy = {
   lastUsed: string;
   transfer: {
     saved: string;
-    manual: string;
+    /** Placeholder of the recipient picker. */
+    choose: string;
+    /** Group heading for clients that are not in the address book. */
+    others: string;
     coolingOption: string;
     empty: string;
     manage: string;
@@ -48,8 +51,9 @@ const en: BeneficiaryCopy = {
   created: "Added",
   lastUsed: "Last used",
   transfer: {
-    saved: "Saved payee",
-    manual: "Enter a client number manually",
+    saved: "Saved payees",
+    choose: "Select a recipient",
+    others: "Other clients",
     coolingOption: "still cooling down",
     empty: "No saved payee yet.",
     manage: "Add a payee"
@@ -86,8 +90,9 @@ const zh: BeneficiaryCopy = {
   created: "添加时间",
   lastUsed: "最近使用",
   transfer: {
-    saved: "从地址簿选择",
-    manual: "手动输入客户号",
+    saved: "地址簿",
+    choose: "选择收款人",
+    others: "其他客户",
     coolingOption: "冷静期未结束",
     empty: "地址簿为空。",
     manage: "添加地址"
@@ -125,7 +130,8 @@ const ja: BeneficiaryCopy = {
   lastUsed: "最終利用",
   transfer: {
     saved: "保存済み振込先",
-    manual: "顧客番号を手入力",
+    choose: "振込先を選択",
+    others: "その他の顧客",
     coolingOption: "クーリング期間中",
     empty: "保存済みの振込先はまだありません。",
     manage: "振込先を追加"
@@ -162,8 +168,9 @@ const es: BeneficiaryCopy = {
   created: "Añadido",
   lastUsed: "Último uso",
   transfer: {
-    saved: "Destinatario guardado",
-    manual: "Introducir número de cliente",
+    saved: "Destinatarios guardados",
+    choose: "Selecciona un destinatario",
+    others: "Otros clientes",
     coolingOption: "en enfriamiento",
     empty: "Aún no hay destinatarios guardados.",
     manage: "Añadir destinatario"

@@ -14,6 +14,7 @@ import { bankingFor } from "@/lib/i18n/banking-copy";
 import { clientFor } from "@/lib/i18n/client-copy";
 import { listClientTransferRequests } from "@/lib/transfers/store";
 import { listBeneficiaries } from "@/lib/beneficiaries/store";
+import { listTransferRecipients } from "@/lib/transfers/recipients";
 import { beneficiaryCopyFor } from "@/lib/i18n/beneficiary-copy";
 
 const TYPE_ICON = {
@@ -41,9 +42,10 @@ export default async function ClientAccountsPage({
   const user = await getSessionUser();
   if (!user) redirect("/");
 
-  const [allTransfers, beneficiaries] = await Promise.all([
+  const [allTransfers, beneficiaries, recipients] = await Promise.all([
     listClientTransferRequests(user.id),
-    listBeneficiaries(user.id)
+    listBeneficiaries(user.id),
+    listTransferRecipients(user.id)
   ]);
   const pendingTransfers = allTransfers.filter((request) => request.status === "PENDING");
   const restrictionReason = client.accountsFrozen
@@ -233,25 +235,6 @@ export default async function ClientAccountsPage({
         </section>
       </div>
 
-      <AccountActions
-        accounts={accounts.map((account) => ({
-          id: account.id,
-          label: `${accountName(account.name, account.type)} ${account.maskedNumber}`,
-          currency: account.currency,
-          available: account.available
-        }))}
-        disabledReason={restrictionReason}
-        labels={copy}
-        beneficiaryLabels={beneficiaryCopyFor(locale).transfer}
-        beneficiaries={beneficiaries.map((beneficiary) => ({
-          id: beneficiary.id,
-          name: beneficiary.name,
-          clientNumber: beneficiary.clientNumber,
-          state: beneficiary.state
-        }))}
-        awaitingFunding={awaitingFunding}
-      />
-
       {pendingTransfers.length > 0 && (
         <section className="panel table-panel">
           <div className="panel-head">
@@ -329,6 +312,30 @@ export default async function ClientAccountsPage({
             </article>
           );
         })}
+      </div>
+
+      {/* Act on the account only after it has been shown: balance first, then the
+          instruction that moves money out of it. */}
+      <div id="transfer">
+        <AccountActions
+          accounts={accounts.map((account) => ({
+            id: account.id,
+            label: `${accountName(account.name, account.type)} ${account.maskedNumber}`,
+            currency: account.currency,
+            available: account.available
+          }))}
+          disabledReason={restrictionReason}
+          labels={copy}
+          beneficiaryLabels={beneficiaryCopyFor(locale).transfer}
+          beneficiaries={beneficiaries.map((beneficiary) => ({
+            id: beneficiary.id,
+            name: beneficiary.name,
+            clientNumber: beneficiary.clientNumber,
+            state: beneficiary.state
+          }))}
+          recipients={recipients}
+          awaitingFunding={awaitingFunding}
+        />
       </div>
 
       <div className="section-heading">
