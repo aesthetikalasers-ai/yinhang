@@ -5,9 +5,11 @@ import { getSessionUser } from "@/lib/auth/user";
 import { listNotices, markNoticesRead } from "./store";
 
 /**
- * Marks one notice as read for the signed-in client. Deliberately does not
- * revalidate: the dialog advances locally, and the list refreshes on the next
- * navigation without the page flashing underneath the overlay.
+ * Marks one notice as read for the signed-in client.
+ *
+ * The banner hides the item immediately on the client, and the revalidation
+ * makes sure it is not rendered again on the next visit to the overview — a
+ * dismissed notice has to stay dismissed.
  */
 export async function acknowledgeNotice(noticeId: string): Promise<void> {
   const user = await getSessionUser();
@@ -17,6 +19,8 @@ export async function acknowledgeNotice(noticeId: string): Promise<void> {
   if (!id) return;
 
   await markNoticesRead(user.id, [id]);
+  revalidatePath("/client");
+  revalidatePath("/client/notifications");
 }
 
 /**

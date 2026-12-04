@@ -6,8 +6,12 @@ import { Breadcrumb } from "@/components/breadcrumb";
 import { AreaChart, DonutChart, WeightBar } from "@/components/charts";
 import { isBase } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
+import { NoticeBanner } from "@/components/notice-banner";
+import { listNotices } from "@/lib/notification/store";
+import { getSessionUser } from "@/lib/auth/user";
 import { formatDate, formatDateRange, formatMoney, formatPct } from "@/lib/format";
 import { getI18n, interpolate } from "@/lib/i18n";
+import { clientFor } from "@/lib/i18n/client-copy";
 import { overviewFor } from "@/lib/i18n/overview-copy";
 import { buildPortfolioView, confirmedValuations, periodReturn } from "@/lib/portfolio/derive";
 import { Badge } from "@/components/ui/badge";
@@ -29,8 +33,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ClientOverviewPage() {
-  const [dataset, { locale, t }] = await Promise.all([getClientDataset(), getI18n()]);
+  const [dataset, { locale, t }, user] = await Promise.all([
+    getClientDataset(),
+    getI18n(),
+    getSessionUser()
+  ]);
   const copy = overviewFor(locale);
+
+  // Unread notices live on the overview only: they are a landing-page reminder,
+  // not something that follows the client from page to page.
+  const unreadNotices = user
+    ? (await listNotices(user.id).catch(() => [])).filter((notice) => !notice.readAt)
+    : [];
   const { summary, allocation, accounts, holdings, transactions, performanceSeries, client } = dataset;
   const monthSeries = performanceSeries.map((point) => ({ label: point.label, value: point.portfolio }));
   const benchmarkSeries = performanceSeries.map((point) => ({ label: point.label, value: point.benchmark }));
@@ -58,6 +72,23 @@ export default async function ClientOverviewPage() {
   return (
     <AppShell area="client">
       <Breadcrumb items={[{ label: t("nav.overview") }]} />
+      {unreadNotices.length > 0 && (
+        <NoticeBanner
+          notices={unreadNotices.map((notice) => ({
+            id: notice.id,
+            title: notice.title,
+            body: notice.body,
+            level: notice.level,
+            createdAt: formatDate(notice.createdAt, locale)
+          }))}
+          labels={{
+            info: clientFor(locale).notifications.levelInfo,
+            warning: clientFor(locale).notifications.levelWarning,
+            critical: clientFor(locale).notifications.levelCritical,
+            dismiss: t("action.dismiss")
+          }}
+        />
+      )}
       <div className="page-heading">
         <div>
           <div className="eyebrow">{copy.eyebrow} · {client.segment}</div>

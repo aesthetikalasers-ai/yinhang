@@ -1,15 +1,12 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getSessionUser } from "@/lib/auth/user";
-import { getClientSnapshot } from "@/lib/client-snapshot";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { bankingFor } from "@/lib/i18n/banking-copy";
-import { clientFor } from "@/lib/i18n/client-copy";
 import { getClientControls } from "@/lib/client-controls/store";
 import { getSupportUnread } from "@/lib/support/store";
 import { AppShellChrome } from "./app-shell-chrome";
 import { FrozenDialog } from "./frozen-dialog";
-import { NoticeBanner } from "./notice-banner";
 
 /**
  * Server shell: resolves the signed-in account before anything renders, and
@@ -31,7 +28,6 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
     getSupportUnread(user.id, "client")
   ]);
   const copy = bankingFor(locale);
-  const clientCopy = clientFor(locale);
   const segment =
     controls.segment === "Private Client"
       ? messages["client.segment.private"]
@@ -56,20 +52,6 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
     );
   }
 
-  const unread = ((await getClientSnapshot())?.unreadNotices ?? [])
-    .filter((notice) => !notice.readAt)
-    .map((notice) => ({
-      id: notice.id,
-      title: notice.title,
-      body: notice.body,
-      level: notice.level,
-      createdAt: new Date(notice.createdAt).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      })
-    }));
-
   return (
     <AppShellChrome
       locale={locale}
@@ -83,19 +65,6 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
         segment
       }}
     >
-      {/* An unread notice sits above the page instead of replacing it: a phone
-          would otherwise open on nothing but the notice. */}
-      {unread.length > 0 && (
-        <NoticeBanner
-          notices={unread}
-          labels={{
-            info: clientCopy.notifications.levelInfo,
-            warning: clientCopy.notifications.levelWarning,
-            critical: clientCopy.notifications.levelCritical,
-            dismiss: messages["action.dismiss"]
-          }}
-        />
-      )}
       {children}
     </AppShellChrome>
   );
