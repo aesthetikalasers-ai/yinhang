@@ -19,3 +19,4 @@ next-env.d.ts
 /.[a-z0-9]*.log
 /.[a-z0-9]*.cjs
 /.[a-z0-9]*.tmp
+/.shots/

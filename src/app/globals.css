@@ -4306,18 +4306,6 @@ table.data-table { font-variant-numeric: tabular-nums; }
 
 /* Ticket beside the account it draws on. The card used to sit alone in a
    two-column grid, which left half the page empty for a single-account client. */
-.services-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  margin-bottom: 8px;
-}
-
-.services-grid .account-card-grid {
-  grid-template-columns: 1fr;
-  margin-bottom: 0;
-}
 
 /* A fifth product in a two-column shelf left a hole the size of a card. The
    last odd card takes the remaining span instead. */
@@ -4326,7 +4314,7 @@ table.data-table { font-variant-numeric: tabular-nums; }
 .product-shelf-list > li:last-child:nth-child(odd) { grid-column: span 2; }
 
 @media (max-width: 1100px) {
-  .services-grid { grid-template-columns: 1fr; }
+  .accounts-workbench { grid-template-columns: 1fr; }
   .product-shelf--wide .product-shelf-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -4560,4 +4548,40 @@ table.data-table { font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) {
   .product-shelf-list { grid-template-columns: 1fr; }
   .product-quote strong { white-space: nowrap; }
+}
+
+/* ---------- Accounts workbench ---------- */
+
+/* Services left, the two short readings stacked right. The grid used to be a
+   row of equal-height panels, which left a 180px void under currency mix
+   because liquidity was the taller of the pair. */
+.accounts-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.accounts-workbench .ledger-form { max-width: 100%; }
+
+.accounts-side { display: grid; gap: 16px; align-content: start; }
+
+/* Inside a 380px column the four-part exposure row cannot hold a label, a bar,
+   a share and a value; the amount drops under the bar. */
+.accounts-side .exposure-list li {
+  grid-template-columns: 46px minmax(0, 1fr) 48px;
+  row-gap: 4px;
+}
+
+.accounts-side .exposure-value {
+  grid-column: 2 / -1;
+  text-align: right;
+}
+
+.accounts-side .detail-list li { padding: 9px 0; }
+
+.accounts-side .panel-body { padding: 16px 20px 18px; }
+
+@media (max-width: 1100px) {
+  .accounts-workbench { grid-template-columns: 1fr; }
 }
