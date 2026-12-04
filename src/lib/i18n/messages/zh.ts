@@ -93,6 +93,7 @@ export const zh: Messages = {
   "action.language": "语言",
   "action.closeMenu": "关闭菜单",
   "action.skipToContent": "跳至主要内容",
+  "action.dismiss": "知道了",
 
   "mandate.discretionary": "全权委托",
   "mandate.advisory": "投资顾问",

@@ -111,6 +111,7 @@ export const en = {
   "action.language": "Language",
   "action.closeMenu": "Close menu",
   "action.skipToContent": "Skip to main content",
+  "action.dismiss": "Got it",
 
   "mandate.discretionary": "Discretionary mandate",
   "mandate.advisory": "Advisory mandate",

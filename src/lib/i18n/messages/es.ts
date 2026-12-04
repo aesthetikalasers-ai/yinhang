@@ -93,6 +93,7 @@ export const es: Messages = {
   "action.language": "Idioma",
   "action.closeMenu": "Cerrar menú",
   "action.skipToContent": "Ir al contenido principal",
+  "action.dismiss": "Entendido",
 
   "mandate.discretionary": "Gestión discrecional",
   "mandate.advisory": "Asesoramiento",

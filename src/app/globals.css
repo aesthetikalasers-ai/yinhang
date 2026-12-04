@@ -2745,56 +2745,73 @@ body:has(> .landing) {
   .admin-notice-form { padding:16px; }
 }
 
-/* ---------- Operator notice dialog (client side) ---------- */
+/* ---------- Client notices (inline banner) ---------- */
 
-.notice-overlay {
-  position:fixed; inset:0; z-index:130;
-  display:flex; align-items:center; justify-content:center;
-  padding:24px; background:var(--canvas); overflow-y:auto;
+/* Above the page, never over it: a phone must not open on a blocked screen. */
+.notice-stack {
+  display:grid; gap:10px; margin:0 0 18px;
 }
 
-.notice-card {
-  width:100%; max-width:480px;
-  max-height:calc(100vh - 48px);
-  overflow-y:auto;
-  border:1px solid var(--forest-line); border-radius:16px;
-  padding:28px 30px 24px; background:var(--surface);
-  box-shadow:0 24px 60px rgba(18,26,22,.12);
+.notice-item {
+  display:flex; align-items:flex-start; gap:12px;
+  border:1px solid var(--forest-line); border-left-width:3px; border-radius:12px;
+  padding:12px 14px; background:var(--surface);
 }
 
-.notice-badge {
-  display:grid; width:44px; height:44px; margin-bottom:14px;
+.notice-item-icon {
+  display:grid; flex:0 0 auto; width:28px; height:28px;
   place-items:center; border-radius:50%;
   border:1px solid var(--forest-line); background:var(--forest-wash); color:var(--forest);
 }
 
-.notice-title {
-  margin:6px 0 10px; color:var(--ink-strong);
-  font-family:var(--font-display); font-size:22px; font-weight:400; line-height:1.25;
+.notice-item-body { min-width:0; flex:1 1 auto; }
+
+.notice-item-meta {
+  margin:0 0 2px; color:var(--muted-2);
+  font-size:9px; letter-spacing:.08em; text-transform:uppercase;
 }
 
-.notice-body {
-  margin:0 0 20px; color:var(--text-2); font-size:12px; line-height:1.65;
+.notice-item-title {
+  margin:0 0 4px; color:var(--ink-strong);
+  font-family:var(--font-display); font-size:14px; font-weight:500; line-height:1.35;
+}
+
+.notice-item-text {
+  margin:0; color:var(--text-2); font-size:11.5px; line-height:1.6;
   white-space:pre-wrap; overflow-wrap:anywhere;
+  /* Long text scrolls inside the card instead of pushing the page down. */
+  max-height:7.2em; overflow-y:auto;
 }
 
-.notice-foot { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
-.notice-count { color:var(--muted-2); font-size:10px; }
+.notice-item-close {
+  display:inline-flex; flex:0 0 auto; align-items:center; gap:4px;
+  min-height:28px; padding:0 9px;
+  border:1px solid var(--line-4); border-radius:999px;
+  background:var(--surface); color:var(--text-2);
+  font-family:inherit; font-size:10px; cursor:pointer;
+}
+.notice-item-close:hover { border-color:var(--forest-line); color:var(--forest); }
+.notice-item-close:focus-visible { outline:2px solid var(--forest); outline-offset:1px; }
+.notice-item-close:disabled { opacity:.5; cursor:default; }
 
-.notice-overlay.level-warning .notice-card { border-color:#e4d3ac; }
-.notice-overlay.level-warning .notice-badge {
+.notice-item.level-warning { border-color:#e4d3ac; }
+.notice-item.level-warning .notice-item-icon {
   border-color:#e4d3ac; background:var(--gold-tint); color:var(--gold-ink);
 }
 
-.notice-overlay.level-critical .notice-card { border-color:#eccdcd; }
-.notice-overlay.level-critical .notice-badge {
+.notice-item.level-critical { border-color:#eccdcd; }
+.notice-item.level-critical .notice-item-icon {
   border-color:#f0cccc; background:#fdf1f1; color:#a01818;
 }
-.notice-overlay.level-critical .notice-title { color:#a01818; }
+.notice-item.level-critical .notice-item-title { color:#a01818; }
 
+/* Narrow screens: the text takes the full width and the button moves under it,
+   so nothing is squeezed into an unreadable column. */
 @media (max-width:520px) {
-  .notice-card { padding:24px 20px 20px; }
-  .notice-title { font-size:19px; }
+  .notice-item { flex-wrap:wrap; padding:11px 12px; }
+  .notice-item-body { flex:1 1 calc(100% - 40px); }
+  .notice-item-close { flex:1 1 100%; justify-content:center; margin-top:2px; }
+  .notice-item-text { max-height:none; }
 }
 
 

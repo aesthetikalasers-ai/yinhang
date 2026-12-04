@@ -11,6 +11,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { getDataDir } from "@/lib/storage/data-dir";
+import { ensureStarterNotices, localeForPreferredLanguage } from "@/lib/notification/store";
 
 export type UserStatus = "active" | "frozen";
 
@@ -170,6 +171,12 @@ function fileCreateUser(input: {
     };
 
     await writeAll([...users, user]);
+
+    // Same two standing notices the database path issues.
+    await ensureStarterNotices(user.id, localeForPreferredLanguage(user.preferredLanguage)).catch(
+      () => undefined
+    );
+
     return user;
   });
 }

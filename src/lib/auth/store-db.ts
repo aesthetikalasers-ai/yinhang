@@ -10,6 +10,10 @@
 
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/db";
+import {
+  ensureStarterNotices,
+  localeForPreferredLanguage
+} from "@/lib/notification/store";
 import type { KycStatus, StoredUser, UserProfilePatch, UserStatus } from "./store";
 
 type Row = {
@@ -126,7 +130,30 @@ export async function createUser(input: {
       emailVerifiedAt: new Date()
     }
   });
+
+  // Welcome + fraud warning, in the account's own language.
+  await seedStarterNotices(row.id, row.preferredLanguage);
+
   return toStored(row);
+}
+
+/**
+ * Two standing notices for a new account: a welcome and a fraud warning.
+ *
+ * Issued here rather than in the registration action so every way an account is
+ * opened — self-registration, the operator console, a future import — ends with
+ * the same two notices. Failure is logged only: an announcement is not worth
+ * losing an account over.
+ */
+async function seedStarterNotices(accountId: string, preferredLanguage: string): Promise<void> {
+  await ensureStarterNotices(accountId, localeForPreferredLanguage(preferredLanguage)).catch(
+    (error: unknown) => {
+      console.error(
+        "[notifications] starter notices failed:",
+        error instanceof Error ? error.message : error
+      );
+    }
+  );
 }
 
 export async function recordLogin(id: string): Promise<void> {

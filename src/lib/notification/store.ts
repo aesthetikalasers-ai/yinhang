@@ -185,6 +185,15 @@ const STARTER_NOTICES: Record<string, { welcome: [string, string]; fraud: [strin
   }
 };
 
+/** Maps the stored display name of a language to the copy locale key. */
+export function localeForPreferredLanguage(value: string | null | undefined): string {
+  const normalised = (value ?? "").trim().toLowerCase();
+  if (normalised.startsWith("中文") || normalised.includes("chinese")) return "zh";
+  if (normalised.startsWith("日本") || normalised.includes("japanese")) return "ja";
+  if (normalised.startsWith("espa") || normalised.includes("spanish")) return "es";
+  return "en";
+}
+
 export async function ensureStarterNotices(userId: string, locale: string): Promise<void> {
   // Two renders of the same page can overlap; without serialising them both see
   // an empty list and each inserts a pair, leaving four notices.

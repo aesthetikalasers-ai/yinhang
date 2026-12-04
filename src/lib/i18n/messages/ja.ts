@@ -93,6 +93,7 @@ export const ja: Messages = {
   "action.language": "言語",
   "action.closeMenu": "メニューを閉じる",
   "action.skipToContent": "本文へスキップ",
+  "action.dismiss": "確認しました",
 
   "mandate.discretionary": "裁量運用",
   "mandate.advisory": "アドバイザリー",
