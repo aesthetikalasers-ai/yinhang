@@ -4917,6 +4917,10 @@ table.data-table { font-variant-numeric: tabular-nums; }
 .shell .kpi-foot { color: var(--muted-3); font-size: 11.5px; }
 .shell .kpi-value { font-size: 30px; }
 .shell .kpi-strip > .kpi-card:only-child { grid-column: 1 / -1; }
+@media (min-width: 761px) {
+  .shell .kpi-strip.kpi-strip-count-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shell .kpi-strip.kpi-strip-count-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .shell .kpi-delta { font-size: 12px; }
 .shell .account-hero-caption { font-size: 12px; }
 .shell .account-hero-meta dt { font-size: 11.5px; }

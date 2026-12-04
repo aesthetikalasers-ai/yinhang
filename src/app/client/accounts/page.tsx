@@ -31,6 +31,11 @@ export default async function ClientAccountsPage({
     await Promise.all([getClientDataset(), getI18n()]);
   const copy = clientFor(locale).accounts;
   const bankCopy = bankingFor(locale);
+  // A cash-only client has nothing to read in a 0.00 liabilities or invested
+  // card. Keep the two meaningful figures and drop the empty ones.
+  const showLiabilities = liabilitiesBase > 0;
+  const showInvested = summary.invested > 0;
+  const kpiCount = 2 + (showLiabilities ? 1 : 0) + (showInvested ? 1 : 0);
   const user = await getSessionUser();
   if (!user) redirect("/");
 
@@ -122,7 +127,7 @@ export default async function ClientAccountsPage({
         </section>
       )}
 
-      <section className="kpi-strip">
+      <section className={`kpi-strip kpi-strip-count-${kpiCount}`}>
         <article className="panel kpi-card kpi-primary">
           <span className="kpi-label">{copy.totalAssets}</span>
           {/* Total wealth, not just account balances: the overview states the same
@@ -144,16 +149,20 @@ export default async function ClientAccountsPage({
             </span>
           )}
         </article>
-        <article className="panel kpi-card">
-          <span className="kpi-label">{copy.liabilities}</span>
-          <strong className="kpi-value negative">{formatMoney(liabilitiesBase)}</strong>
-          <span className="kpi-foot">{copy.securedCollateral}</span>
-        </article>
-        <article className="panel kpi-card">
-          <span className="kpi-label">{copy.invested}</span>
-          <strong className="kpi-value">{formatMoney(summary.invested, "USD")}</strong>
-          <span className="kpi-foot">{copy.wealthAccount}</span>
-        </article>
+        {showLiabilities && (
+          <article className="panel kpi-card">
+            <span className="kpi-label">{copy.liabilities}</span>
+            <strong className="kpi-value negative">{formatMoney(liabilitiesBase)}</strong>
+            <span className="kpi-foot">{copy.securedCollateral}</span>
+          </article>
+        )}
+        {showInvested && (
+          <article className="panel kpi-card">
+            <span className="kpi-label">{copy.invested}</span>
+            <strong className="kpi-value">{formatMoney(summary.invested, "USD")}</strong>
+            <span className="kpi-foot">{copy.wealthAccount}</span>
+          </article>
+        )}
         <article className="panel kpi-card">
           <span className="kpi-label">{copy.availableCash}</span>
           <strong className="kpi-value">{formatMoney(summary.cash, "USD")}</strong>
