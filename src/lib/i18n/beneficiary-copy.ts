@@ -19,14 +19,9 @@ export type BeneficiaryCopy = {
   created: string;
   lastUsed: string;
   transfer: {
-    saved: string;
     /** Placeholder of the recipient picker. */
     choose: string;
-    /** Group heading for clients that are not in the address book. */
-    others: string;
     coolingOption: string;
-    empty: string;
-    manage: string;
   };
   errors: Record<string, string>;
 };
@@ -51,12 +46,8 @@ const en: BeneficiaryCopy = {
   created: "Added",
   lastUsed: "Last used",
   transfer: {
-    saved: "Saved payees",
     choose: "Select a recipient",
-    others: "Other clients",
-    coolingOption: "still cooling down",
-    empty: "No saved payee yet.",
-    manage: "Add a payee"
+    coolingOption: "still cooling down"
   },
   errors: {
     REQUIRED: "Enter the payee name and client number.",
@@ -90,12 +81,8 @@ const zh: BeneficiaryCopy = {
   created: "添加时间",
   lastUsed: "最近使用",
   transfer: {
-    saved: "地址簿",
     choose: "选择收款人",
-    others: "其他客户",
-    coolingOption: "冷静期未结束",
-    empty: "地址簿为空。",
-    manage: "添加地址"
+    coolingOption: "冷静期未结束"
   },
   errors: {
     REQUIRED: "请填写收款人姓名与客户号。",
@@ -129,12 +116,8 @@ const ja: BeneficiaryCopy = {
   created: "追加日",
   lastUsed: "最終利用",
   transfer: {
-    saved: "保存済み振込先",
     choose: "振込先を選択",
-    others: "その他の顧客",
-    coolingOption: "クーリング期間中",
-    empty: "保存済みの振込先はまだありません。",
-    manage: "振込先を追加"
+    coolingOption: "クーリング期間中"
   },
   errors: {
     REQUIRED: "受取人名と顧客番号を入力してください。",
@@ -168,12 +151,8 @@ const es: BeneficiaryCopy = {
   created: "Añadido",
   lastUsed: "Último uso",
   transfer: {
-    saved: "Destinatarios guardados",
     choose: "Selecciona un destinatario",
-    others: "Otros clientes",
-    coolingOption: "en enfriamiento",
-    empty: "Aún no hay destinatarios guardados.",
-    manage: "Añadir destinatario"
+    coolingOption: "en enfriamiento"
   },
   errors: {
     REQUIRED: "Introduzca el nombre y el número de cliente.",

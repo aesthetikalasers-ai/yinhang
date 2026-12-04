@@ -8,7 +8,6 @@ import { transferAction, type LedgerState } from "@/lib/ledger/actions";
 import { formatMoney } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import type { ClientCopy } from "@/lib/i18n/client-copy";
-import type { TransferRecipient } from "@/lib/transfers/recipients";
 import { useToast } from "@/components/ui/toast";
 
 export type FundableAccount = {
@@ -27,9 +26,8 @@ export type SelectableBeneficiary = {
 };
 
 export type RecipientPickerLabels = {
-  saved: string;
+  /** Placeholder of the saved-payee picker. */
   choose: string;
-  others: string;
   coolingOption: string;
   /** Shown when the client has no saved beneficiary yet. */
   empty?: string;
@@ -69,7 +67,6 @@ export function AccountActions({
   labels,
   beneficiaryLabels,
   beneficiaries = [],
-  recipients = [],
   awaitingFunding = false
 }: {
   accounts: FundableAccount[];
@@ -77,8 +74,6 @@ export function AccountActions({
   labels: ClientCopy["accounts"];
   beneficiaryLabels?: BeneficiaryPickerLabels;
   beneficiaries?: SelectableBeneficiary[];
-  /** Clients a transfer can be addressed to; the form picks from this list. */
-  recipients?: TransferRecipient[];
   awaitingFunding?: boolean;
 }) {
   const [transferState, transferFormAction, sending] = useActionState<LedgerState, FormData>(transferAction, null);
@@ -130,6 +125,28 @@ export function AccountActions({
 
   const first = accounts[0];
 
+  // No saved payee, no ticket: a recipient picker with nothing in it can only
+  // produce a failed instruction. The empty state points at the address book.
+  if (beneficiaries.length === 0) {
+    return (
+      <section className="panel ledger-panel">
+        <div className="panel-head">
+          <div>
+            <h2 className="panel-title">{labels.services}</h2>
+            <p className="section-caption">{labels.servicesCaption}</p>
+          </div>
+        </div>
+        <div className="ledger-empty ledger-pad">
+          <p className="payee-first-title">{labels.payeeFirstTitle}</p>
+          <p className="gate-note">{labels.payeeFirstBody}</p>
+          <Link className="primary-action" href="/client/payees">
+            {labels.addPayee}
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   const fillMax = (ref: RefObject<HTMLInputElement | null>, amount: number) => {
     const input = ref.current;
     if (!input) return;
@@ -140,9 +157,6 @@ export function AccountActions({
 
   const selectedBeneficiary =
     beneficiaries.find((beneficiary) => beneficiary.clientNumber === recipient) ?? null;
-  const otherClients = recipients.filter(
-    (item) => !beneficiaries.some((beneficiary) => beneficiary.clientNumber === item.clientNumber)
-  );
 
   const validateTransfer = (data: FormData): ConfirmReview => {
     const chosen = beneficiaries.find(
@@ -223,45 +237,19 @@ export function AccountActions({
               <option value="" disabled>
                 {beneficiaryLabels?.choose ?? labels.recipientNumber}
               </option>
-              {beneficiaries.length > 0 && (
-                <optgroup label={beneficiaryLabels?.saved ?? ""}>
-                  {beneficiaries.map((beneficiary) => (
-                    <option
-                      key={beneficiary.id}
-                      value={beneficiary.clientNumber}
-                      disabled={beneficiary.state !== "READY"}
-                    >
-                      {beneficiary.name} · {beneficiary.clientNumber}
-                      {beneficiary.state !== "READY"
-                        ? ` (${beneficiaryLabels?.coolingOption ?? ""})`
-                        : ""}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {otherClients.length > 0 && (
-                <optgroup label={beneficiaryLabels?.others ?? ""}>
-                  {otherClients.map((item) => (
-                    <option key={item.clientNumber} value={item.clientNumber}>
-                      {item.displayName} · {item.clientNumber}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
+              {beneficiaries.map((beneficiary) => (
+                <option
+                  key={beneficiary.id}
+                  value={beneficiary.clientNumber}
+                  disabled={beneficiary.state !== "READY"}
+                >
+                  {beneficiary.name} · {beneficiary.clientNumber}
+                  {beneficiary.state !== "READY"
+                    ? ` (${beneficiaryLabels?.coolingOption ?? ""})`
+                    : ""}
+                </option>
+              ))}
             </select>
-            {beneficiaries.length === 0 && beneficiaryLabels?.empty && (
-              <span className="ledger-form-hint">
-                {beneficiaryLabels.empty}
-                {beneficiaryLabels.manage && (
-                  <>
-                    {" "}
-                    <Link className="profile-inline-link" href="/client/payees">
-                      {beneficiaryLabels.manage}
-                    </Link>
-                  </>
-                )}
-              </span>
-            )}
           </label>
           <label className="ledger-field">
             <span>{labels.amount}</span>

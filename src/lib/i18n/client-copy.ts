@@ -52,6 +52,10 @@ export type ClientCopy = {
     statusRestricted: string;
     services: string;
     servicesCaption: string;
+    /** Shown instead of the ticket while the address book is empty. */
+    payeeFirstTitle: string;
+    payeeFirstBody: string;
+    addPayee: string;
     servicesRestricted: string;
     sendTransfer: string;
     receiveFunds: string;
@@ -260,6 +264,9 @@ const enAccounts: ClientCopy["accounts"] = {
     statusRestricted: "Restricted",
     services: "Account services",
     servicesCaption: "Send money to another client — funding and adjustments are handled by your advisory team",
+    payeeFirstTitle: "Add a payee before sending money",
+    payeeFirstBody: "A transfer can only be sent to a saved payee. Add one and it becomes usable after the 24-hour cooling period.",
+    addPayee: "Add a payee",
     servicesRestricted: "Restricted by your relationship team",
     sendTransfer: "Send a transfer",
     receiveFunds: "Receive funds",
@@ -341,6 +348,9 @@ const zhAccounts: ClientCopy["accounts"] = {
   statusRestricted: "受限",
   services: "账户服务",
   servicesCaption: "向其他客户转账；入资与调账由客户顾问团队办理",
+  payeeFirstTitle: "先添加收款地址，再发起转账",
+  payeeFirstBody: "转账只能发送至已保存的收款地址。添加后需经过 24 小时冷静期方可使用。",
+  addPayee: "添加收款地址",
   servicesRestricted: "已被客户顾问团队限制",
   sendTransfer: "发起转账",
   receiveFunds: "入资登记",

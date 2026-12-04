@@ -14,7 +14,6 @@ import { bankingFor } from "@/lib/i18n/banking-copy";
 import { clientFor } from "@/lib/i18n/client-copy";
 import { listClientTransferRequests } from "@/lib/transfers/store";
 import { listBeneficiaries } from "@/lib/beneficiaries/store";
-import { listTransferRecipients } from "@/lib/transfers/recipients";
 import { beneficiaryCopyFor } from "@/lib/i18n/beneficiary-copy";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,10 +34,11 @@ export default async function ClientAccountsPage({
   const user = await getSessionUser();
   if (!user) redirect("/");
 
-  const [allTransfers, beneficiaries, recipients] = await Promise.all([
+  // Only saved payees can receive an instruction: the address book is the list
+  // the picker offers, so nothing is listed until the client saves one.
+  const [allTransfers, beneficiaries] = await Promise.all([
     listClientTransferRequests(user.id),
-    listBeneficiaries(user.id),
-    listTransferRecipients(user.id)
+    listBeneficiaries(user.id)
   ]);
   const pendingTransfers = allTransfers.filter((request) => request.status === "PENDING");
   const restrictionReason = client.accountsFrozen
@@ -180,7 +180,6 @@ export default async function ClientAccountsPage({
               clientNumber: beneficiary.clientNumber,
               state: beneficiary.state
             }))}
-            recipients={recipients}
             awaitingFunding={awaitingFunding}
           />
         </div>
