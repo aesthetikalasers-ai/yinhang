@@ -13,6 +13,7 @@ import { formatDate, formatDateRange, formatMoney, formatPct } from "@/lib/forma
 import { getI18n, interpolate } from "@/lib/i18n";
 import { clientFor } from "@/lib/i18n/client-copy";
 import { overviewFor } from "@/lib/i18n/overview-copy";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 import { relationshipLabel } from "@/lib/i18n/relationship-label";
 import { segmentLabel } from "@/lib/i18n/segment";
 import { buildPortfolioView, confirmedValuations, periodReturn } from "@/lib/portfolio/derive";
@@ -28,6 +29,14 @@ const ASSET_KEYS: Record<string, string> = {
   Commodities: "asset.commodity",
   Cash: "asset.cash"
 } as const;
+
+const ASSET_CLASS_KEYS: Record<string, MessageKey> = {
+  Equity: "asset.equity",
+  "Fixed income": "asset.fixedIncome",
+  Fund: "asset.fund",
+  Commodity: "asset.commodity",
+  Cash: "asset.cash"
+};
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -318,7 +327,7 @@ export default async function ClientOverviewPage() {
                   <span className="cell-muted">{holding.name}</span>
                 </>
               ),
-              assetClass: holding.assetClass,
+              assetClass: t(ASSET_CLASS_KEYS[holding.assetClass] ?? "asset.cash"),
               value: (
                 <>
                   <span className="strong">{formatMoney(holding.value, holding.currency)}</span>

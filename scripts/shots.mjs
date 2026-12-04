@@ -115,6 +115,11 @@ for (const [name, value] of [["pb_session", cookie], ["pb_locale", "zh"]]) {
   await send("Network.setCookie", { name, value, domain: hostname, path: "/" });
 }
 
+
+// Optional geometry dump: SHOT_PROBE=".selector,.selector" prints each box, so a
+// clipped row or a value on two lines can be confirmed instead of guessed.
+const PROBE = process.env.SHOT_PROBE ?? "";
+
 const name = pagePath.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "page";
 await mkdir(outDir, { recursive: true });
 
@@ -129,6 +134,18 @@ for (const width of [1440, 390]) {
   await send("Page.navigate", { url: `${BASE}${pagePath}` });
   await loaded;
   await sleep(700);
+
+  if (PROBE) {
+    const expression = `(${JSON.stringify(PROBE)}).split(",").map((sel) => {
+      const el = document.querySelector(sel.trim());
+      if (!el) return { sel, missing: true };
+      const r = el.getBoundingClientRect();
+      return { sel, w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(r.bottom) };
+    })`;
+    const probeResult = await send("Runtime.evaluate", { expression, returnByValue: true });
+    console.log(JSON.stringify(probeResult.result.value));
+  }
+
   const metrics = await send("Page.getLayoutMetrics");
   const height = Math.min(Math.ceil(metrics.cssContentSize.height), 2600);
   const { data } = await send("Page.captureScreenshot", {

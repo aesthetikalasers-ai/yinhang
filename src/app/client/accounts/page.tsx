@@ -28,7 +28,7 @@ export default async function ClientAccountsPage({
   searchParams: Promise<{ ok?: string }>;
 }) {
   const { ok } = await searchParams;
-  const [{ accounts, transactions, summary, client, assetsBase, liabilitiesBase }, { locale, t }] =
+  const [{ accounts, transactions, summary, client, liabilitiesBase }, { locale, t }] =
     await Promise.all([getClientDataset(), getI18n()]);
   const copy = clientFor(locale).accounts;
   const bankCopy = bankingFor(locale);
@@ -125,7 +125,10 @@ export default async function ClientAccountsPage({
       <section className="kpi-strip">
         <article className="panel kpi-card kpi-primary">
           <span className="kpi-label">{copy.totalAssets}</span>
-          <strong className="kpi-value">{formatMoney(assetsBase)}</strong>
+          {/* Total wealth, not just account balances: the overview states the same
+              figure, and a client holding 204K of securities must not read 173K
+              here. `assetsBase` excludes invested value by design. */}
+          <strong className="kpi-value">{formatMoney(summary.totalWealth)}</strong>
           {awaitingFunding ? (
             <span className="kpi-foot">{copy.awaitingFundingNote}</span>
           ) : (
@@ -145,7 +148,7 @@ export default async function ClientAccountsPage({
         </article>
         <article className="panel kpi-card">
           <span className="kpi-label">{copy.invested}</span>
-          <strong className="kpi-value">{formatMoney(summary.invested, "USD", true)}</strong>
+          <strong className="kpi-value">{formatMoney(summary.invested, "USD")}</strong>
           <span className="kpi-foot">{copy.wealthAccount}</span>
         </article>
         <article className="panel kpi-card">
