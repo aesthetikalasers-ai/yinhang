@@ -29,7 +29,6 @@ export default async function BeneficiariesPage() {
       <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: copy.title }]} />
       <div className="page-heading">
         <div>
-          <div className="eyebrow">{t("nav.accounts")} · {copy.title}</div>
           <h1 className="page-title">{copy.title}</h1>
           <p className="page-subtitle">{copy.intro}</p>
         </div>

@@ -12,6 +12,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { SignOutButton } from "@/components/sign-out-button";
 import { BrandLockup } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { segmentLabel } from "@/lib/i18n/segment";
 import { baseCurrency } from "@/lib/client-data";
 import type { Locale, Messages, MessageKey } from "@/lib/i18n/messages/en";
 
@@ -189,7 +190,7 @@ export function AppShellChrome({
           <div className="topbar-user">
             <span className="topbar-user-meta">
               <strong>{user.displayName}</strong>
-              <small>{user.clientNumber} · {user.segment}</small>
+              <small>{user.clientNumber} · {segmentLabel(user.segment, t)}</small>
             </span>
             <span className="avatar" aria-hidden="true">{user.initials}</span>
             <Link className="topbar-support" href="/client/messages" aria-label={t("nav.messages")} title={t("nav.messages")}>

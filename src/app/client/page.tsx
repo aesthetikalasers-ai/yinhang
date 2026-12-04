@@ -14,6 +14,7 @@ import { getI18n, interpolate } from "@/lib/i18n";
 import { clientFor } from "@/lib/i18n/client-copy";
 import { overviewFor } from "@/lib/i18n/overview-copy";
 import { relationshipLabel } from "@/lib/i18n/relationship-label";
+import { segmentLabel } from "@/lib/i18n/segment";
 import { buildPortfolioView, confirmedValuations, periodReturn } from "@/lib/portfolio/derive";
 import { Badge } from "@/components/ui/badge";
 import { KpiCard } from "@/components/ui/kpi-card";
@@ -115,8 +116,10 @@ export default async function ClientOverviewPage() {
       )}
       <div className="page-heading">
         <div>
-          <div className="eyebrow">{copy.eyebrow} · {client.segment}</div>
-          <h1 className="page-title">{interpolate(copy.greeting, { name: client.displayName.split(" ")[0] })}</h1>
+          <div className="page-heading-line">
+            <h1 className="page-title">{interpolate(copy.greeting, { name: client.displayName.split(" ")[0] })}</h1>
+            <Badge variant="default">{segmentLabel(client.segment, t)}</Badge>
+          </div>
           <p className="page-subtitle">
             {interpolate(copy.subtitle, { lastSignIn })}
           </p>
@@ -171,7 +174,7 @@ export default async function ClientOverviewPage() {
                   count: holdings.length,
                   unit: holdings.length === 1 ? copy.unitOne : copy.unitMany
                 })
-              : copy.noPositionsTitle
+              : copy.unrealisedIdle
           }
         />
       </section>

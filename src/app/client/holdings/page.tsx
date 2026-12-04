@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, Briefcase, ChevronRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { WeightBar } from "@/components/charts";
@@ -82,7 +82,6 @@ export default async function ClientHoldingsPage({
 
       <div className="page-heading">
         <div>
-          <div className="eyebrow">{copy.holdings.eyebrow}</div>
           <h1 className="page-title">{copy.holdings.title}</h1>
           <p className="page-subtitle">
             {copy.holdings.subtitle} · {interpolate(copy.holdings.asOf, { date: fxDate })}
@@ -153,13 +152,23 @@ export default async function ClientHoldingsPage({
           that buys it. On narrow screens they stack in that order. */}
       <div className="workbench" id="trade">
         <ProductShelf
+          products={instruments.map((item) => ({
+            symbol: item.symbol,
+            name: item.name,
+            assetClass: item.assetClass,
+            assetLabel: assetLabel(item.assetClass),
+            currency: item.currency,
+            price: item.price,
+            dayChangePct: item.dayChangePct
+          }))}
           labels={{
             title: copy.holdings.productsTitle,
             caption: copy.holdings.productsCaption,
             buy: copy.holdings.productsBuy,
-            note: copy.holdings.productsNote
+            note: copy.holdings.productsNote,
+            all: copy.holdings.all,
+            asOf: interpolate(copy.holdings.asOf, { date: fxDate })
           }}
-          assetLabel={assetLabel}
           highlight={product ?? null}
         />
         <TradePanel
@@ -200,6 +209,7 @@ export default async function ClientHoldingsPage({
       </div>
 
       <HoldingsRegister
+        funded={availableCash > 0}
         labels={{
           instrument: copy.holdings.instrument,
           assetClass: copy.holdings.assetClass,
@@ -219,7 +229,8 @@ export default async function ClientHoldingsPage({
           noMatch: copy.holdings.noMatch,
           emptyTitle: copy.holdings.emptyTitle,
           emptyBody: copy.holdings.emptyBody,
-          fundAccount: copy.holdings.fundAccount
+          fundAccount: copy.holdings.fundAccount,
+          startTrade: copy.holdings.startTrade
         }}
         rows={holdings.map((holding) => ({
           symbol: holding.symbol,
@@ -246,14 +257,7 @@ export default async function ClientHoldingsPage({
           </div>
         </div>
         <section className="panel exposure-list-panel">
-          {byClass.length === 0 ? (
-            <div className="module-empty">
-              <span className="empty-icon"><Briefcase size={18} aria-hidden="true" /></span>
-              <p className="empty-title">{copy.holdings.exposureEmptyTitle}</p>
-              <p className="empty-copy">{copy.holdings.exposureEmptyBody}</p>
-            </div>
-          ) : (
-            <ul className="exposure-list">
+          <ul className="exposure-list">
               {byClass.map(([label, value]) => {
                 const share = total > 0 ? (value / total) * 100 : 0;
                 return (
@@ -267,8 +271,7 @@ export default async function ClientHoldingsPage({
                   </li>
                 );
               })}
-            </ul>
-          )}
+          </ul>
         </section>
         </>
       )}

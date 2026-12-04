@@ -105,7 +105,6 @@ export default async function ClientAccountsPage({
 
       <div className="page-heading">
         <div>
-          <div className="eyebrow">{copy.eyebrow}</div>
           <h1 className="page-title">{copy.title}</h1>
         </div>
       </div>

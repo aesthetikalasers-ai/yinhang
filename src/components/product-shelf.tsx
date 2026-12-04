@@ -1,28 +1,70 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
-import { instruments } from "@/lib/ledger/instruments";
 import { formatMoney, formatPct } from "@/lib/format";
 
+export type ShelfProduct = {
+  symbol: string;
+  name: string;
+  /** Stored class key, used for filtering. */
+  assetClass: string;
+  /** Translated class name, shown on the card and the chips. */
+  assetLabel: string;
+  currency: string;
+  price: number;
+  dayChangePct: number;
+};
+
 /**
- * Tradable products, shown as a shelf rather than buried in the trade ticket.
+ * The tradable catalogue, one card per product.
  *
- * The ticket asks "what do you want to buy?" — a client who has not read the
- * catalogue cannot answer it. Listing the products next to the ticket makes the
- * choice concrete: pick a card, land on the ticket with the symbol preselected.
+ * The ticket asks "how much?" — it cannot answer "of what?". Listing the shelf
+ * next to it, with a class filter and the day's move drawn against a zero line,
+ * turns an abstract order form into a choice between visible products. Every
+ * figure here is a stored reference price; nothing is invented for effect.
  */
 export function ProductShelf({
+  products,
   labels,
-  assetLabel,
   highlight,
   wide = false
 }: {
-  labels: { title: string; caption: string; buy: string; note: string };
-  assetLabel: (assetClass: string) => string;
-  /** Full-width page (portfolio) fits a third column the side-by-side panel does not. */
-  wide?: boolean;
+  products: ShelfProduct[];
+  labels: {
+    title: string;
+    caption: string;
+    buy: string;
+    note: string;
+    /** Chip label for "no filter". */
+    all: string;
+    /** Quote timestamp, if the page knows it. */
+    asOf?: string;
+  };
   /** Symbol carried in from the URL, so the card the client clicked is marked. */
   highlight?: string | null;
+  /** Full-width page (portfolio) fits a third column the side-by-side panel does not. */
+  wide?: boolean;
 }) {
+  const [active, setActive] = useState<string | null>(null);
+
+  const classes = useMemo(() => {
+    const map = new Map<string, { key: string; label: string; count: number }>();
+    for (const product of products) {
+      const entry = map.get(product.assetClass) ?? {
+        key: product.assetClass,
+        label: product.assetLabel,
+        count: 0
+      };
+      entry.count += 1;
+      map.set(product.assetClass, entry);
+    }
+    return [...map.values()];
+  }, [products]);
+
+  const shown = active ? products.filter((item) => item.assetClass === active) : products;
+
   return (
     <section
       className={`panel product-shelf${wide ? " product-shelf--wide" : ""}`}
@@ -33,38 +75,78 @@ export function ProductShelf({
           <h2 className="panel-title" id="product-shelf-title">{labels.title}</h2>
           <p className="section-caption">{labels.caption}</p>
         </div>
-        <span className="panel-note">{instruments.length}</span>
+        <span className="panel-note">{labels.asOf ?? products.length}</span>
       </div>
-      <ul className="product-shelf-list">
-        {instruments.map((instrument) => (
-          <li
-            key={instrument.symbol}
-            className={`product-card${highlight === instrument.symbol ? " is-active" : ""}`}
+
+      <div className="shelf-filters" role="group" aria-label={labels.title}>
+        <button
+          type="button"
+          className={`shelf-chip${active === null ? " is-active" : ""}`}
+          aria-pressed={active === null}
+          onClick={() => setActive(null)}
+        >
+          {labels.all}
+          <span>{products.length}</span>
+        </button>
+        {classes.map((entry) => (
+          <button
+            key={entry.key}
+            type="button"
+            className={`shelf-chip${active === entry.key ? " is-active" : ""}`}
+            aria-pressed={active === entry.key}
+            onClick={() => setActive(active === entry.key ? null : entry.key)}
           >
-            <div className="product-card-head">
-              <span className="product-symbol">{instrument.symbol}</span>
-              <span className="product-class">{assetLabel(instrument.assetClass)}</span>
-            </div>
-            <p className="product-name">{instrument.name}</p>
-            <div className="product-quote">
-              <strong>{formatMoney(instrument.price, instrument.currency)}</strong>
-              <span className={instrument.dayChangePct >= 0 ? "positive" : "negative"}>
-                {instrument.dayChangePct >= 0
-                  ? <ArrowUpRight size={13} />
-                  : <ArrowDownRight size={13} />}
-                {formatPct(instrument.dayChangePct)}
-              </span>
-            </div>
-            <Link
-              className="product-buy"
-              href={`/client/holdings?product=${encodeURIComponent(instrument.symbol)}#trade`}
-              aria-label={`${labels.buy} ${instrument.symbol}`}
-            >
-              {labels.buy}
-              <ChevronRight size={14} />
-            </Link>
-          </li>
+            {entry.label}
+            <span>{entry.count}</span>
+          </button>
         ))}
+      </div>
+
+      <ul className="product-shelf-list">
+        {shown.map((product) => {
+          const up = product.dayChangePct >= 0;
+          // A half-width bar is a 2% move; anything larger clips, so the scale
+          // stays comparable between products.
+          const extent = Math.min(Math.abs(product.dayChangePct) / 2, 1) * 50;
+          return (
+            <li
+              key={product.symbol}
+              className={`product-card${highlight === product.symbol ? " is-active" : ""}`}
+            >
+              {/* Two clusters: identity on the left, quote and action on the
+                  right. They collapse into one column on a card and spread into
+                  a single band on the card that fills a leftover row. */}
+              <div className="product-card-main">
+                <span className="product-symbol">{product.symbol}</span>
+                <span className="product-class">{product.assetLabel}</span>
+                <p className="product-name">{product.name}</p>
+              </div>
+              <div className="product-card-side">
+                <div className="product-quote">
+                  <strong>{formatMoney(product.price, product.currency)}</strong>
+                  <span className={up ? "positive" : "negative"}>
+                    {up ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+                    {formatPct(product.dayChangePct)}
+                  </span>
+                </div>
+                <span className="product-move" aria-hidden="true">
+                  <i
+                    className={up ? "up" : "down"}
+                    style={{ width: `${extent}%` }}
+                  />
+                </span>
+                <Link
+                  className="product-buy"
+                  href={`/client/holdings?product=${encodeURIComponent(product.symbol)}#trade`}
+                  aria-label={`${labels.buy} ${product.symbol}`}
+                >
+                  {labels.buy}
+                  <ChevronRight size={14} />
+                </Link>
+              </div>
+            </li>
+          );
+        })}
       </ul>
       <p className="product-shelf-note">{labels.note}</p>
     </section>

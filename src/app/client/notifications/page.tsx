@@ -47,7 +47,6 @@ export default async function ClientNotificationsPage() {
       <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: copy.title }]} />
       <div className="page-heading">
         <div>
-          <div className="eyebrow">{copy.eyebrow}</div>
           <h1 className="page-title">{copy.title}</h1>
           <p className="page-subtitle">{copy.subtitle}</p>
         </div>

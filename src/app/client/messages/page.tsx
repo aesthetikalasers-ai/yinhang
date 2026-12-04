@@ -38,7 +38,6 @@ export default async function ClientMessagesPage() {
       />
       <div className="page-heading">
         <div>
-          <div className="eyebrow">{t("header.clientPortal")} · {t("nav.messages")}</div>
           <h1 className="page-title">{copy.title}</h1>
           <p className="page-subtitle">{copy.subtitle}</p>
         </div>

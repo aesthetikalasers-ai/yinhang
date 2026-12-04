@@ -4200,7 +4200,6 @@ table.data-table { font-variant-numeric: tabular-nums; }
 .product-shelf-list {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-auto-rows:1fr;
   gap:10px;
   margin:0;
   padding:0 18px 12px;
@@ -4372,4 +4371,193 @@ table.data-table { font-variant-numeric: tabular-nums; }
   .product-shelf-list > li:last-child:nth-child(odd) .product-buy {
     padding-top: 4px;
   }
+}
+
+/* ---------- Catalogue controls ---------- */
+
+/* Class filters above the cards. Pills rather than a select: the counts are part
+   of the information, and a client should see what exists before filtering. */
+.shelf-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 18px 12px;
+}
+
+.shelf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--surface);
+  padding: 4px 10px;
+  color: var(--muted-2);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+
+.shelf-chip span {
+  color: var(--muted-4);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-chip:hover { border-color: var(--forest-line-strong); color: var(--text-1); }
+
+.shelf-chip.is-active {
+  border-color: var(--forest);
+  background: var(--forest-tint);
+  color: var(--forest);
+}
+
+.shelf-chip.is-active span { color: var(--forest-soft); }
+
+.shelf-chip:focus-visible { outline: 2px solid var(--forest-soft); outline-offset: 2px; }
+
+/* Day move drawn against a zero line: direction on one side, size by length.
+   Comparable between cards, and honest about there being one day of data. */
+.product-move {
+  position: relative;
+  display: block;
+  height: 3px;
+  margin: 3px 0 1px;
+  border-radius: 2px;
+  background: rgba(31, 73, 56, .07);
+}
+
+.product-move::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: var(--line-2);
+}
+
+.product-move i {
+  position: absolute;
+  top: 0;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.product-move i.up { left: 50%; background: var(--forest-soft); }
+.product-move i.down { right: 50%; background: var(--negative); }
+
+/* A title with a qualifier beside it (greeting + service tier). */
+.page-heading-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The band card gained a fifth track for the move bar. */
+.product-shelf-list > li:last-child:nth-child(odd) {
+  grid-template-columns: max-content minmax(0, 1fr) max-content 96px max-content;
+}
+
+@media (max-width: 760px) {
+  .shelf-filters { padding: 0 14px 10px; }
+  .product-shelf-list > li:last-child:nth-child(odd) { grid-template-columns: none; }
+}
+
+/* The quote timestamp is a short, unbreakable fact; it used to wrap onto two
+   lines beside the caption on a phone. */
+.product-shelf .panel-head { align-items: flex-start; gap: 10px; }
+
+.product-shelf .panel-note { flex: 0 0 auto; white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .product-shelf .panel-note { font-size: 9px; }
+}
+
+/* The leftover card spreads its five parts across the row instead of pinning
+   them to the left and leaving a void on the right. */
+.product-shelf-list > li:last-child:nth-child(odd) {
+  grid-template-columns: repeat(5, max-content);
+  justify-content: space-between;
+}
+
+@media (max-width: 760px) {
+  .product-shelf-list > li:last-child:nth-child(odd) {
+    grid-template-columns: none;
+    justify-content: normal;
+  }
+}
+
+/* ---------- Product card: card shape and band shape ---------- */
+
+/* The two clusters are invisible wrappers in the normal card, so the fields keep
+   stacking exactly as before. */
+.product-card-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.product-card-main .product-name { grid-column: 1 / -1; }
+
+.product-card-side { display: contents; }
+
+/* The card that fills a leftover row becomes a band: identity on the left, the
+   quote and its action on the right, one line high. */
+.product-shelf-list > li:last-child:nth-child(odd) {
+  grid-column: span 2;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 24px;
+}
+
+.product-shelf-list > li:last-child:nth-child(odd) .product-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.product-shelf-list > li:last-child:nth-child(odd) .product-card-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.product-shelf-list > li:last-child:nth-child(odd) .product-name {
+  min-height: 0;
+}
+
+.product-shelf-list > li:last-child:nth-child(odd) .product-move {
+  width: 96px;
+  margin: 0;
+}
+
+.product-shelf-list > li:last-child:nth-child(odd) .product-buy {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+@media (max-width: 760px) {
+  .product-shelf-list > li:last-child:nth-child(odd) {
+    grid-template-columns: none;
+    gap: 5px;
+  }
+
+  .product-shelf-list > li:last-child:nth-child(odd) .product-card-main,
+  .product-shelf-list > li:last-child:nth-child(odd) .product-card-side {
+    display: contents;
+  }
+}
+
+/* One product per row on a phone: two 150px cards could not hold "USD 214.32"
+   and its day move on one line, so the price broke in half. */
+@media (max-width: 560px) {
+  .product-shelf-list { grid-template-columns: 1fr; }
+  .product-quote strong { white-space: nowrap; }
 }

@@ -18,6 +18,7 @@ import { Breadcrumb } from "@/components/breadcrumb";
 import { DonutChart, WeightBar } from "@/components/charts";
 import { PerformanceChart } from "@/components/portfolio/performance-chart";
 import { ProductShelf } from "@/components/product-shelf";
+import { instruments } from "@/lib/ledger/instruments";
 import { fxAsOfIso, isBase } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
 import { formatDate, formatMoney, formatPct } from "@/lib/format";
@@ -182,7 +183,6 @@ export default async function ClientPortfolioPage() {
       />
       <div className="page-heading">
         <div>
-          <div className="eyebrow">{t("portfolio.eyebrow")}</div>
           <h1 className="page-title">{t("portfolio.title")}</h1>
           <p className="page-subtitle">{subtitle}</p>
         </div>
@@ -492,13 +492,23 @@ export default async function ClientPortfolioPage() {
           bought, so the page is not a dead end for a client holding nothing. */}
       <div style={{ marginTop: 18 }}>
         <ProductShelf
+          products={instruments.map((item) => ({
+            symbol: item.symbol,
+            name: item.name,
+            assetClass: item.assetClass,
+            assetLabel: t(ASSET_CLASS_KEYS[item.assetClass] ?? "asset.cash"),
+            currency: item.currency,
+            price: item.price,
+            dayChangePct: item.dayChangePct
+          }))}
           labels={{
             title: banking.holdings.productsTitle,
             caption: banking.holdings.productsCaption,
             buy: banking.holdings.productsBuy,
-            note: banking.holdings.productsNote
+            note: banking.holdings.productsNote,
+            all: banking.holdings.all,
+            asOf: interpolate(banking.holdings.asOf, { date: fxOn })
           }}
-          assetLabel={(key) => t(ASSET_CLASS_KEYS[key] ?? "asset.cash")}
           wide
         />
       </div>

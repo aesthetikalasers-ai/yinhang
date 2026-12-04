@@ -41,6 +41,8 @@ export type RegisterLabels = {
   emptyTitle: string;
   emptyBody: string;
   fundAccount: string;
+  /** Label for the empty-state button when the account already holds cash. */
+  startTrade: string;
 };
 
 type SortKey =
@@ -67,10 +69,13 @@ function csvCell(value: string | number): string {
 
 export function HoldingsRegister({
   rows,
-  labels
+  labels,
+  funded = false
 }: {
   rows: RegisterRow[];
   labels: RegisterLabels;
+  /** Cash is available, so the empty state points at the ticket, not funding. */
+  funded?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [assetFilter, setAssetFilter] = useState("all");
@@ -190,7 +195,11 @@ export function HoldingsRegister({
           icon={<Briefcase size={20} />}
           title={labels.emptyTitle}
           body={labels.emptyBody}
-          action={{ label: labels.fundAccount, href: "/client/accounts" }}
+          action={
+            funded
+              ? { label: labels.startTrade, href: "#trade" }
+              : { label: labels.fundAccount, href: "/client/accounts" }
+          }
         />
       </section>
     );

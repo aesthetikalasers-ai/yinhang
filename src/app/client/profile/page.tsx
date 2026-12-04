@@ -86,7 +86,6 @@ export default async function ClientProfilePage() {
       />
       <div className="page-heading">
         <div>
-          <div className="eyebrow">{copy.eyebrow}</div>
           <h1 className="page-title">{copy.title}</h1>
           <p className="page-subtitle">{interpolate(copy.subtitle, { clientNumber: client.clientNumber })}</p>
         </div>

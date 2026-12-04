@@ -42,6 +42,8 @@ export type OverviewCopy = {
   noAccountsTitle: string;
   noAccountsBody: string;
   noPositionsTitle: string;
+  /** Idle note for the unrealised cell, so it does not repeat "no positions". */
+  unrealisedIdle: string;
   noPositionsBody: string;
   openAccount: string;
   goHoldings: string;
@@ -106,6 +108,7 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
     noAccountsTitle: "No accounts yet",
     noAccountsBody: "Open an account to start funding your relationship.",
     noPositionsTitle: "No positions held",
+    unrealisedIdle: "Calculated from reference prices once you hold a position",
     noPositionsBody: "Positions appear after the first trade settles.",
     openAccount: "Open an account",
     goHoldings: "Go to holdings",
@@ -168,6 +171,7 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
     noAccountsTitle: "尚未开立账户",
     noAccountsBody: "开立账户后即可开始入资。",
     noPositionsTitle: "暂无持仓",
+    unrealisedIdle: "建仓后按参考价计算",
     noPositionsBody: "首笔交易结算后，持仓将在此显示。",
     openAccount: "前往开户",
     goHoldings: "前往持仓",
