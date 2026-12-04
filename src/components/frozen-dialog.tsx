@@ -4,6 +4,18 @@ import { useEffect, useRef } from "react";
 import { ShieldAlert } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { BrandLogo } from "@/components/brand-logo";
+import type { Locale } from "@/lib/i18n/messages/en";
+
+export type FrozenDialogLabels = {
+  title: string;
+  lead: string;
+  reason: string;
+  noReason: string;
+  clientNumber: string;
+  frozenOn: string;
+  help: string;
+  signOut: string;
+};
 
 /**
  * Blocking page shown instead of the whole client workspace once an operator
@@ -17,11 +29,15 @@ import { BrandLogo } from "@/components/brand-logo";
 export function FrozenDialog({
   reason,
   clientNumber,
-  frozenAt
+  frozenAt,
+  locale = "en",
+  labels
 }: {
   reason: string | null;
   clientNumber: string;
   frozenAt: string | null;
+  locale?: Locale;
+  labels: FrozenDialogLabels;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -29,8 +45,10 @@ export function FrozenDialog({
     cardRef.current?.focus();
   }, []);
 
+  const tag =
+    locale === "zh" ? "zh-CN" : locale === "ja" ? "ja-JP" : locale === "es" ? "es-ES" : "en-GB";
   const frozenOn = frozenAt
-    ? new Date(frozenAt).toLocaleDateString("en-GB", {
+    ? new Date(frozenAt).toLocaleDateString(tag, {
         day: "2-digit",
         month: "short",
         year: "numeric"
@@ -52,23 +70,23 @@ export function FrozenDialog({
           <BrandLogo height={34} />
         </div>
         <span className="frozen-badge"><ShieldAlert size={22} aria-hidden="true" /></span>
-        <h2 id="frozen-title" className="frozen-title">Account unavailable</h2>
+        <h2 id="frozen-title" className="frozen-title">{labels.title}</h2>
         <p className="frozen-lead">
-          This account has been frozen and cannot be used at present.
+          {labels.lead}
         </p>
         <div className="frozen-reason" id="frozen-reason">
-          <span className="frozen-reason-label">Reason</span>
-          <p>{reason?.trim() ? reason : "No reason was provided."}</p>
+          <span className="frozen-reason-label">{labels.reason}</span>
+          <p>{reason?.trim() ? reason : labels.noReason}</p>
         </div>
         <dl className="frozen-meta">
-          <div><dt>Client number</dt><dd>{clientNumber}</dd></div>
-          {frozenOn && <div><dt>Frozen on</dt><dd>{frozenOn}</dd></div>}
+          <div><dt>{labels.clientNumber}</dt><dd>{clientNumber}</dd></div>
+          {frozenOn && <div><dt>{labels.frozenOn}</dt><dd>{frozenOn}</dd></div>}
         </dl>
         <p className="frozen-help">
-          Contact your relationship manager or the private bank service desk to resolve this.
+          {labels.help}
         </p>
         <div className="frozen-actions">
-          <SignOutButton />
+          <SignOutButton label={labels.signOut} />
         </div>
       </div>
     </div>

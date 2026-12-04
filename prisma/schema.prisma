@@ -1055,7 +1055,7 @@ model AppAccount {
   dateOfBirth        String?  @db.VarChar(20)
   nationality        String?  @db.VarChar(80)
   countryOfResidence String?  @db.VarChar(80)
-  advisor            String?  @db.VarChar(160)
+  supportAgent       String?  @map("support_agent") @db.VarChar(160)
   riskProfile        String?  @db.VarChar(60)
   preferredLanguage  String   @default("English") @db.VarChar(40)
   kycStatus          KycStatus @default(NOT_STARTED)

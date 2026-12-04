@@ -30,7 +30,8 @@ export type SessionUser = {
   dateOfBirth: string | null;
   nationality: string | null;
   countryOfResidence: string | null;
-  advisor: string | null;
+  /** Display name of the dedicated support agent, or null when unassigned. */
+  supportAgent: string | null;
   riskProfile: string | null;
   preferredLanguage: string;
   kycStatus: "not_started" | "pending" | "verified" | "rejected";
@@ -80,7 +81,7 @@ export function toSessionUser(user: StoredUser): SessionUser {
     dateOfBirth: user.dateOfBirth,
     nationality: user.nationality,
     countryOfResidence: user.countryOfResidence,
-    advisor: user.advisor,
+    supportAgent: user.supportAgent,
     riskProfile: user.riskProfile,
     preferredLanguage: user.preferredLanguage,
     kycStatus: user.kycStatus

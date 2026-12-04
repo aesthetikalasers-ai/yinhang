@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { defaultLocale, en, locales } from "./messages/en";
+import { ja } from "./messages/ja";
+import { zh } from "./messages/zh";
+import { es } from "./messages/es";
+import { resolveLocale } from "./index";
+import { clientFor } from "./client-copy";
+import { overviewFor } from "./overview-copy";
+import { profileFor } from "./profile-copy";
+
+describe("locale resolution", () => {
+  it("defaults to English when no choice has been stored", () => {
+    expect(defaultLocale).toBe("en");
+    expect(resolveLocale(undefined)).toBe("en");
+    expect(resolveLocale("")).toBe("en");
+  });
+
+  it("keeps a supported locale and rejects anything else", () => {
+    expect(resolveLocale("zh")).toBe("zh");
+    expect(resolveLocale("ja")).toBe("ja");
+    expect(resolveLocale("es")).toBe("es");
+    expect(resolveLocale("fr")).toBe("en");
+    expect(resolveLocale("EN")).toBe("en");
+  });
+});
+
+describe("dictionary completeness", () => {
+  const expected = Object.keys(en).sort();
+  const dictionaries = { zh, ja, es };
+
+  for (const [locale, dictionary] of Object.entries(dictionaries)) {
+    it(`${locale} defines every English key`, () => {
+      expect(Object.keys(dictionary).sort()).toEqual(expected);
+    });
+  }
+});
+
+describe("client portal copy", () => {
+  for (const locale of locales) {
+    it(`${locale} covers every client copy section`, () => {
+      const copy = clientFor(locale);
+      expect(copy.accounts.title).toBeTruthy();
+      expect(copy.transactions.title).toBeTruthy();
+      expect(copy.notifications.title).toBeTruthy();
+      expect(copy.settings.title).toBeTruthy();
+      expect(overviewFor(locale).totalWealth).toBeTruthy();
+      expect(profileFor(locale).title).toBeTruthy();
+    });
+  }
+
+  it("translates Japanese and Spanish rather than reusing English", () => {
+    expect(clientFor("ja").accounts.title).not.toBe(clientFor("en").accounts.title);
+    expect(clientFor("es").accounts.title).not.toBe(clientFor("en").accounts.title);
+    expect(overviewFor("ja").totalWealth).not.toBe(overviewFor("en").totalWealth);
+    expect(profileFor("es").title).not.toBe(profileFor("en").title);
+  });
+});

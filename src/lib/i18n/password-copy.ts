@@ -75,9 +75,9 @@ const en: PasswordCopy = {
     devHint: "Development mode (no mail provider configured). Use this link:",
     cardTitle: "Send a reset link",
     formHint: "The link works once and expires in 45 minutes.",
-    handoff: "We could not send the email just now. Please contact your advisory team: once they have verified your identity they can issue a one-time reset link from your record.",
+    handoff: "We could not send the email just now. Please contact your dedicated support team: once they have verified your identity they can issue a one-time reset link from your record.",
     contactTitle: "Prefer to speak to someone?",
-    contactBody: "Your advisory team can verify your identity and issue a reset link. Have your client number ready.",
+    contactBody: "Your dedicated support team can verify your identity and issue a reset link. Have your client number ready.",
     contactAction: "Email the desk"
   },
   reset: {
@@ -128,10 +128,10 @@ const zh: PasswordCopy = {
     devHint: "开发模式（未配置邮件服务），请使用此链接：",
     cardTitle: "发送重置链接",
     formHint: "链接 45 分钟内有效，且只能使用一次。",
-    handoff: "邮件暂时无法发送。请联系您的客户顾问团队：核验身份后，顾问可在客户档案中为您签发一次性重置链接。",
+    handoff: "邮件暂时无法发送。请联系您的专属客服团队：核验身份后，客服可在客户档案中为您签发一次性重置链接。",
     contactTitle: "更愿意联系人工？",
-    contactBody: "客户顾问团队可在核验身份后签发重置链接，来电时请准备您的客户编号。",
-    contactAction: "发送邮件给顾问团队"
+    contactBody: "专属客服团队可在核验身份后签发重置链接，来电时请准备您的客户编号。",
+    contactAction: "发送邮件给客服团队"
   },
   reset: {
     title: "设置新密码",

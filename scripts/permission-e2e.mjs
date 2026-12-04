@@ -296,15 +296,15 @@ async function main() {
       String(clientOnAdminSecurity.status)
     );
 
-    // The advisor desk lists every client, so a client cookie must not reach it.
-    const clientOnAdvisors = await fetch(`${base}/admin/advisors`, {
+    // The support desk lists every client, so a client cookie must not reach it.
+    const clientOnSupportDesk = await fetch(`${base}/admin/support-agents`, {
       headers: { cookie: a.cookie },
       redirect: "manual"
     });
     check(
-      "client session cannot open the advisor desk",
-      [302, 303, 307, 308].includes(clientOnAdvisors.status),
-      String(clientOnAdvisors.status)
+      "client session cannot open the support desk",
+      [302, 303, 307, 308].includes(clientOnSupportDesk.status),
+      String(clientOnSupportDesk.status)
     );
 
     const threads = await fetch(`${base}/api/support/threads`, {

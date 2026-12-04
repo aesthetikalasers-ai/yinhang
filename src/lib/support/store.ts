@@ -65,6 +65,8 @@ export type SupportThread = {
   clientId: string;
   clientName: string;
   clientNumber: string;
+  /** Dedicated support agent responsible for this client, when assigned. */
+  supportAgent: string | null;
   lastMessage: string;
   lastMessageAt: string | null;
   messageCount: number;
@@ -227,7 +229,12 @@ export async function withSignedUrls(messages: SupportMessage[]): Promise<Suppor
 }
 
 function summarise(
-  client: { id: string; displayName: string; clientNumber: string },
+  client: {
+    id: string;
+    displayName: string;
+    clientNumber: string;
+    supportAgent: string | null;
+  },
   rows: SupportMessage[]
 ): SupportThread {
   const ordered = sortOldestFirst(rows);
@@ -236,6 +243,7 @@ function summarise(
     clientId: client.id,
     clientName: client.displayName,
     clientNumber: client.clientNumber,
+    supportAgent: client.supportAgent?.trim() || null,
     lastMessage: last?.body || (last?.attachments?.length ? `[${last.attachments.length} attachment(s)]` : ""),
     lastMessageAt: last?.createdAt ?? null,
     messageCount: ordered.length,
@@ -250,17 +258,32 @@ export async function getSupportThread(clientId: string): Promise<SupportThread 
   if (!client) return null;
   const all = await readAll();
   return summarise(
-    { id: client.id, displayName: client.displayName, clientNumber: client.clientNumber },
+    {
+      id: client.id,
+      displayName: client.displayName,
+      clientNumber: client.clientNumber,
+      supportAgent: client.supportAgent
+    },
     all[clientId] ?? []
   );
 }
 
-export async function listSupportThreads(): Promise<SupportThread[]> {
+export async function listSupportThreads(
+  filter?: { supportAgent: string }
+): Promise<SupportThread[]> {
   const [users, all] = await Promise.all([listUsers(), readAll()]);
-  return users
+  const visible = filter
+    ? users.filter((client) => (client.supportAgent?.trim() ?? "") === filter.supportAgent)
+    : users;
+  return visible
     .map((client) =>
       summarise(
-        { id: client.id, displayName: client.displayName, clientNumber: client.clientNumber },
+        {
+          id: client.id,
+          displayName: client.displayName,
+          clientNumber: client.clientNumber,
+          supportAgent: client.supportAgent
+        },
         all[client.id] ?? []
       )
     )

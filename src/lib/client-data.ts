@@ -105,8 +105,8 @@ export const client = {
   relationshipSince: "March 2019",
   riskProfile: "Balanced · 4 of 7",
   baseCurrency: "USD" as Currency,
-  advisor: "Elena Marchetti",
-  advisorInitials: "EM",
+  supportAgent: "Elena Marchetti",
+  supportAgentInitials: "EM",
   valuationDate: today,
   lastLogin: "Current session"
 };
@@ -302,7 +302,7 @@ export const messageThreads = [
 
 export type MessageBody = {
   id: string;
-  from: "advisor" | "client";
+  from: "supportAgent" | "client";
   author: string;
   initials: string;
   sentAt: string;
@@ -313,7 +313,7 @@ export const messageBodies: Record<string, MessageBody[]> = {
   "m-1": [
     {
       id: "m-1-1",
-      from: "advisor",
+      from: "supportAgent",
       author: "Elena Marchetti",
       initials: "EM",
       sentAt: "28 Nov 2025 · 15:04",
@@ -329,7 +329,7 @@ export const messageBodies: Record<string, MessageBody[]> = {
     },
     {
       id: "m-1-3",
-      from: "advisor",
+      from: "supportAgent",
       author: "Elena Marchetti",
       initials: "EM",
       sentAt: "28 Nov 2025 · 16:40",
@@ -339,7 +339,7 @@ export const messageBodies: Record<string, MessageBody[]> = {
   "m-2": [
     {
       id: "m-2-1",
-      from: "advisor",
+      from: "supportAgent",
       author: "Elena Marchetti",
       initials: "EM",
       sentAt: "19 Nov 2025 · 10:12",
@@ -355,7 +355,7 @@ export const messageBodies: Record<string, MessageBody[]> = {
     },
     {
       id: "m-2-3",
-      from: "advisor",
+      from: "supportAgent",
       author: "Elena Marchetti",
       initials: "EM",
       sentAt: "19 Nov 2025 · 15:48",
@@ -367,7 +367,7 @@ export const messageBodies: Record<string, MessageBody[]> = {
 export const profileSections = [
   { title: "Identity", rows: [["Full name", client.displayName], ["Date of birth", "04 Aug 1979"], ["Nationality", "Singapore"], ["Country of residence", "Singapore"]] },
   { title: "Contact", rows: [["Email", client.email], ["Mobile", client.mobile], ["Preferred language", "English"], ["Preferred contact", "Secure message"]] },
-  { title: "Relationship", rows: [["Client number", client.clientNumber], ["Relationship since", client.relationshipSince], ["Advisor", client.advisor], ["Service tier", client.segment]] },
+  { title: "Relationship", rows: [["Client number", client.clientNumber], ["Relationship since", client.relationshipSince], ["Support agent", client.supportAgent], ["Service tier", client.segment]] },
   { title: "Compliance", rows: [["KYC status", "Verified"], ["KYC review due", "18 Feb 2026"], ["Risk profile", client.riskProfile], ["Source of funds", "Documented"]] }
 ];
 

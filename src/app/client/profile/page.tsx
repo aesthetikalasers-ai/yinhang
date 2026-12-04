@@ -25,11 +25,11 @@ const SECTION_ORDER = ["Identity", "Contact", "Compliance", "Relationship"] as c
 const PREFERENCE_ROWS = new Set(["Preferred language", "Preferred contact"]);
 
 /**
- * Risk profile and advisor are not shown on this page. Both are internal
- * relationship attributes rather than client-supplied record data, so they are
- * filtered out here even when the dataset still carries them.
+ * Risk profile is not shown on this page: it is an internal relationship
+ * attribute rather than client-supplied record data. The dedicated support
+ * agent, by contrast, is the client's named contact and is shown.
  */
-const HIDDEN_ROWS = new Set(["Risk profile", "Advisor"]);
+const HIDDEN_ROWS = new Set(["Risk profile"]);
 
 const KYC_LABELS: Record<string, string> = {
   not_started: "Not started",
@@ -44,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ClientProfilePage() {
-  const [{ profileSections, client }, { locale }] = await Promise.all([getClientDataset(), getI18n()]);
+  const [{ profileSections, client }, { locale, t }] = await Promise.all([getClientDataset(), getI18n()]);
   const copy = profileFor(locale);
   const relationship = relationshipLabel(client.relationshipSince, locale);
   const kycLabel = translateProfileValue(KYC_LABELS[client.kycStatus] ?? "Not started", copy);
@@ -82,7 +82,7 @@ export default async function ClientProfilePage() {
   return (
     <AppShell area="client">
       <Breadcrumb
-        items={[{ label: locale === "zh" ? "总览" : "Client portal", href: "/client" }, { label: copy.title }]}
+        items={[{ label: t("nav.overview"), href: "/client" }, { label: copy.title }]}
       />
       <div className="page-heading">
         <div>
@@ -117,10 +117,10 @@ export default async function ClientProfilePage() {
         <p className="profile-todo">
           <ShieldCheck size={13} aria-hidden="true" />
           <span>
-            {steps.length} 项待完成：
+            {interpolate(copy.pendingSteps, { count: steps.length })}
             {steps.map((step, index) => (
               <span key={step.title}>
-                {index > 0 && "、"}
+                {index > 0 && copy.pendingSeparator}
                 {step.href.startsWith("#") ? (
                   <a href={step.href}>{step.title}</a>
                 ) : (
@@ -154,11 +154,11 @@ export default async function ClientProfilePage() {
                     const rule = ruleFor(label);
                     const masked = maskField(label, rawValue);
                     const missing = isMissingValue(masked);
-                    const unassignedAdvisor = label === "Advisor" && !client.advisorAssigned;
+                    const unassignedSupportAgent = label === "Support agent" && !client.supportAgentAssigned;
                     const display =
                       label === "Relationship since"
                         ? relationship
-                        : unassignedAdvisor
+                        : unassignedSupportAgent
                           ? copy.values["Pending assignment"]
                           : label === "Source of funds" && client.kycStatus === "not_started"
                             ? copy.values["To be provided"]
@@ -170,7 +170,7 @@ export default async function ClientProfilePage() {
                       <div key={label} className="profile-record-row">
                         <dt>{fieldLabel}</dt>
                         <dd>
-                          <span className={missing && !unassignedAdvisor ? "profile-missing" : undefined}>
+                          <span className={missing && !unassignedSupportAgent ? "profile-missing" : undefined}>
                             {display}
                           </span>
                           {rule.policy === "readOnly" && (
@@ -181,7 +181,7 @@ export default async function ClientProfilePage() {
                               {copy.actions.managePreferences}
                             </Link>
                           )}
-                          {rule.policy === "changeRequest" && !unassignedAdvisor && (
+                          {rule.policy === "changeRequest" && !unassignedSupportAgent && (
                             <ProfileChangeRequest
                               fieldLabel={fieldLabel}
                               currentValue={display}

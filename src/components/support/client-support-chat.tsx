@@ -73,6 +73,8 @@ function AttachmentList({ files }: { files: SupportAttachment[] }) {
 export function ClientSupportChat({
   initialMessages,
   clientName,
+  supportAgent = null,
+  supportAgentInitials = "CS",
   contextPath,
   contextLabel,
   locale,
@@ -81,6 +83,9 @@ export function ClientSupportChat({
 }: {
   initialMessages: SupportMessage[];
   clientName: string;
+  /** Dedicated support agent assigned to this client, when one exists. */
+  supportAgent?: string | null;
+  supportAgentInitials?: string;
   clientNumber: string;
   contextPath: string;
   contextLabel: string;
@@ -318,10 +323,14 @@ export function ClientSupportChat({
     <section className="panel support-panel">
       <div className="panel-head support-head">
         <div className="support-identity">
-          <span className="avatar support-avatar" aria-hidden="true">RM</span>
+          <span className="avatar support-avatar" aria-hidden="true">{supportAgent ? supportAgentInitials : "CS"}</span>
           <div>
             <h2 className="panel-title">{copy.title}</h2>
-            <p className="section-caption">{copy.subtitle}</p>
+            <p className="section-caption">
+              {supportAgent
+                ? interpolate(copy.dedicated, { name: supportAgent })
+                : copy.dedicatedPending}
+            </p>
           </div>
         </div>
         <div className="support-head-meta">
@@ -346,7 +355,7 @@ export function ClientSupportChat({
                 className={`support-bubble ${message.role === "client" ? "from-client" : "from-operator"}`}
               >
                 <header>
-                  <strong>{message.role === "client" ? copy.you : copy.team}</strong>
+                  <strong>{message.role === "client" ? copy.you : message.authorName || copy.team}</strong>
                   <time dateTime={message.createdAt}>{formatTime(message.createdAt, locale)}</time>
                 </header>
                 {message.body ? <p>{message.body}</p> : null}

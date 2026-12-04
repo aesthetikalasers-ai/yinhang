@@ -161,6 +161,7 @@ Rules:
 
 - Show read/unread state, timestamp, concise content, and relevant destination.
 - Messages are visible only to conversation members.
+- On the operator console, a support agent may open only the clients assigned to them; the all-client view is reserved for a support lead configured with `SUPPORT_OVERSIGHT_EMAILS` (or `ADMIN_EMAIL`, or the first operator account when neither is set). This is enforced by the threads API and every message/read/stream route, not just by the UI.
 - Do not expose admin-only notes or another client's conversation.
 - Empty states should explain how the client will receive future updates.
 

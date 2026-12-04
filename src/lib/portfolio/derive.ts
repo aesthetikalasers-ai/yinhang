@@ -58,7 +58,7 @@ export type PortfolioView = {
   dayChangePct: number;
   allocationRows: AllocationRow[];
   compliance: {
-    advisorAssigned: boolean;
+    supportAgentAssigned: boolean;
     riskAssessed: boolean;
     kycStatus: ClientDataset["client"]["kycStatus"];
   };
@@ -214,7 +214,7 @@ export function buildPortfolioView(dataset: ClientDataset): PortfolioView {
     dayChangePct: dataset.summary.portfolioDayChangePct,
     allocationRows,
     compliance: {
-      advisorAssigned: dataset.client.advisorAssigned,
+      supportAgentAssigned: dataset.client.supportAgentAssigned,
       riskAssessed: dataset.client.riskAssessed,
       kycStatus: dataset.client.kycStatus
     }

@@ -10,6 +10,9 @@ import type { Locale } from "@/lib/i18n/messages/en";
 export type SupportCopy = {
   title: string;
   subtitle: string;
+  /** Names the client's dedicated support agent when one is assigned. */
+  dedicated: string;
+  dedicatedPending: string;
   online: string;
   placeholder: string;
   send: string;
@@ -37,9 +40,11 @@ export type SupportCopy = {
 };
 
 const en: SupportCopy = {
-  title: "Relationship support",
-  subtitle: "A secure conversation with your private banking team.",
-  online: "Your relationship team replies here, usually within one business day.",
+  title: "Dedicated support",
+  subtitle: "A secure conversation with your dedicated support agent.",
+  dedicated: "Your dedicated support agent: {name}",
+  dedicatedPending: "A dedicated support agent will be assigned during onboarding.",
+  online: "Your dedicated support agent replies here, usually within one business day.",
   placeholder: "Write a message…",
   send: "Send",
   sending: "Sending…",
@@ -47,14 +52,14 @@ const en: SupportCopy = {
   failed: "Not delivered",
   retry: "Retry",
   emptyTitle: "No messages yet",
-  emptyBody: "Send the first message. Your relationship team will reply here.",
+  emptyBody: "Send the first message. Your dedicated support agent will reply here.",
   you: "You",
-  team: "Relationship team",
+  team: "Dedicated support",
   unread: "{count} unread",
   loading: "Loading conversation…",
   error: "The conversation could not be loaded. Please try again.",
   offline: "Not connected",
-  entry: "Contact your support team",
+  entry: "Contact your support agent",
   attach: "Attach a file",
   attachHint: "Images or PDF, up to {size} MB each ({max} files maximum).",
   attachRemove: "Remove attachment",
@@ -67,8 +72,10 @@ const en: SupportCopy = {
 
 const zh: SupportCopy = {
   title: "专属客服",
-  subtitle: "与您的私人银行客户顾问团队安全沟通。",
-  online: "客户顾问团队会在此回复，通常在一个工作日内。",
+  subtitle: "与您的专属客服安全沟通。",
+  dedicated: "您的专属客服：{name}",
+  dedicatedPending: "专属客服将在开户后指派，在此之前由客服团队受理您的消息。",
+  online: "您的专属客服会在此回复，通常在一个工作日内。",
   placeholder: "输入消息…",
   send: "发送",
   sending: "发送中…",
@@ -76,9 +83,9 @@ const zh: SupportCopy = {
   failed: "发送失败",
   retry: "重试",
   emptyTitle: "尚无消息",
-  emptyBody: "发送第一条消息，您的客户顾问团队会在此回复。",
+  emptyBody: "发送第一条消息，您的专属客服会在此回复。",
   you: "您",
-  team: "客户顾问团队",
+  team: "专属客服",
   unread: "{count} 条未读",
   loading: "正在加载会话…",
   error: "会话暂时无法加载，请稍后重试。",
@@ -96,8 +103,10 @@ const zh: SupportCopy = {
 
 const ja: SupportCopy = {
   title: "専任サポート",
-  subtitle: "プライベートバンキング担当チームとの安全なやり取り。",
-  online: "担当チームがここで返信します。通常 1 営業日以内です。",
+  subtitle: "専任サポートとの安全なやり取り。",
+  dedicated: "専任サポート：{name}",
+  dedicatedPending: "専任サポートは口座開設後に割り当てられます。",
+  online: "専任サポートがここで返信します。通常 1 営業日以内です。",
   placeholder: "メッセージを入力…",
   send: "送信",
   sending: "送信中…",
@@ -105,9 +114,9 @@ const ja: SupportCopy = {
   failed: "未送信",
   retry: "再試行",
   emptyTitle: "メッセージはありません",
-  emptyBody: "最初のメッセージを送信してください。担当チームがここで返信します。",
+  emptyBody: "最初のメッセージを送信してください。専任サポートがここで返信します。",
   you: "お客さま",
-  team: "担当チーム",
+  team: "専任サポート",
   unread: "{count} 件未読",
   loading: "会話を読み込み中…",
   error: "会話を読み込めませんでした。後ほど再度お試しください。",
@@ -124,9 +133,11 @@ const ja: SupportCopy = {
 };
 
 const es: SupportCopy = {
-  title: "Soporte de relación",
-  subtitle: "Conversación segura con su equipo de banca privada.",
-  online: "Su equipo responde aquí, normalmente en un día laborable.",
+  title: "Soporte dedicado",
+  subtitle: "Conversación segura con su agente de soporte dedicado.",
+  dedicated: "Su agente de soporte dedicado: {name}",
+  dedicatedPending: "Se asignará un agente de soporte dedicado durante la apertura.",
+  online: "Su agente de soporte dedicado responde aquí, normalmente en un día laborable.",
   placeholder: "Escriba un mensaje…",
   send: "Enviar",
   sending: "Enviando…",
@@ -134,9 +145,9 @@ const es: SupportCopy = {
   failed: "No entregado",
   retry: "Reintentar",
   emptyTitle: "Aún no hay mensajes",
-  emptyBody: "Envíe el primer mensaje. Su equipo de relación responderá aquí.",
+  emptyBody: "Envíe el primer mensaje. Su agente de soporte dedicado responderá aquí.",
   you: "Usted",
-  team: "Equipo de relación",
+  team: "Soporte dedicado",
   unread: "{count} sin leer",
   loading: "Cargando conversación…",
   error: "No se pudo cargar la conversación. Inténtelo de nuevo.",

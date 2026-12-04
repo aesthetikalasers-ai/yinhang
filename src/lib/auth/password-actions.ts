@@ -97,7 +97,7 @@ export async function requestPasswordReset(
         targetType: "auth",
         targetId: user.id,
         targetLabel: user.email,
-        detail: "mail not configured; advisor must verify and issue a link"
+        detail: "mail not configured; support agent must verify and issue a link"
       }).catch(() => undefined);
     }
     return { notice: copy.forgot.handoff, handoff: true };
@@ -136,7 +136,7 @@ export async function requestPasswordReset(
         targetType: "auth",
         targetId: user.id,
         targetLabel: user.email,
-        detail: "mail delivery failed; advisor must issue a link"
+        detail: "mail delivery failed; support agent must issue a link"
       }).catch(() => undefined);
       return { notice: copy.forgot.handoff, handoff: true };
     }

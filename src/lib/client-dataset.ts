@@ -28,14 +28,14 @@ export type ClientProfile = {
   relationshipSince: string;
   riskProfile: string;
   baseCurrency: Currency;
-  advisor: string;
-  advisorInitials: string;
+  supportAgent: string;
+  supportAgentInitials: string;
   valuationDate: string;
   lastLogin: string;
   lastLoginAt: string | null;
   /** ISO timestamp of the latest confirmed valuation, or null before the first one. */
   valuationAt: string | null;
-  advisorAssigned: boolean;
+  supportAgentAssigned: boolean;
   riskAssessed: boolean;
   kycStatus: "not_started" | "pending" | "verified" | "rejected";
   /**
@@ -119,12 +119,13 @@ const ASSET_CLASS_META_LABELS = [
 ] as const;
 
 function emptyDataset(user: SessionUser, controls: ClientControls, mfaEnabled = false): ClientDataset {
-  const advisorLabel = user.advisor?.trim() ? user.advisor : "Not assigned";
-  const advisorInitials = user.advisor?.trim()
-    ? user.advisor
-        .trim()
+  const agentName = user.supportAgent?.trim() ?? "";
+  const supportAgentLabel = agentName || "Not assigned";
+  const supportAgentInitials = agentName
+    ? agentName
         .split(/\s+/)
-        .map((part) => part[0])
+        .filter(Boolean)
+        .map((part) => (agentName.includes(" ") ? part[0] : part.slice(0, 2)))
         .join("")
         .slice(0, 2)
         .toUpperCase()
@@ -140,13 +141,13 @@ function emptyDataset(user: SessionUser, controls: ClientControls, mfaEnabled = 
     relationshipSince: user.relationshipSince,
     riskProfile: user.riskProfile?.trim() ? user.riskProfile : "Not assessed",
     baseCurrency: "USD",
-    advisor: advisorLabel,
-    advisorInitials,
+    supportAgent: supportAgentLabel,
+    supportAgentInitials,
     valuationDate: "Not yet valued",
     lastLogin: user.lastLogin,
     lastLoginAt: user.lastLoginAt,
     valuationAt: null,
-    advisorAssigned: Boolean(user.advisor?.trim()),
+    supportAgentAssigned: Boolean(user.supportAgent?.trim()),
     riskAssessed: Boolean(user.riskProfile?.trim()),
     kycStatus: user.kycStatus,
     mfaEnabled,
@@ -220,7 +221,7 @@ function emptyDataset(user: SessionUser, controls: ClientControls, mfaEnabled = 
         rows: [
           ["Client number", user.clientNumber],
           ["Relationship since", user.relationshipSince],
-          ["Advisor", advisorLabel],
+          ["Support agent", supportAgentLabel],
           ["Service tier", client.segment]
         ]
       },

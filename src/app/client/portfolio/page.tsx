@@ -169,7 +169,7 @@ export default async function ClientPortfolioPage() {
     : t("portfolio.kpi.income.unclassified");
 
   // Analytics describe the client's own positions. They are not gated on
-  // verification or an advisor: those are bank-side steps the client cannot
+  // verification or a dedicated support agent: those are bank-side steps the client cannot
   // complete, and hiding their own portfolio was a dead end.
   const showAnalytics = view.hasPositions || valuations.length > 0;
 
@@ -524,9 +524,9 @@ export default async function ClientPortfolioPage() {
           </div>
           <ul className="detail-list">
             <li>
-              <span>{t("portfolio.compliance.advisor")}</span>
-              <strong className={view.compliance.advisorAssigned ? "" : "negative"}>
-                {view.compliance.advisorAssigned ? client.advisor : t("portfolio.compliance.unassigned")}
+              <span>{t("portfolio.compliance.supportAgent")}</span>
+              <strong className={view.compliance.supportAgentAssigned ? "" : "negative"}>
+                {view.compliance.supportAgentAssigned ? client.supportAgent : t("portfolio.compliance.unassigned")}
               </strong>
             </li>
             <li>
@@ -541,8 +541,8 @@ export default async function ClientPortfolioPage() {
             </li>
           </ul>
           <div className="panel-body portfolio-compliance-notes">
-            {!view.compliance.advisorAssigned && (
-              <p className="portfolio-alert"><CircleAlert size={13} aria-hidden="true" /> {t("portfolio.compliance.advisorNotice")}</p>
+            {!view.compliance.supportAgentAssigned && (
+              <p className="portfolio-alert"><CircleAlert size={13} aria-hidden="true" /> {t("portfolio.compliance.supportAgentNotice")}</p>
             )}
             {!view.compliance.riskAssessed && (
               <p className="portfolio-alert"><CircleAlert size={13} aria-hidden="true" /> {t("portfolio.compliance.riskNotice")}</p>

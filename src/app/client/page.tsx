@@ -132,12 +132,8 @@ export default async function ClientOverviewPage() {
             pct: summary.totalWealthChangePct,
             period:
               summary.totalWealthChangePeriod === "net contributions"
-                ? locale === "zh"
-                  ? "净入资"
-                  : "net contributions"
-                : locale === "zh"
-                  ? "本月"
-                  : "this month",
+                ? t("overview.netContributions")
+                : t("overview.thisMonth"),
             positive: summary.totalWealthChange >= 0
           }}
           trend={summary.wealthTrend.length > 1 ? summary.wealthTrend : undefined}
@@ -397,6 +393,12 @@ export default async function ClientOverviewPage() {
               <strong>{relationshipLabel(client.relationshipSince, locale)}</strong>
             </li>
             <li><span>{copy.clientNumber}</span><strong>{client.clientNumber}</strong></li>
+            <li>
+              <span>{copy.supportAgent}</span>
+              <strong className={client.supportAgentAssigned ? "" : "negative"}>
+                {client.supportAgentAssigned ? client.supportAgent : copy.supportAgentPending}
+              </strong>
+            </li>
           </ul>
         </section>
       </div>

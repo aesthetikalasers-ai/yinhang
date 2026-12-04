@@ -19,7 +19,7 @@ const en: Copy = {
   "account.frozen": {
     subject: "Your account services are on hold",
     body:
-      "Hello {name},\n\nAccount services have been temporarily restricted.\nReason: {reason}\n\nPlease contact your relationship manager.\n\n{link}"
+      "Hello {name},\n\nAccount services have been temporarily restricted.\nReason: {reason}\n\nPlease contact your dedicated support agent.\n\n{link}"
   },
   "account.unfrozen": {
     subject: "Your account services are restored",

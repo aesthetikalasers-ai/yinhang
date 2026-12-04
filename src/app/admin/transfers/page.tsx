@@ -55,7 +55,7 @@ export default async function AdminTransfersPage({
         </div>
         <div className="admin-bar-right">
           <Link className="row-action" href="/admin">客户管理</Link>
-          <Link className="row-action" href="/admin/advisors">客户顾问</Link>
+          <Link className="row-action" href="/admin/support-agents">专属客服</Link>
           <Link className="row-action" href="/admin/kyc">身份验证</Link>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
           {dualApprovalEnabled() && <Link className="row-action" href="/admin/approvals">双人复核</Link>}

@@ -50,6 +50,17 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
         reason={user.frozenReason}
         clientNumber={user.clientNumber}
         frozenAt={user.frozenAt}
+        locale={locale}
+        labels={{
+          title: messages["frozen.title"],
+          lead: messages["frozen.lead"],
+          reason: messages["frozen.reason"],
+          noReason: messages["frozen.noReason"],
+          clientNumber: messages["frozen.clientNumber"],
+          frozenOn: messages["frozen.frozenOn"],
+          help: messages["frozen.help"],
+          signOut: messages["action.signOut"]
+        }}
       />
     );
   }

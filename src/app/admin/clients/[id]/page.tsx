@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { findUserById } from "@/lib/auth/store";
+import { listSupportAgents } from "@/lib/support/agents";
 import { getLedger } from "@/lib/ledger/store";
 import { listNotices } from "@/lib/notification/store";
 import { getClientControls } from "@/lib/client-controls/store";
@@ -148,6 +149,13 @@ export default async function AdminClientPage({
     : false;
   const audit = await listAudit({ targetId: user.id, limit: 12 });
   const kyc = await getKycOverview(user.id).catch(() => null);
+  const roster = await listSupportAgents().catch(() => []);
+  const supportAgentNames = [
+    ...new Set([
+      ...roster.map((agent) => agent.name),
+      ...(user.supportAgent?.trim() ? [user.supportAgent.trim()] : [])
+    ])
+  ].sort((a, b) => a.localeCompare(b));
   const unread = notices.filter((notice) => !notice.readAt).length;
   const frozen = user.status === "frozen";
   // An account with no entries has never been funded: this is the moment the
@@ -161,7 +169,7 @@ export default async function AdminClientPage({
           <BrandLockup caption="运营控制台" height={38} />
         </div>
         <div className="admin-bar-right">
-          <Link className="row-action" href="/admin/advisors">客户顾问</Link>
+          <Link className="row-action" href="/admin/support-agents">专属客服</Link>
           <Link className="row-action" href="/admin/kyc">身份验证</Link>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
           <Link className="row-action" href="/admin/transfers">转账审批</Link>
@@ -254,8 +262,13 @@ export default async function AdminClientPage({
                   <input name="countryOfResidence" type="text" defaultValue={user.countryOfResidence ?? ""} maxLength={80} placeholder="未提供" />
                 </label>
                 <label className="profile-field">
-                  <span className="profile-label">客户顾问</span>
-                  <input name="advisor" type="text" defaultValue={user.advisor ?? ""} maxLength={160} placeholder="未分配" />
+                  <span className="profile-label">专属客服</span>
+                  <select name="supportAgent" defaultValue={user.supportAgent ?? ""}>
+                    <option value="">未分配</option>
+                    {supportAgentNames.map((name) => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
+                  </select>
                 </label>
                 <label className="profile-field">
                   <span className="profile-label">风险承受能力</span>

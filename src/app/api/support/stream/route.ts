@@ -1,5 +1,7 @@
+import { findUserById } from "@/lib/auth/store";
 import { getSessionUser } from "@/lib/auth/user";
 import { getOperator } from "@/lib/operator/current";
+import { isClientVisibleToOperator, isSupportOversight } from "@/lib/support/access";
 import {
   getSupportThread,
   listMessages
@@ -27,7 +29,18 @@ export async function GET(request: Request) {
     if (!requestedClientId) {
       return Response.json({ error: "CLIENT_REQUIRED" }, { status: 400 });
     }
-    clientId = requestedClientId;
+
+    const client = await findUserById(requestedClientId);
+    if (!client) {
+      return Response.json({ error: "CLIENT_NOT_FOUND" }, { status: 404 });
+    }
+
+    const oversight = await isSupportOversight(operator);
+    if (!isClientVisibleToOperator(client, operator, oversight)) {
+      return Response.json({ error: "FORBIDDEN" }, { status: 403 });
+    }
+
+    clientId = client.id;
   } else {
     const user = await getSessionUser();
     if (!user) return Response.json({ error: "UNAUTHORIZED" }, { status: 401 });

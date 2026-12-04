@@ -38,7 +38,8 @@ export type StoredUser = {
   dateOfBirth: string | null;
   nationality: string | null;
   countryOfResidence: string | null;
-  advisor: string | null;
+  /** Display name of the dedicated support agent assigned to this client. */
+  supportAgent: string | null;
   riskProfile: string | null;
   preferredLanguage: string;
   kycStatus: KycStatus;
@@ -52,7 +53,7 @@ export type UserProfilePatch = Partial<{
   dateOfBirth: string | null;
   nationality: string | null;
   countryOfResidence: string | null;
-  advisor: string | null;
+  supportAgent: string | null;
   riskProfile: string | null;
   preferredLanguage: string;
   kycStatus: KycStatus;
@@ -75,8 +76,13 @@ function locked<T>(task: () => Promise<T>): Promise<T> {
 
 /** Records written before a feature existed get its default value. */
 function withDefaults(user: StoredUser): StoredUser {
+  // Records created before the advisor→support-agent rename kept the name in
+  // `advisor`. Read it once so an existing deployment keeps its assignments,
+  // then write only the new key.
+  const legacy = user as StoredUser & { advisor?: string | null };
+  const { advisor: legacyAgent, ...rest } = legacy;
   return {
-    ...user,
+    ...rest,
     // Records written before verification existed are treated as verified:
     // otherwise a deploy would lock every existing client out.
     emailVerifiedAt: user.emailVerifiedAt ?? user.createdAt,
@@ -87,7 +93,7 @@ function withDefaults(user: StoredUser): StoredUser {
     dateOfBirth: user.dateOfBirth ?? null,
     nationality: user.nationality ?? null,
     countryOfResidence: user.countryOfResidence ?? null,
-    advisor: user.advisor ?? null,
+    supportAgent: user.supportAgent ?? legacyAgent ?? null,
     riskProfile: user.riskProfile ?? null,
     preferredLanguage: user.preferredLanguage ?? "English",
     kycStatus: user.kycStatus ?? "not_started"
@@ -164,7 +170,7 @@ function fileCreateUser(input: {
       dateOfBirth: null,
       nationality: null,
       countryOfResidence: null,
-      advisor: null,
+      supportAgent: null,
       riskProfile: null,
       preferredLanguage: "English",
       kycStatus: "not_started"

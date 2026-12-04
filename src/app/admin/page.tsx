@@ -36,6 +36,10 @@ export default async function AdminPage({
   const { error, ok, n } = await searchParams;
   const users = [...(await listUsers())].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const frozenCount = users.filter((user) => user.status === "frozen").length;
+  const supportAgentCount = new Set(
+    users.map((user) => user.supportAgent?.trim()).filter((name): name is string => Boolean(name))
+  ).size;
+  const unassignedAgentCount = users.filter((user) => !user.supportAgent?.trim()).length;
   const pendingTransfers = (await listTransferRequests("PENDING")).length;
   const audit = await listAudit({ limit: 8 });
   const kycQueue = isDatabaseConfigured() ? await listKycQueue().catch(() => []) : [];
@@ -55,7 +59,7 @@ export default async function AdminPage({
           >
             {isDatabaseConfigured() ? "数据源 · PostgreSQL" : "数据源 · 临时文件"}
           </Badge>
-          <Link className="row-action" href="/admin/advisors">客户顾问</Link>
+          <Link className="row-action" href="/admin/support-agents">专属客服</Link>
           <Link className="row-action" href="/admin/kyc">
             身份验证{kycPending > 0 ? `（${kycPending}）` : ""}
           </Link>
@@ -95,6 +99,19 @@ export default async function AdminPage({
         <article className="panel kpi-card">
           <span className="kpi-label">正常</span>
           <strong className="kpi-value">{users.length - frozenCount}</strong>
+        </article>
+        <article className="panel kpi-card">
+          <span className="kpi-label">专属客服</span>
+          <strong className="kpi-value">{supportAgentCount}</strong>
+          <span className="kpi-foot">
+            {unassignedAgentCount > 0 ? (
+              <Link className="text-link" href="/admin/support-agents">
+                {unassignedAgentCount} 位客户未分配
+              </Link>
+            ) : (
+              "全部客户已分配"
+            )}
+          </span>
         </article>
         <article className="panel kpi-card">
           <span className="kpi-label">待审批转账</span>
@@ -171,6 +188,7 @@ export default async function AdminPage({
                 <tr>
                   <th>客户</th>
                   <th>客户号</th>
+                  <th>专属客服</th>
                   <th>开户时间</th>
                   <th>状态</th>
                   <th aria-label="操作" />
@@ -186,6 +204,13 @@ export default async function AdminPage({
                         <span className="cell-muted">{user.email}</span>
                       </td>
                       <td>{user.clientNumber}</td>
+                      <td>
+                        {user.supportAgent?.trim() ? (
+                          <Badge variant="positive" size="sm">{user.supportAgent}</Badge>
+                        ) : (
+                          <Link className="row-action" href="/admin/support-agents">未分配</Link>
+                        )}
+                      </td>
                       <td>{shortDate(user.createdAt)}</td>
                       <td>
                         <Badge variant={frozen ? "warning" : "positive"} size="sm">

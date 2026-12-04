@@ -55,12 +55,12 @@ export default async function ClientAccountsPage({
           : copy.typeCredit;
 
   const accountName = (name: string, type: string) =>
-    locale === "zh"
-      ? type === "Current" ? "私人活期账户"
-        : type === "Deposit" ? "定期存款"
-          : type === "Investment" ? "投资账户"
-            : "授信账户"
-      : name;
+    locale === "en"
+      ? name
+      : type === "Current" ? copy.nameCurrent
+        : type === "Deposit" ? copy.nameDeposit
+          : type === "Investment" ? copy.nameInvestment
+            : copy.nameCredit;
 
   const accountOpened = (value: string) => {
     const parsed = new Date(value);

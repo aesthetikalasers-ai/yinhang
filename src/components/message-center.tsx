@@ -14,7 +14,7 @@ export type Thread = {
 
 export type MessageItem = {
   id: string;
-  from: "advisor" | "client";
+  from: "supportAgent" | "client";
   author: string;
   initials: string;
   sentAt: string;

@@ -32,7 +32,7 @@ type Row = {
   dateOfBirth: string | null;
   nationality: string | null;
   countryOfResidence: string | null;
-  advisor: string | null;
+  supportAgent: string | null;
   riskProfile: string | null;
   preferredLanguage: string;
   kycStatus: string;
@@ -77,7 +77,7 @@ function toStored(row: Row): StoredUser {
     dateOfBirth: row.dateOfBirth,
     nationality: row.nationality,
     countryOfResidence: row.countryOfResidence,
-    advisor: row.advisor,
+    supportAgent: row.supportAgent,
     riskProfile: row.riskProfile,
     preferredLanguage: row.preferredLanguage,
     kycStatus: KYC_FROM_DB[row.kycStatus] ?? "not_started"
@@ -209,7 +209,7 @@ export async function updateUserProfile(
       ...(patch.countryOfResidence !== undefined
         ? { countryOfResidence: patch.countryOfResidence }
         : {}),
-      ...(patch.advisor !== undefined ? { advisor: patch.advisor } : {}),
+      ...(patch.supportAgent !== undefined ? { supportAgent: patch.supportAgent } : {}),
       ...(patch.riskProfile !== undefined ? { riskProfile: patch.riskProfile } : {}),
       ...(patch.preferredLanguage !== undefined
         ? { preferredLanguage: patch.preferredLanguage }

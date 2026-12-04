@@ -36,7 +36,8 @@ export type OverviewCopy = {
   riskProfile: string;
   baseCurrency: string;
   relationshipSince: string;
-  advisor: string;
+  /** Dedicated support agent assigned to the client. */
+  supportAgent: string;
   clientNumber: string;
   viewAll: string;
   noAccountsTitle: string;
@@ -51,7 +52,7 @@ export type OverviewCopy = {
   mandateDiscretionary: string;
   mandateAdvisory: string;
   mandateNone: string;
-  advisorPending: string;
+  supportAgentPending: string;
   firstSession: string;
   portfolioPending: string;
   colCurrency: string;
@@ -65,7 +66,7 @@ export type OverviewCopy = {
   colDay: string;
 };
 
-export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
+export const overviewCopy: Record<Locale, OverviewCopy> = {
   en: {
     eyebrow: "Client portal",
     greeting: "Good morning, {name}.",
@@ -102,7 +103,7 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
     riskProfile: "Risk profile",
     baseCurrency: "Base currency",
     relationshipSince: "Relationship since",
-    advisor: "Advisor",
+    supportAgent: "Dedicated support",
     clientNumber: "Client number",
     viewAll: "View all",
     noAccountsTitle: "No accounts yet",
@@ -116,7 +117,7 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
     mandateDiscretionary: "Discretionary mandate",
     mandateAdvisory: "Advisory mandate",
     mandateNone: "Mandate not assigned",
-    advisorPending: "advisor pending assignment",
+    supportAgentPending: "support agent pending assignment",
   firstSession: "first session",
     portfolioPending: "Valuation history pending",
     colCurrency: "Currency",
@@ -160,12 +161,12 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
     noActivityTitle: "暂无资金活动",
     noActivityBody: "账户完成入资后，入资、交易与费用将在此显示。",
     mandateRisk: "委托与风险",
-    mandateRiskCaption: "当前顾问服务参数",
+    mandateRiskCaption: "当前委托与服务参数",
     mandate: "委托类型",
     riskProfile: "风险承受能力",
     baseCurrency: "基准货币",
     relationshipSince: "建立关系时间",
-    advisor: "客户顾问",
+    supportAgent: "专属客服",
     clientNumber: "客户编号",
     viewAll: "查看全部",
     noAccountsTitle: "尚未开立账户",
@@ -179,7 +180,7 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
     mandateDiscretionary: "全权委托",
     mandateAdvisory: "投资顾问",
     mandateNone: "委托类型尚未设定",
-    advisorPending: "待分配客户顾问",
+    supportAgentPending: "待分配专属客服",
   firstSession: "首次登录",
     portfolioPending: "估值序列待生成",
     colCurrency: "币种",
@@ -191,9 +192,135 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
     colValue: "市值",
     colWeight: "权重",
     colDay: "当日"
+  },
+  ja: {
+    eyebrow: "クライアントポータル",
+    greeting: "{name}様、こんにちは。",
+    subtitle: "前回のサインイン {lastSignIn}",
+    totalWealth: "総資産",
+    change: "{period} {amount}（{pct}）",
+    ytd: "年初来リターン",
+    ytdFoot: "確定済みの評価額に基づく",
+    ytdUnavailable: "確定済みの評価履歴はまだありません",
+    invested: "投資残高",
+    investedFoot: "総資産の {pct}%",
+    unitOne: "銘柄",
+    unitMany: "銘柄",
+    unrealised: "評価損益",
+    unrealisedFoot: "取得原価比 · {count} {unit}",
+    performance: "ポートフォリオ実績",
+    performanceCaption: "累積リターン · 年初来 · {range}",
+    performanceEmpty: "評価履歴はまだありません。最初の確定評価後に表示されます。",
+    allocation: "資産配分",
+    allocationCaption: "時価ベースの投資可能ポートフォリオ",
+    allocationEmpty: "保有銘柄はありません。入金・建玉後に資産配分が表示されます。",
+    accounts: "口座",
+    accountsCaption: "口座・通貨別の残高",
+    holdings: "保有銘柄",
+    holdingsCaption: "時価上位の保有銘柄",
+    recent: "最近の取引",
+    recentCaption: "決済済みおよび未決済の取引",
+    allActivity: "すべての取引",
+    noActivityTitle: "取引はまだありません",
+    noActivityBody: "入金後、入出金・取引・手数料がここに表示されます。",
+    mandateRisk: "運用方針とリスク",
+    mandateRiskCaption: "現在の運用方針とサービス設定",
+    mandate: "運用方針",
+    riskProfile: "リスク許容度",
+    baseCurrency: "基準通貨",
+    relationshipSince: "お取引開始",
+    supportAgent: "専任サポート",
+    clientNumber: "お客さま番号",
+    viewAll: "すべて表示",
+    noAccountsTitle: "口座はまだありません",
+    noAccountsBody: "口座を開設して入金を開始してください。",
+    noPositionsTitle: "保有銘柄はありません",
+    unrealisedIdle: "建玉後、参考価格に基づいて計算されます",
+    noPositionsBody: "最初の取引決済後に保有銘柄が表示されます。",
+    openAccount: "口座を開設",
+    goHoldings: "保有銘柄へ",
+    fundAccount: "入金する",
+    mandateDiscretionary: "一任運用",
+    mandateAdvisory: "アドバイザリー運用",
+    mandateNone: "運用方針未設定",
+    supportAgentPending: "専任サポート未割当",
+    firstSession: "初回サインイン",
+    portfolioPending: "評価履歴を生成中",
+    colCurrency: "通貨",
+    colBalance: "残高",
+    colAvailable: "利用可能額",
+    colStatus: "ステータス",
+    colInstrument: "銘柄",
+    colAssetClass: "資産クラス",
+    colValue: "時価",
+    colWeight: "比率",
+    colDay: "当日"
+  },
+  es: {
+    eyebrow: "Portal del cliente",
+    greeting: "Buenos días, {name}.",
+    subtitle: "Último acceso {lastSignIn}",
+    totalWealth: "Patrimonio total",
+    change: "{amount} ({pct}) {period}",
+    ytd: "Rentabilidad anual",
+    ytdFoot: "Basado en valoraciones confirmadas",
+    ytdUnavailable: "Aún no hay historial de valoración confirmado",
+    invested: "Invertido",
+    investedFoot: "{pct}% del patrimonio total",
+    unitOne: "posición",
+    unitMany: "posiciones",
+    unrealised: "Plusvalía no realizada",
+    unrealisedFoot: "Frente al coste de adquisición · {count} {unit}",
+    performance: "Rentabilidad de la cartera",
+    performanceCaption: "Rentabilidad acumulada, año en curso · {range}",
+    performanceEmpty: "Aún no hay historial de valoración. La rentabilidad aparecerá tras la primera valoración confirmada.",
+    allocation: "Asignación de activos",
+    allocationCaption: "Cartera invertible, por valor de mercado",
+    allocationEmpty: "No hay posiciones. La asignación se mostrará cuando la cartera esté financiada.",
+    accounts: "Cuentas",
+    accountsCaption: "Saldos por cuenta y divisa",
+    holdings: "Posiciones",
+    holdingsCaption: "Principales posiciones por valor de mercado",
+    recent: "Operaciones recientes",
+    recentCaption: "Actividad liquidada y pendiente",
+    allActivity: "Toda la actividad",
+    noActivityTitle: "Aún no hay actividad",
+    noActivityBody: "Los ingresos, operaciones y comisiones aparecerán aquí cuando la cuenta esté financiada.",
+    mandateRisk: "Mandato y riesgo",
+    mandateRiskCaption: "Parámetros actuales del mandato y servicio",
+    mandate: "Mandato",
+    riskProfile: "Perfil de riesgo",
+    baseCurrency: "Divisa base",
+    relationshipSince: "Cliente desde",
+    supportAgent: "Soporte dedicado",
+    clientNumber: "Número de cliente",
+    viewAll: "Ver todo",
+    noAccountsTitle: "Aún no hay cuentas",
+    noAccountsBody: "Abra una cuenta para empezar a financiar su relación.",
+    noPositionsTitle: "Sin posiciones",
+    unrealisedIdle: "Se calcula con precios de referencia cuando tenga una posición",
+    noPositionsBody: "Las posiciones aparecen tras liquidarse la primera operación.",
+    openAccount: "Abrir una cuenta",
+    goHoldings: "Ir a posiciones",
+    fundAccount: "Financiar la cuenta",
+    mandateDiscretionary: "Mandato discrecional",
+    mandateAdvisory: "Mandato asesorado",
+    mandateNone: "Mandato no asignado",
+    supportAgentPending: "agente de soporte pendiente de asignación",
+    firstSession: "primer acceso",
+    portfolioPending: "Historial de valoración pendiente",
+    colCurrency: "Divisa",
+    colBalance: "Saldo",
+    colAvailable: "Disponible",
+    colStatus: "Estado",
+    colInstrument: "Instrumento",
+    colAssetClass: "Clase de activo",
+    colValue: "Valor de mercado",
+    colWeight: "Peso",
+    colDay: "Día"
   }
 };
 
 export function overviewFor(locale: Locale): OverviewCopy {
-  return locale === "zh" ? overviewCopy.zh : overviewCopy.en;
+  return overviewCopy[locale] ?? overviewCopy.en;
 }

@@ -47,6 +47,8 @@ export default async function ClientMessagesPage() {
         initialMessages={history}
         clientName={client.displayName}
         clientNumber={client.clientNumber}
+        supportAgent={client.supportAgentAssigned ? client.supportAgent : null}
+        supportAgentInitials={client.supportAgentInitials}
         contextPath="/client/messages"
         contextLabel={copy.title}
         locale={locale}

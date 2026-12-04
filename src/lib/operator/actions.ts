@@ -27,6 +27,7 @@ import { minorToAmount, parseAmountToMinor } from "@/lib/money";
 import { sendClientEvent } from "@/lib/notification/events";
 import { approveTransferRequest, getTransferRequest, rejectTransferRequest } from "@/lib/transfers/store";
 import { requiresDualApproval } from "./approval-policy";
+import { addSupportAgent, listSupportAgents, removeSupportAgent, type SupportAgent } from "@/lib/support/agents";
 import { issueAuthToken } from "@/lib/auth/auth-tokens";
 import { appUrl, mailerConfigured, sendMail } from "@/lib/email/mailer";
 import { maskEmail } from "@/lib/mask";
@@ -380,7 +381,7 @@ export async function issueClientPasswordReset(
     await sendMail({
       to: user.email,
       subject: "重置登录密码 · Mizuho Private Bank",
-      text: `我们收到了重置登录密码的申请。请在 45 分钟内打开以下链接设置新密码；如非本人操作，请忽略本邮件并联系客户顾问团队。
+      text: `我们收到了重置登录密码的申请。请在 45 分钟内打开以下链接设置新密码；如非本人操作，请忽略本邮件并联系专属客服团队。
 
 ${link}`
     });
@@ -425,38 +426,104 @@ function optionalText(formData: FormData, key: string): string | null {
 
 /** Replace a client's profile fields. Empty optional inputs clear the value. */
 /**
- * Advisor assignment from the advisor desk. Only the advisor field changes, so
- * the rest of the client record is untouched by a reassignment.
+ * Dedicated support-agent assignment from the support desk. Only the
+ * `supportAgent` field changes, so a reassignment never touches the rest of the
+ * client record.
  */
-export async function assignAdvisorAction(formData: FormData): Promise<void> {
+export async function assignSupportAgentAction(formData: FormData): Promise<void> {
   const operator = await getOperator();
   if (!operator) redirect("/admin/login");
 
   const userId = String(formData.get("userId") ?? "").trim();
-  const advisor = String(formData.get("advisor") ?? "").trim();
-  if (!userId) redirect("/admin/advisors?error=client");
+  const supportAgent = String(formData.get("supportAgent") ?? "").trim();
+  if (!userId) redirect("/admin/support-agents?error=client");
 
   try {
-    await updateUserProfile(userId, { advisor: advisor || null });
+    await updateUserProfile(userId, { supportAgent: supportAgent || null });
   } catch {
-    redirect("/admin/advisors?error=advisor");
+    redirect("/admin/support-agents?error=supportAgent");
   }
 
   await recordAudit({
     actorId: operator.id,
     actorEmail: operator.email,
     actorName: operator.displayName,
-    action: "client.advisor",
+    action: "client.support_agent",
     targetType: "client",
     targetId: userId,
     targetLabel: userId,
-    detail: advisor ? `advisor → ${advisor}` : "advisor cleared"
+    detail: supportAgent ? `support agent → ${supportAgent}` : "support agent cleared"
   }).catch(() => undefined);
 
-  revalidatePath("/admin/advisors");
+  revalidatePath("/admin/support-agents");
   revalidatePath("/admin");
   revalidatePath(`/admin/clients/${userId}`);
-  redirect("/admin/advisors?ok=advisor");
+  redirect("/admin/support-agents?ok=supportAgent");
+}
+
+/** Add a name to the support-agent roster shown on the assignment desk. */
+export async function addSupportAgentAction(formData: FormData): Promise<void> {
+  const operator = await getOperator();
+  if (!operator) redirect("/admin/login");
+
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) redirect("/admin/support-agents?error=agentName");
+
+  let created: SupportAgent;
+  try {
+    created = await addSupportAgent(name);
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    redirect(`/admin/support-agents?error=${code === "NAME_TAKEN" ? "agentTaken" : "agentName"}`);
+  }
+
+  await recordAudit({
+    actorId: operator.id,
+    actorEmail: operator.email,
+    actorName: operator.displayName,
+    action: "support.agent.add",
+    targetType: "support",
+    targetId: created.id,
+    targetLabel: created.name,
+    detail: "support agent added"
+  }).catch(() => undefined);
+
+  revalidatePath("/admin/support-agents");
+  redirect("/admin/support-agents?ok=agent");
+}
+
+/** Remove an unused roster entry; an agent holding clients must be emptied first. */
+export async function removeSupportAgentAction(formData: FormData): Promise<void> {
+  const operator = await getOperator();
+  if (!operator) redirect("/admin/login");
+
+  const id = String(formData.get("agentId") ?? "").trim();
+  if (!id) redirect("/admin/support-agents?error=agentName");
+
+  const agents = await listSupportAgents();
+  const agent = agents.find((item) => item.id === id);
+  if (!agent) redirect("/admin/support-agents?error=agentName");
+
+  const users = await listUsers();
+  if (users.some((user) => (user.supportAgent?.trim() ?? "") === agent.name)) {
+    redirect("/admin/support-agents?error=agentInUse");
+  }
+
+  await removeSupportAgent(id);
+
+  await recordAudit({
+    actorId: operator.id,
+    actorEmail: operator.email,
+    actorName: operator.displayName,
+    action: "support.agent.remove",
+    targetType: "support",
+    targetId: id,
+    targetLabel: agent.name,
+    detail: "support agent removed"
+  }).catch(() => undefined);
+
+  revalidatePath("/admin/support-agents");
+  redirect("/admin/support-agents?ok=agentRemoved");
 }
 
 export async function updateClientProfile(formData: FormData): Promise<void> {
@@ -479,7 +546,7 @@ export async function updateClientProfile(formData: FormData): Promise<void> {
       dateOfBirth: optionalText(formData, "dateOfBirth"),
       nationality: optionalText(formData, "nationality"),
       countryOfResidence: optionalText(formData, "countryOfResidence"),
-      advisor: optionalText(formData, "advisor"),
+      supportAgent: optionalText(formData, "supportAgent"),
       riskProfile: optionalText(formData, "riskProfile"),
       preferredLanguage: String(formData.get("preferredLanguage") ?? "").trim() || "English"
     });

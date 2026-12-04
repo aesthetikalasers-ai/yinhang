@@ -22,32 +22,73 @@ function formatTime(iso: string | null): string {
 export function AdminSupportInbox({
   initialThreads,
   initialClientId,
-  initialMessages
+  initialMessages,
+  viewerName,
+  canViewAll = false
 }: {
   initialThreads: SupportThread[];
   initialClientId: string | null;
   initialMessages: SupportMessage[];
+  /** Display name of the signed-in operator, used to default to their own clients. */
+  viewerName?: string;
+  /** True for a support lead, who can switch from their own book to the whole desk. */
+  canViewAll?: boolean;
 }) {
   const [threads, setThreads] = useState(initialThreads);
   const [activeId, setActiveId] = useState(initialClientId ?? initialThreads[0]?.clientId ?? "");
   const [messages, setMessages] = useState(initialMessages);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
+  // A lead starts on their own book when they carry clients; an agent's list is
+  // already scoped by the server, so there is nothing to widen.
+  const [scope, setScope] = useState<"mine" | "all">(
+    canViewAll && viewerName && initialThreads.some((thread) => thread.supportAgent === viewerName)
+      ? "mine"
+      : "all"
+  );
+  const [agentFilter, setAgentFilter] = useState("all");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const active = threads.find((thread) => thread.clientId === activeId) ?? null;
+  const agentNames = useMemo(
+    () =>
+      [...new Set(threads.map((thread) => thread.supportAgent).filter((name): name is string => Boolean(name)))].sort(
+        (a, b) => a.localeCompare(b)
+      ),
+    [threads]
+  );
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return threads;
-    return threads.filter((thread) =>
-      [thread.clientName, thread.clientNumber, thread.lastMessage]
+    return threads.filter((thread) => {
+      if (scope === "mine" && canViewAll && viewerName && thread.supportAgent !== viewerName) return false;
+      if (agentFilter === "unassigned" && thread.supportAgent) return false;
+      if (agentFilter !== "all" && agentFilter !== "unassigned" && thread.supportAgent !== agentFilter) {
+        return false;
+      }
+      if (!needle) return true;
+      return [thread.clientName, thread.clientNumber, thread.supportAgent ?? "", thread.lastMessage]
         .join(" ")
         .toLowerCase()
-        .includes(needle)
+        .includes(needle);
+    });
+  }, [threads, query, agentFilter, scope, viewerName, canViewAll]);
+
+  // For a support lead browsing the whole desk, show one section per agent so
+  // the book each colleague carries is visible at a glance. A search or an
+  // explicit agent filter falls back to a flat list.
+  const grouped = useMemo(() => {
+    if (!canViewAll || agentFilter !== "all" || query) return null;
+    const map = new Map<string, SupportThread[]>();
+    for (const thread of filtered) {
+      const key = thread.supportAgent ?? "未分配";
+      map.set(key, [...(map.get(key) ?? []), thread]);
+    }
+    return [...map.entries()].sort(
+      (a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])
     );
-  }, [threads, query]);
+  }, [filtered, canViewAll, agentFilter, query]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -182,6 +223,30 @@ export function AdminSupportInbox({
     }
   };
 
+  const renderThread = (thread: SupportThread) => (
+    <button
+      type="button"
+      className={thread.clientId === activeId ? "support-thread-item active" : "support-thread-item"}
+      aria-current={thread.clientId === activeId ? "true" : undefined}
+      onClick={() => void selectThread(thread.clientId)}
+    >
+      <span className="avatar small" aria-hidden="true">
+        {thread.clientName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
+      </span>
+      <span className="support-thread-copy">
+        <strong>{thread.clientName}</strong>
+        <small>{thread.clientNumber} · 专属客服：{thread.supportAgent ?? "未分配"}</small>
+        <span>{thread.lastMessage || "暂无消息"}</span>
+      </span>
+      <span className="support-thread-meta">
+        <time>{formatTime(thread.lastMessageAt)}</time>
+        {thread.unreadForOperator > 0 && (
+          <span className="thread-badge">{thread.unreadForOperator}</span>
+        )}
+      </span>
+    </button>
+  );
+
   return (
     <div className="support-admin">
       <section className="panel support-thread-list">
@@ -203,37 +268,61 @@ export function AdminSupportInbox({
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
+        {canViewAll && (
+          <label className="support-agent-filter">
+            <span className="visually-hidden">按专属客服筛选</span>
+            <select value={agentFilter} onChange={(event) => setAgentFilter(event.target.value)}>
+              <option value="all">全部专属客服</option>
+              {agentNames.map((name) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
+              <option value="unassigned">未分配</option>
+            </select>
+          </label>
+        )}
+        {canViewAll && viewerName && (
+          <div className="support-scope-toggle" role="group" aria-label="会话范围">
+            <button
+              type="button"
+              className={scope === "mine" ? "active" : undefined}
+              aria-pressed={scope === "mine"}
+              onClick={() => setScope("mine")}
+            >
+              我的客户
+            </button>
+            <button
+              type="button"
+              className={scope === "all" ? "active" : undefined}
+              aria-pressed={scope === "all"}
+              onClick={() => setScope("all")}
+            >
+              全部客户
+            </button>
+          </div>
+        )}
         <ul className="support-thread-items">
           {filtered.length === 0 ? (
             <li className="support-thread-empty">
               <MessageSquare size={16} aria-hidden="true" />
-              <span>没有匹配的会话。</span>
+              <span>
+                {canViewAll
+                  ? "没有匹配的会话。"
+                  : "当前账号还没有分配客户；请联系客服主管在「专属客服」页分配。"}
+              </span>
             </li>
+          ) : grouped ? (
+            grouped.flatMap(([agent, rows]) => [
+              <li key={`group-${agent}`} className="support-thread-group">
+                <span className="support-thread-group-name">{agent}</span>
+                <span className="support-thread-group-count">{rows.length}</span>
+              </li>,
+              ...rows.map((thread) => (
+                <li key={thread.clientId}>{renderThread(thread)}</li>
+              ))
+            ])
           ) : (
             filtered.map((thread) => (
-              <li key={thread.clientId}>
-                <button
-                  type="button"
-                  className={thread.clientId === activeId ? "support-thread-item active" : "support-thread-item"}
-                  aria-current={thread.clientId === activeId ? "true" : undefined}
-                  onClick={() => void selectThread(thread.clientId)}
-                >
-                  <span className="avatar small" aria-hidden="true">
-                    {thread.clientName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
-                  </span>
-                  <span className="support-thread-copy">
-                    <strong>{thread.clientName}</strong>
-                    <small>{thread.clientNumber}</small>
-                    <span>{thread.lastMessage || "暂无消息"}</span>
-                  </span>
-                  <span className="support-thread-meta">
-                    <time>{formatTime(thread.lastMessageAt)}</time>
-                    {thread.unreadForOperator > 0 && (
-                      <span className="thread-badge">{thread.unreadForOperator}</span>
-                    )}
-                  </span>
-                </button>
-              </li>
+              <li key={thread.clientId}>{renderThread(thread)}</li>
             ))
           )}
         </ul>
@@ -255,7 +344,7 @@ export function AdminSupportInbox({
                 </span>
                 <div>
                   <h2 className="panel-title">{active.clientName}</h2>
-                  <p className="section-caption">{active.clientNumber}</p>
+                  <p className="section-caption">{active.clientNumber} · 专属客服：{active.supportAgent ?? "未分配"}</p>
                 </div>
               </div>
               <span className="support-reply-note">

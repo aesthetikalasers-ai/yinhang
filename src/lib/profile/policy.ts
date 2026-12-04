@@ -51,7 +51,7 @@ export const PROFILE_FIELD_RULES: Record<string, ProfileFieldRule> = {
     policy: "readOnly",
     reason: "Bank record"
   },
-  Advisor: { key: "advisor", label: "Advisor", policy: "readOnly", reason: "Relationship assignment" },
+  "Support agent": { key: "supportAgent", label: "Support agent", policy: "readOnly", reason: "Support assignment" },
   "Service tier": { key: "serviceTier", label: "Service tier", policy: "readOnly", reason: "Bank decision" },
   "KYC status": { key: "kycStatus", label: "KYC status", policy: "readOnly", reason: "Compliance decision" },
   "KYC review due": {

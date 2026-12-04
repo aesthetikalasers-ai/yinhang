@@ -4,6 +4,7 @@ import { BrandLockup } from "@/components/brand-logo";
 import { AdminSupportInbox } from "@/components/support/admin-support-inbox";
 import { getOperator } from "@/lib/operator/current";
 import { operatorSignOut } from "@/lib/operator/actions";
+import { isSupportOversight, supportAgentNameFor } from "@/lib/support/access";
 import { listMessages, listSupportThreads, markSupportRead } from "@/lib/support/store";
 
 export const metadata = {
@@ -15,8 +16,15 @@ export default async function AdminMessagesPage() {
   const operator = await getOperator();
   if (!operator) redirect("/admin/login");
 
-  const threads = await listSupportThreads();
-  const initial = threads.find((thread) => thread.messageCount > 0) ?? threads[0] ?? null;
+  const oversight = await isSupportOversight(operator);
+  const threads = await listSupportThreads(
+    oversight ? undefined : { supportAgent: supportAgentNameFor(operator) }
+  );
+  // Each support agent starts with their own clients; a support lead can widen
+  // the view to the whole desk.
+  const mine = threads.filter((thread) => thread.supportAgent === supportAgentNameFor(operator));
+  const pool = oversight && mine.length > 0 ? mine : threads;
+  const initial = pool.find((thread) => thread.messageCount > 0) ?? pool[0] ?? null;
   const initialClientId = initial?.clientId ?? null;
 
   if (initialClientId) await markSupportRead(initialClientId, "operator");
@@ -30,7 +38,7 @@ export default async function AdminMessagesPage() {
         </div>
         <div className="admin-bar-right">
           <Link className="row-action" href="/admin">客户管理</Link>
-          <Link className="row-action" href="/admin/advisors">客户顾问</Link>
+          <Link className="row-action" href="/admin/support-agents">专属客服</Link>
           <Link className="row-action" href="/admin/kyc">身份验证</Link>
           <Link className="row-action" href="/admin/transfers">转账审批</Link>
           <span className="admin-operator">
@@ -57,10 +65,18 @@ export default async function AdminMessagesPage() {
         </span>
       </div>
 
+      {!oversight && (
+        <p className="admin-note">
+          当前账号为专属客服，只显示分配给您的客户会话；未分配的客户仅客服主管可见。
+        </p>
+      )}
+
       <AdminSupportInbox
         initialThreads={threads}
         initialClientId={initialClientId}
         initialMessages={initialMessages}
+        viewerName={operator.displayName}
+        canViewAll={oversight}
       />
     </main>
   );
