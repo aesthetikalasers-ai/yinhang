@@ -23,6 +23,8 @@ export type SessionUser = {
   status: "active" | "frozen";
   frozenReason: string | null;
   frozenAt: string | null;
+  /** Null until the address has been proven by the emailed link. */
+  emailVerifiedAt: string | null;
   /** Profile fields maintained by the operator console. */
   mobile: string | null;
   dateOfBirth: string | null;
@@ -73,6 +75,7 @@ export function toSessionUser(user: StoredUser): SessionUser {
     status: user.status,
     frozenReason: user.frozenReason,
     frozenAt: user.frozenAt,
+    emailVerifiedAt: user.emailVerifiedAt,
     mobile: user.mobile,
     dateOfBirth: user.dateOfBirth,
     nationality: user.nationality,

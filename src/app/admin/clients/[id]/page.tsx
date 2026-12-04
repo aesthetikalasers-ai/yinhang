@@ -11,6 +11,7 @@ import {
   adjustClientBalance,
   freezeClient,
   operatorSignOut,
+  resendClientVerification,
   resetClientMfa,
   sendNotice,
   unfreezeClient,
@@ -96,6 +97,8 @@ const OK_MESSAGES: Record<string, string> = {
   notice: "通知已发送给该客户。",
   kyc: "KYC 审核结果已记录。",
   mfa: "该客户的两步验证已重置。",
+  verifysent: "验证邮件已重新发送，客户点击链接后即完成验证。",
+  verified: "该客户的邮箱此前已验证，无需重发。",
   approval: "该笔调账已提交复核，等待审核确认。"
 };
 
@@ -108,6 +111,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   funds: "扣款金额超过可用余额。",
   balance: "记账失败。",
   notice: "通知需要同时填写标题与正文。",
+  mail: "验证邮件未能发送，请检查邮件服务与 APP_URL 配置后重试。",
   kyc: "KYC 审核失败，请重试。",
   kycnote: "驳回或要求补充材料时必须填写原因。",
   mfa: "两步验证需要数据库后端。",
@@ -125,7 +129,7 @@ export default async function AdminClientPage({
   searchParams
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ok?: string; error?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; warn?: string }>;
 }) {
   const operator = await getOperator();
   if (!operator) redirect("/admin/login");
@@ -134,7 +138,7 @@ export default async function AdminClientPage({
   const user = await findUserById(id);
   if (!user) notFound();
 
-  const { ok, error } = await searchParams;
+  const { ok, error, warn } = await searchParams;
   const ledgerCopy = clientFor("zh").transactions;
   const ledger = await getLedger(user.id);
   const notices = await listNotices(user.id);
@@ -193,6 +197,12 @@ export default async function AdminClientPage({
           <Badge variant={user.emailVerifiedAt ? "positive" : "warning"} size="sm">
             邮箱{user.emailVerifiedAt ? "已验证" : "待验证"}
           </Badge>
+          {!user.emailVerifiedAt && (
+            <form action={resendClientVerification} className="profile-badge-action">
+              <input type="hidden" name="userId" value={user.id} />
+              <button className="row-action" type="submit">重发验证邮件</button>
+            </form>
+          )}
           <Badge variant={mfaActive ? "positive" : "default"} size="sm">
             两步验证{mfaActive ? "已启用" : "未启用"}
           </Badge>
@@ -203,6 +213,11 @@ export default async function AdminClientPage({
 
       {ok && OK_MESSAGES[ok] && <p className="admin-success" role="status">{OK_MESSAGES[ok]}</p>}
       {error && ERROR_MESSAGES[error] && <p className="admin-alert" role="alert">{ERROR_MESSAGES[error]}</p>}
+      {warn === "mail" && (
+        <p className="admin-alert" role="alert">
+          客户已创建，但验证邮件未能发送：请检查邮件服务与 APP_URL 配置，然后用客户档案中的「重发验证邮件」补发。
+        </p>
+      )}
 
         <form action={updateClientProfile}>
           <input type="hidden" name="userId" value={user.id} />

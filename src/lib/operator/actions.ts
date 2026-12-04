@@ -9,8 +9,8 @@ import {
   createUser,
   findUserById,
   listUsers,
-  normalizeEmail,
   setEmailVerified,
+  normalizeEmail,
   setUserActive,
   setUserFrozen,
   updateUserProfile
@@ -39,6 +39,8 @@ import {
   rejectPendingApproval
 } from "./approvals";
 import { getOperator } from "./current";
+import { sendVerificationEmail } from "@/lib/auth/verification";
+import { verifyCopyFor } from "@/lib/i18n/verify-copy";
 import { createOperatorMfaChallenge } from "./mfa-challenge";
 import { hasActiveMfa } from "@/lib/mfa/store";
 import { createOperatorSession, destroyOperatorSession } from "./session";
@@ -173,9 +175,10 @@ export async function unfreezeClient(formData: FormData): Promise<void> {
 /**
  * Open a client account on the client's behalf.
  *
- * Self-registration proves the address by email; here the operator has already
- * met the client, so the record is created verified and the client can sign in
- * straight away. An optional opening deposit is posted in the same step.
+ * The address still has to be proven: the operator may have met the client, but
+ * a mistyped mailbox silently swallows every password reset and statement, so a
+ * verification link goes out and the record stays unverified until it is used.
+ * An optional opening deposit is posted in the same step.
  */
 export async function openClientAccount(formData: FormData): Promise<void> {
   const operator = await getOperator();
@@ -201,8 +204,26 @@ export async function openClientAccount(formData: FormData): Promise<void> {
     redirect(`/admin/clients/new?error=${code === "EMAIL_TAKEN" ? "taken" : "generic"}`);
   }
 
-  // Identity was checked in person, so the address counts as proven.
-  await setEmailVerified(created.id, new Date().toISOString());
+  // With mail configured the address has to be proven like any other sign-up:
+  // the record stays unverified until the client opens the emailed link, and the
+  // desk sees 待验证 in the meantime. Without a mailer there is nothing to prove
+  // the address against, so the in-person check stands — leaving the record
+  // unverified there would be a dead end nobody could resolve.
+  let mailSent = false;
+  if (mailerConfigured()) {
+    try {
+      await sendVerificationEmail(created, verifyCopyFor("zh"), null);
+      mailSent = true;
+    } catch (error) {
+      console.error(
+        "[admin] verification mail failed:",
+        error instanceof Error ? error.message : error
+      );
+    }
+  } else {
+    await setEmailVerified(created.id, new Date().toISOString());
+  }
+
   const account = await ensureClientAccount(created.id);
 
   // Optional opening deposit; errors surface on the client page, never here.
@@ -231,7 +252,44 @@ export async function openClientAccount(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/admin");
-  redirect(`/admin/clients/${created.id}?ok=created`);
+  redirect(`/admin/clients/${created.id}?ok=created${mailSent ? "" : "&warn=mail"}`);
+}
+
+/** Re-issues the verification link for a client whose address is still unproven. */
+export async function resendClientVerification(formData: FormData): Promise<void> {
+  const operator = await getOperator();
+  if (!operator) redirect("/admin/login");
+
+  const userId = String(formData.get("userId") ?? "").trim();
+  if (!userId) redirect("/admin?error=client");
+
+  const user = await findUserById(userId);
+  if (!user) redirect("/admin?error=client");
+  if (user.emailVerifiedAt) redirect(`/admin/clients/${userId}?ok=verified`);
+
+  try {
+    await sendVerificationEmail(user, verifyCopyFor("zh"), null);
+  } catch (error) {
+    console.error(
+      "[admin] verification mail failed:",
+      error instanceof Error ? error.message : error
+    );
+    redirect(`/admin/clients/${userId}?error=mail`);
+  }
+
+  await recordAudit({
+    actorId: operator.id,
+    actorEmail: operator.email,
+    actorName: operator.displayName,
+    action: "client.verification_resent",
+    targetType: "client",
+    targetId: user.id,
+    targetLabel: user.email,
+    detail: "verification link re-issued by the desk"
+  });
+
+  revalidatePath(`/admin/clients/${userId}`);
+  redirect(`/admin/clients/${userId}?ok=verifysent`);
 }
 
 /** Operator escape hatch for a lost authenticator.

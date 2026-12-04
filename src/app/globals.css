@@ -4784,3 +4784,51 @@ table.data-table { font-variant-numeric: tabular-nums; }
   /* Two meta columns leave the third item alone on its row; let it span. */
   .account-hero-meta > div:last-child { grid-column: 1 / -1; }
 }
+
+/* ---------- Unverified email ---------- */
+
+.verify-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  border: 1px solid var(--gold-line);
+  border-radius: 11px;
+  background: var(--gold-tint);
+  padding: 12px 14px;
+  color: var(--gold-ink);
+}
+
+.verify-banner svg { flex: 0 0 auto; margin-top: 2px; }
+
+.verify-banner-body { display: grid; gap: 3px; min-width: 0; }
+
+.verify-banner-body strong {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.verify-banner-body p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.verify-banner-ok { color: var(--forest); font-weight: 600; }
+
+.verify-banner-error { color: var(--negative); }
+
+.verify-banner-link { color: var(--forest); font-size: 11px; }
+
+.verify-banner form { margin-top: 4px; }
+
+/* Resend button in the client-record badge row. */
+.profile-badge-action { display: inline-flex; }
+
+@media (max-width: 760px) {
+  .verify-banner { padding: 12px; }
+  .verify-banner-body strong { font-size: 13px; }
+  .verify-banner-body p { font-size: 12px; }
+  .verify-banner .row-action { min-height: 40px; }
+}

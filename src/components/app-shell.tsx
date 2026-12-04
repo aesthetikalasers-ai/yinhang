@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { getSessionUser } from "@/lib/auth/user";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { bankingFor } from "@/lib/i18n/banking-copy";
+import { verifyCopyFor } from "@/lib/i18n/verify-copy";
 import { getClientControls } from "@/lib/client-controls/store";
 import { getSupportUnread } from "@/lib/support/store";
 import { AppShellChrome } from "./app-shell-chrome";
@@ -28,6 +29,7 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
     getSupportUnread(user.id, "client")
   ]);
   const copy = bankingFor(locale);
+  const verifyCopy = verifyCopyFor(locale);
   const segment =
     controls.segment === "Private Client"
       ? messages["client.segment.private"]
@@ -62,7 +64,10 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
         displayName: user.displayName,
         initials: user.initials,
         clientNumber: user.clientNumber,
-        segment
+        segment,
+        email: user.email,
+        emailUnverified: !user.emailVerifiedAt,
+        verifyCopy
       }}
     >
       {children}

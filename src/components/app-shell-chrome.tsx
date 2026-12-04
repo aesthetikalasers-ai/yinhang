@@ -12,6 +12,8 @@ import { ToastProvider } from "@/components/ui/toast";
 import { SignOutButton } from "@/components/sign-out-button";
 import { BrandLockup } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { VerifyEmailBanner } from "@/components/auth/verify-banner";
+import type { VerifyCopy } from "@/lib/i18n/verify-copy";
 import { segmentLabel } from "@/lib/i18n/segment";
 import { baseCurrency } from "@/lib/client-data";
 import type { Locale, Messages, MessageKey } from "@/lib/i18n/messages/en";
@@ -21,6 +23,10 @@ export type ShellUser = {
   initials: string;
   clientNumber: string;
   segment: string;
+  email: string;
+  /** True until the address is proven by the emailed link. */
+  emailUnverified: boolean;
+  verifyCopy: VerifyCopy;
 };
 
 const clientLinks = [
@@ -204,6 +210,16 @@ export function AppShellChrome({
         <main id="main-content" className="content" tabIndex={-1}>
           {restriction && (
             <div className="restriction-banner" role="status">{restriction}</div>
+          )}
+          {user.emailUnverified && (
+            <VerifyEmailBanner
+              email={user.email}
+              title={user.verifyCopy.title}
+              body={user.verifyCopy.body}
+              actionLabel={user.verifyCopy.resendSubmit}
+              pendingLabel={user.verifyCopy.pending}
+              sentLabel={user.verifyCopy.sent}
+            />
           )}
           {children}
         </main>
