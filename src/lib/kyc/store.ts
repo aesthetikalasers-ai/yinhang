@@ -348,6 +348,8 @@ export type KycQueueEntry = {
   status: KycStatusValue;
   documentCount: number;
   submittedAt: string | null;
+  /** A non-rejected file past its expiry blocks an approval. */
+  expired: boolean;
 };
 
 export async function listKycQueue(): Promise<KycQueueEntry[]> {
@@ -361,11 +363,10 @@ export async function listKycQueue(): Promise<KycQueueEntry[]> {
   if (accounts.length === 0) return [];
 
   const clientIds = accounts.map((account) => account.id);
-  const [documentTally, submissions] = await Promise.all([
-    prisma.appKycDocument.groupBy({
-      by: ["clientId"],
-      where: { clientId: { in: clientIds } },
-      _count: { _all: true }
+  const [documents, submissions] = await Promise.all([
+    prisma.appKycDocument.findMany({
+      where: { clientId: { in: clientIds }, status: { not: "REJECTED" } },
+      select: { clientId: true, expiresAt: true }
     }),
     prisma.appKycEvent.findMany({
       where: { clientId: { in: clientIds }, toStatus: { in: ["SUBMITTED", "UNDER_REVIEW"] } },
@@ -374,7 +375,16 @@ export async function listKycQueue(): Promise<KycQueueEntry[]> {
     })
   ]);
 
-  const documentCount = new Map(documentTally.map((row) => [row.clientId, row._count._all]));
+  // One pass over the documents builds both the count and the expiry flag, so the
+  // queue stays two queries regardless of how many clients are waiting.
+  const now = Date.now();
+  const documentCount = new Map<string, number>();
+  const expired = new Set<string>();
+  for (const document of documents) {
+    documentCount.set(document.clientId, (documentCount.get(document.clientId) ?? 0) + 1);
+    if (document.expiresAt && document.expiresAt.getTime() < now) expired.add(document.clientId);
+  }
+
   // Ordered newest first, so the first hit per client is the latest submission.
   const submittedAt = new Map<string, Date>();
   for (const event of submissions) {
@@ -388,7 +398,8 @@ export async function listKycQueue(): Promise<KycQueueEntry[]> {
     email: account.email,
     status: account.kycStatus as KycStatusValue,
     documentCount: documentCount.get(account.id) ?? 0,
-    submittedAt: submittedAt.get(account.id)?.toISOString() ?? null
+    submittedAt: submittedAt.get(account.id)?.toISOString() ?? null,
+    expired: expired.has(account.id)
   }));
 }
 

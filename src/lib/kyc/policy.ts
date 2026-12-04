@@ -85,6 +85,30 @@ export function canSubmit(
   return { ok: true };
 }
 
+/**
+ * Normalises a stored date of birth into the value an `<input type="date">`
+ * accepts.
+ *
+ * Records already in the database use the US `MM/DD/YYYY` form the portal used
+ * to accept, and an invalid value leaves the input blank — which then fails the
+ * required check and silently blocks the whole form.
+ */
+export function toDateInputValue(value: string | null | undefined): string {
+  const trimmed = (value ?? "").trim();
+  if (!trimmed) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+
+  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
+  if (us) {
+    const [, month, day, year] = us;
+    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  }
+
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toISOString().slice(0, 10);
+}
+
 /** Once the file is with the bank, the client cannot change what was submitted. */
 export function isKycEditable(status: KycStatusValue): boolean {
   return (

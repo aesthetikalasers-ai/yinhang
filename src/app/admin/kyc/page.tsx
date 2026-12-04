@@ -4,8 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { BrandLockup } from "@/components/brand-logo";
 import { Badge } from "@/components/ui/badge";
 import { isDatabaseConfigured } from "@/lib/db";
-import { isDocumentExpired } from "@/lib/kyc/policy";
-import { getKycOverview, listKycQueue } from "@/lib/kyc/store";
+import { listKycQueue } from "@/lib/kyc/store";
 import { reviewKycAction } from "@/lib/kyc/actions";
 import { getOperator } from "@/lib/operator/current";
 import { operatorSignOut } from "@/lib/operator/actions";
@@ -56,15 +55,6 @@ export default async function AdminKycPage({
   // rendering an empty queue that looks like "nobody submitted".
   const queue = isDatabaseConfigured() ? await listKycQueue().catch(() => []) : [];
 
-  // Expired documents block an approval, so flag them before the operator clicks.
-  const withExpiry = await Promise.all(
-    queue.map(async (entry) => {
-      const overview = await getKycOverview(entry.clientId).catch(() => null);
-      const expired = overview?.documents.some((document) => isDocumentExpired(document.expiresAt)) ?? false;
-      return { ...entry, expired };
-    })
-  );
-
   return (
     <main className="admin-shell">
       <header className="admin-bar">
@@ -97,7 +87,7 @@ export default async function AdminKycPage({
         </div>
         <span className="data-status">
           <span className="status-dot" />
-          {withExpiry.length} 位待审核
+          {queue.length} 位待审核
         </span>
       </div>
 
@@ -119,7 +109,7 @@ export default async function AdminKycPage({
           <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
         </div>
 
-        {withExpiry.length === 0 ? (
+        {queue.length === 0 ? (
           <div className="module-empty">
             <p className="empty-title">暂无待审核客户</p>
             <p className="empty-copy">客户在门户提交身份验证材料后，将在此显示。</p>
@@ -138,7 +128,7 @@ export default async function AdminKycPage({
                 </tr>
               </thead>
               <tbody>
-                {withExpiry.map((entry) => (
+                {queue.map((entry) => (
                   <tr key={entry.clientId} className="data-row">
                     <td>
                       <span className="cell-primary">{entry.displayName}</span>

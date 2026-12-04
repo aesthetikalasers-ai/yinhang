@@ -76,7 +76,11 @@ export async function saveKycIdentityAction(
     return { error: code || "KYC_INVALID_STATUS" };
   }
 
+  // The name is shown in the header, the greeting and the profile, so every
+  // page that renders it has to be refreshed, not just the KYC page.
   revalidatePath("/client/kyc");
+  revalidatePath("/client");
+  revalidatePath("/client/profile");
   return { success: "saved" };
 }
 

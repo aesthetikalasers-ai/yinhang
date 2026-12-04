@@ -100,6 +100,7 @@ const en: KycCopy = {
   errors: {
     KYC_NO_DOCUMENTS: "Upload at least one document first.",
     KYC_LOCKED: "Submitted — these details can no longer be changed.",
+    KYC_IDENTITY_REQUIRED: "Fill in all four fields.",
     KYC_MISSING_IDENTITY: "An identity document is required.",
     KYC_MISSING_ADDRESS: "A proof of address is required.",
     KYC_INVALID_STATUS: "This action is not available at the current stage.",
@@ -169,6 +170,7 @@ const zh: KycCopy = {
   errors: {
     KYC_NO_DOCUMENTS: "请先上传至少一份文件。",
     KYC_LOCKED: "已提交，资料不可更改。",
+    KYC_IDENTITY_REQUIRED: "请填写全部四项信息。",
     KYC_MISSING_IDENTITY: "需要一份身份证明。",
     KYC_MISSING_ADDRESS: "需要一份地址证明。",
     KYC_INVALID_STATUS: "当前阶段无法执行该操作。",
@@ -238,6 +240,7 @@ const ja: KycCopy = {
   errors: {
     KYC_NO_DOCUMENTS: "先に書類をアップロードしてください。",
     KYC_LOCKED: "提出済みのため変更できません。",
+    KYC_IDENTITY_REQUIRED: "4 項目すべてを入力してください。",
     KYC_MISSING_IDENTITY: "本人確認書類が必要です。",
     KYC_MISSING_ADDRESS: "住所証明が必要です。",
     KYC_INVALID_STATUS: "現在の段階では実行できません。",
@@ -307,6 +310,7 @@ const es: KycCopy = {
   errors: {
     KYC_NO_DOCUMENTS: "Suba al menos un documento.",
     KYC_LOCKED: "Enviado: estos datos ya no se pueden modificar.",
+    KYC_IDENTITY_REQUIRED: "Rellene los cuatro campos.",
     KYC_MISSING_IDENTITY: "Se requiere un documento de identidad.",
     KYC_MISSING_ADDRESS: "Se requiere un justificante de domicilio.",
     KYC_INVALID_STATUS: "Esta acción no está disponible en esta fase.",

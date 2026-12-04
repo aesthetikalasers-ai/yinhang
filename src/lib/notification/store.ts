@@ -37,6 +37,9 @@ const DATA_FILE = path.join(DATA_DIR, "notifications.json");
 
 let queue: Promise<unknown> = Promise.resolve();
 
+/** Serialises the first-visit notice seed so overlapping renders cannot double-insert. */
+let starterQueue: Promise<unknown> = Promise.resolve();
+
 function locked<T>(task: () => Promise<T>): Promise<T> {
   const run = queue.then(task, task);
   queue = run.then(
@@ -183,23 +186,34 @@ const STARTER_NOTICES: Record<string, { welcome: [string, string]; fraud: [strin
 };
 
 export async function ensureStarterNotices(userId: string, locale: string): Promise<void> {
-  const existing = await listNotices(userId);
-  if (existing.length > 0) return;
+  // Two renders of the same page can overlap; without serialising them both see
+  // an empty list and each inserts a pair, leaving four notices.
+  const run = starterQueue.then(() => seed(), () => seed());
+  starterQueue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
 
-  const copy = STARTER_NOTICES[locale] ?? STARTER_NOTICES.en;
-  // Oldest first, so the welcome sits below the security warning on the page.
-  await createNotices({
-    ownerIds: [userId],
-    title: copy.welcome[0],
-    body: copy.welcome[1],
-    level: "info",
-    createdBy: null
-  });
-  await createNotices({
-    ownerIds: [userId],
-    title: copy.fraud[0],
-    body: copy.fraud[1],
-    level: "warning",
-    createdBy: null
-  });
+  async function seed(): Promise<void> {
+    const existing = await listNotices(userId);
+    if (existing.length > 0) return;
+
+    const copy = STARTER_NOTICES[locale] ?? STARTER_NOTICES.en;
+    // Inserted welcome first, so the security warning (newer) sits on top.
+    await createNotices({
+      ownerIds: [userId],
+      title: copy.welcome[0],
+      body: copy.welcome[1],
+      level: "info",
+      createdBy: null
+    });
+    await createNotices({
+      ownerIds: [userId],
+      title: copy.fraud[0],
+      body: copy.fraud[1],
+      level: "warning",
+      createdBy: null
+    });
+  }
 }

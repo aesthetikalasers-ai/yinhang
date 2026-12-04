@@ -7,7 +7,7 @@ import { KycIdentity, KycSubmit, KycUpload } from "@/components/kyc/kyc-panels";
 import { getSessionUser } from "@/lib/auth/user";
 import { getI18n } from "@/lib/i18n";
 import { kycCopyFor } from "@/lib/i18n/kyc-copy";
-import { canSubmit, isKycEditable, missingRequirements, type KycDocument } from "@/lib/kyc/policy";
+import { canSubmit, isKycEditable, missingRequirements, toDateInputValue, type KycDocument } from "@/lib/kyc/policy";
 import { getKycOverview, type KycOverview } from "@/lib/kyc/store";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -77,16 +77,18 @@ export default async function ClientKycPage() {
           </div>
           <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
         </div>
-        <KycIdentity
-          copy={copy}
-          editable={editable}
-          values={{
-            fullName: user.displayName,
-            dateOfBirth: user.dateOfBirth ?? "",
-            nationality: user.nationality ?? "",
-            countryOfResidence: user.countryOfResidence ?? ""
-          }}
-        />
+        <div className="panel-body">
+          <KycIdentity
+            copy={copy}
+            editable={editable}
+            values={{
+              fullName: user.displayName,
+              dateOfBirth: toDateInputValue(user.dateOfBirth),
+              nationality: user.nationality ?? "",
+              countryOfResidence: user.countryOfResidence ?? ""
+            }}
+          />
+        </div>
       </section>
 
       <div className="settings-columns">
@@ -101,25 +103,20 @@ export default async function ClientKycPage() {
             </div>
           </div>
           <div className="panel-body">
-            {editable ? (
-              <KycUpload copy={copy} />
-            ) : (
-              <p className="footnote">{copy.locked}</p>
-            )}
+            {editable ? <KycUpload copy={copy} /> : null}
           </div>
         </section>
-        <section className="panel">
-          <div className="panel-body">
-            {editable ? (
+        {editable && (
+          <section className="panel">
+            <div className="panel-body">
               <KycSubmit copy={copy} enabled={submitVerdict.ok} />
-            ) : (
-              <p className="footnote">{copy.locked}</p>
-            )}
-          </div>
-        </section>
+            </div>
+          </section>
+        )}
       </div>
 
       {submitted && <p className="form-success" role="status">{copy.submitted}</p>}
+      {!editable && <p className="footnote">{copy.locked}</p>}
 
       <section className="panel table-panel">
         <div className="panel-head">

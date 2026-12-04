@@ -5,8 +5,10 @@ import {
   hasExpiredDocument,
   isDocumentExpired,
   isKycDocumentType,
+  isKycEditable,
   missingRequirements,
   parseDecision,
+  toDateInputValue,
   type KycDocument
 } from "./policy";
 
@@ -104,5 +106,36 @@ describe("document expiry", () => {
     expect(
       hasExpiredDocument([{ status: "UPLOADED", expiresAt: "2020-01-01T00:00:00Z" }], now)
     ).toBe(true);
+  });
+});
+
+describe("date of birth formatting", () => {
+  it("keeps an ISO date as-is", () => {
+    expect(toDateInputValue("1980-05-12")).toBe("1980-05-12");
+  });
+
+  it("converts the US form already stored on older records", () => {
+    // `<input type="date">` silently blanks anything that is not YYYY-MM-DD,
+    // which then fails the required check and blocks the form.
+    expect(toDateInputValue("12/19/1963")).toBe("1963-12-19");
+    expect(toDateInputValue("7/6/1949")).toBe("1949-07-06");
+  });
+
+  it("returns an empty string when there is nothing usable", () => {
+    expect(toDateInputValue(null)).toBe("");
+    expect(toDateInputValue("   ")).toBe("");
+    expect(toDateInputValue("not a date")).toBe("");
+  });
+});
+
+describe("editable window", () => {
+  it("stops edits once the file is with the bank", () => {
+    expect(isKycEditable("NOT_STARTED")).toBe(true);
+    expect(isKycEditable("DRAFT")).toBe(true);
+    expect(isKycEditable("ADDITIONAL_INFORMATION_REQUIRED")).toBe(true);
+    expect(isKycEditable("REJECTED")).toBe(true);
+    expect(isKycEditable("SUBMITTED")).toBe(false);
+    expect(isKycEditable("UNDER_REVIEW")).toBe(false);
+    expect(isKycEditable("APPROVED")).toBe(false);
   });
 });

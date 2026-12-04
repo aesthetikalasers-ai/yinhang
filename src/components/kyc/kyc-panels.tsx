@@ -102,15 +102,12 @@ export function KycIdentity({
 
   if (!editable) {
     return (
-      <div className="panel-body">
-        <ul className="detail-list">
-          <li><span>{copy.fullName}</span><strong>{values.fullName || "—"}</strong></li>
-          <li><span>{copy.dateOfBirth}</span><strong>{values.dateOfBirth || "—"}</strong></li>
-          <li><span>{copy.nationality}</span><strong>{values.nationality || "—"}</strong></li>
-          <li><span>{copy.countryOfResidence}</span><strong>{values.countryOfResidence || "—"}</strong></li>
-        </ul>
-        <p className="footnote">{copy.locked}</p>
-      </div>
+      <ul className="detail-list">
+        <li><span>{copy.fullName}</span><strong>{values.fullName || "—"}</strong></li>
+        <li><span>{copy.dateOfBirth}</span><strong>{values.dateOfBirth || "—"}</strong></li>
+        <li><span>{copy.nationality}</span><strong>{values.nationality || "—"}</strong></li>
+        <li><span>{copy.countryOfResidence}</span><strong>{values.countryOfResidence || "—"}</strong></li>
+      </ul>
     );
   }
 
