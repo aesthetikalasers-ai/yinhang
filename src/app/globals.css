@@ -1388,6 +1388,8 @@ a { color: inherit; text-decoration: none; }
 .status-active { background:#eaf2ea; color:var(--forest-soft); border:1px solid var(--forest-line-soft); }
 
 .status-pending { background:var(--gold-tint); color:var(--warning-text); border:1px solid var(--warning-line); }
+.status-approved { background:var(--forest-tint-strong); color:var(--forest); border:1px solid var(--forest-line); }
+.status-rejected { background:#fdf3ef; color:var(--negative); border:1px solid #e6cfc6; }
 
 .status-inactive { background:#f5f2f1; color:#7a6e68; border:1px solid #ddd8d4; }
 
@@ -2355,7 +2357,7 @@ body:has(> .landing) {
 .frozen-lead {
   margin:0 0 18px;
   color:#a8352a;
-  font-size:11px; line-height:1.7;
+  font-size:12.5px; line-height:1.7;
 }
 
 .frozen-reason {
@@ -2366,14 +2368,14 @@ body:has(> .landing) {
 
 .frozen-reason-label {
   display:block; margin-bottom:5px;
-  color:#b23a2a; font-size:9px; font-weight:700;
+  color:#b23a2a; font-size:10.5px; font-weight:700;
   letter-spacing:.08em; text-transform:uppercase;
 }
 
 .frozen-reason p {
   margin:0;
   color:#a01818;
-  font-size:12px; line-height:1.7; font-weight:600;
+  font-size:13px; line-height:1.7; font-weight:600;
   white-space:pre-wrap; word-break:break-word;
 }
 
@@ -2383,12 +2385,12 @@ body:has(> .landing) {
 }
 
 .frozen-meta div { display:flex; justify-content:space-between; gap:12px; }
-.frozen-meta dt { color:var(--muted-3); font-size:10px; }
-.frozen-meta dd { margin:0; color:var(--text-1); font-size:10px; font-weight:600; font-variant-numeric:tabular-nums; }
+.frozen-meta dt { color:var(--muted); font-size:11.5px; }
+.frozen-meta dd { margin:0; color:var(--text-1); font-size:12.5px; font-weight:600; font-variant-numeric:tabular-nums; }
 
 .frozen-help {
   margin:0 0 18px;
-  color:var(--muted-3); font-size:10px; line-height:1.7;
+  color:var(--muted); font-size:12px; line-height:1.7;
 }
 
 .frozen-actions { display:flex; justify-content:center; }
@@ -4910,6 +4912,10 @@ table.data-table { font-variant-numeric: tabular-nums; }
    Scoped to `.shell` so the operator console keeps its denser layout.
    --------------------------------------------------------------------------- */
 .shell .breadcrumb-item { font-size: 11.5px; }
+.shell .brand-caption { font-size: 10.5px; }
+.shell .nav-label { font-size: 10.5px; }
+.shell .topbar-title { font-size: 12px; }
+.shell .support-thread-empty { font-size: 11.5px; }
 .shell .page-subtitle { color: var(--muted-2); font-size: 14px; }
 .shell .section-caption { color: var(--muted-3); font-size: 12px; }
 .shell .panel-title { font-size: 14px; }
@@ -4925,6 +4931,99 @@ table.data-table { font-variant-numeric: tabular-nums; }
 .shell .account-hero-caption { font-size: 12px; }
 .shell .account-hero-meta dt { font-size: 11.5px; }
 .shell .account-hero-meta dd { font-size: 14px; }
+
+/* Data-dense blocks: headers and captions were the last 9px text on the page. */
+.shell .data-table th { font-size: 11px; }
+.shell .status-badge { font-size: 11px; }
+.shell .module-filter,
+.shell .module-view-row,
+.shell .module-view-chip { font-size: 11px; }
+.shell .chart-axis span,
+.shell .chart-axis-value { font-size: 10.5px; }
+.shell .chart-hint { font-size: 11px; }
+.shell .legend-item { font-size: 11px; }
+.shell .donut-chart-center span { font-size: 10.5px; }
+.shell .weight-cell span { font-size: 10.5px; }
+.shell .activity-main small,
+.shell .account-heading small,
+.shell .account-meta span,
+.shell .notification-body small,
+.shell .thread-body small,
+.shell .setting-body small,
+.shell .session-list small,
+.shell .queue-main small { color: var(--muted-3); font-size: 11.5px; }
+.shell .account-balance-label { font-size: 10.5px; }
+.shell .exposure-value { font-size: 11px; }
+.shell .footnote { color: var(--muted-3); font-size: 11px; }
+.shell .message-bubble header small { font-size: 10.5px; }
+.shell .mono { font-size: 11px; }
+.shell .support-bubble header time,
+.shell .support-bubble-context { font-size: 10.5px; }
+.shell .support-delivery,
+.shell .support-delivery button { font-size: 10.5px; }
+.shell .support-footnote { color: var(--muted-3); font-size: 11px; }
+.shell .support-thread-copy small { font-size: 10.5px; }
+.shell .support-thread-copy span { font-size: 11px; }
+.shell .support-thread-meta time { font-size: 10px; }
+.shell .support-reply-note { font-size: 11px; }
+.shell .support-context { font-size: 11px; }
+.shell .support-context strong { font-size: 11.5px; }
+.shell .mobile-more-link { font-size: 11px; }
+.shell .session-current { font-size: 11px; }
+.landing-footer { font-size: 11px; }
+.shell .product-quote span,
+.shell .shelf-chip { font-size: 11px; }
+.shell .product-shelf-note { color: var(--muted-3); font-size: 11px; }
+.shell .shortcut-detail,
+.shell .summary-label,
+.shell .summary-foot,
+.shell .metric-foot { font-size: 11px; }
+.shell .empty-state-label { font-size: 10.5px; }
+
+/* Small text was also too light: muted-3/4 on white sits near 3:1. One darker
+   quiet tone keeps captions readable without competing with the data. */
+.shell .page-subtitle,
+.shell .section-caption,
+.shell .kpi-foot,
+.shell .empty-copy,
+.shell .cell-muted,
+.shell .detail-list span,
+.shell .panel-note,
+.shell .footnote,
+.shell .product-shelf-note,
+.shell .data-table th,
+.shell .support-footnote,
+.shell .support-reply-note,
+.shell .account-balance-label,
+.shell .chart-axis span,
+.shell .chart-axis-value,
+.shell .legend-item,
+.shell .donut-chart-center span,
+.shell .activity-main small,
+.shell .account-heading small,
+.shell .account-meta span,
+.shell .notification-body small,
+.shell .thread-body small,
+.shell .setting-body small,
+.shell .session-list small,
+.shell .queue-main small,
+.shell .message-bubble header small,
+.shell .support-bubble header time,
+.shell .support-bubble-context,
+.shell .support-delivery,
+.shell .support-thread-copy small,
+.shell .support-thread-meta time,
+.shell .shortcut-detail,
+.shell .summary-label,
+.shell .summary-foot,
+.shell .metric-foot,
+.shell .empty-state-label,
+.shell .module-view-row {
+  color: var(--muted);
+}
+
+.shell .kpi-primary .kpi-foot { color: rgba(255, 255, 255, 0.72); }
+.shell .kpi-primary .kpi-label { color: #a8c4b4; }
 .shell .empty-copy { color: var(--muted-2); font-size: 12.5px; }
 .shell .cell-muted { font-size: 11.5px; }
 .shell .detail-list span { font-size: 11.5px; }

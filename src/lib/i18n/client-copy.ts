@@ -166,6 +166,8 @@ export type ClientCopy = {
     emptyTitle: string;
     emptyBody: string;
     supportLink: string;
+    /** Action label for clearing the unread badge on every notice. */
+    markAllRead: string;
     levelInfo: string;
     levelWarning: string;
     levelCritical: string;
@@ -833,6 +835,7 @@ const enNotifications: ClientCopy["notifications"] = {
   emptyTitle: "No notifications yet",
   emptyBody: "Statement, security and service updates appear here.",
   supportLink: "Contact your support team",
+  markAllRead: "Mark all as read",
   levelInfo: "Service",
   levelWarning: "Warning",
   levelCritical: "Security"
@@ -848,6 +851,7 @@ const zhNotifications: ClientCopy["notifications"] = {
   emptyTitle: "暂无通知",
   emptyBody: "对账单、安全与服务更新将在此显示。",
   supportLink: "联系您的客服团队",
+  markAllRead: "全部标为已读",
   levelInfo: "服务",
   levelWarning: "提醒",
   levelCritical: "安全"
@@ -863,6 +867,7 @@ const jaNotifications: ClientCopy["notifications"] = {
   emptyTitle: "お知らせはまだありません",
   emptyBody: "明細書、セキュリティ、サービスに関する更新がここに表示されます。",
   supportLink: "サポートチームに連絡",
+  markAllRead: "すべて既読にする",
   levelInfo: "サービス",
   levelWarning: "注意",
   levelCritical: "セキュリティ"
@@ -878,6 +883,7 @@ const esNotifications: ClientCopy["notifications"] = {
   emptyTitle: "Aún no hay notificaciones",
   emptyBody: "Las actualizaciones de extractos, seguridad y servicio aparecerán aquí.",
   supportLink: "Contactar con su equipo de soporte",
+  markAllRead: "Marcar todo como leído",
   levelInfo: "Servicio",
   levelWarning: "Aviso",
   levelCritical: "Seguridad"

@@ -53,8 +53,8 @@ export default async function StatementsPage() {
           <div className="panel-head">
             <div>
               <h2 className="panel-title">{copy.listTitle}</h2>
-              <p className="section-caption">{copy.intro}</p>
             </div>
+            <span className="panel-note">{statements.length > 0 ? statements.length : null}</span>
           </div>
           {statements.length === 0 ? (
             <p className="ledger-empty ledger-pad">{copy.empty}</p>

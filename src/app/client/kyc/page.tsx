@@ -53,6 +53,14 @@ export default async function ClientKycPage() {
   const missing = missingRequirements(documents);
   const submitVerdict = canSubmit(overview.status, documents);
   const submitted = overview.status === "UNDER_REVIEW" || overview.status === "SUBMITTED";
+  // The pill used to be amber whatever the outcome; an approved case must not
+  // look like it is still waiting on the bank.
+  const statusTone =
+    overview.status === "APPROVED"
+      ? "status-approved"
+      : overview.status === "REJECTED" || overview.status === "EXPIRED"
+        ? "status-rejected"
+        : "status-pending";
   // Once submitted, the details and files are read-only: what the bank reviews
   // has to be what the client actually sent.
   const editable = isKycEditable(overview.status);
@@ -65,14 +73,13 @@ export default async function ClientKycPage() {
           <h1 className="page-title">{copy.title}</h1>
           <p className="page-subtitle">{copy.intro}</p>
         </div>
-        <span className="status-badge status-pending">{copy.status[overview.status]}</span>
+        <span className={`status-badge ${statusTone}`}>{copy.status[overview.status]}</span>
       </div>
 
       <section className="panel">
         <div className="panel-head">
           <div>
             <h2 className="panel-title">{copy.identityTitle}</h2>
-            <p className="section-caption">{copy.intro}</p>
           </div>
           <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
         </div>
@@ -96,7 +103,7 @@ export default async function ClientKycPage() {
             <div>
               <h2 className="panel-title">{copy.uploadTitle}</h2>
               <p className="section-caption">
-                {copy.identity}：{missing.identity ? "—" : "✓"} · {copy.address}：
+                {copy.identity}: {missing.identity ? "—" : "✓"} · {copy.address}:{" "}
                 {missing.address ? "—" : "✓"}
               </p>
             </div>

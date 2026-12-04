@@ -67,10 +67,12 @@ export default async function ClientTransactionsPage() {
           <h1 className="page-title">{copy.title}</h1>
           <p className="page-subtitle">{copy.subtitle}</p>
         </div>
-        <span className="data-status">
-          <span className="status-dot" />
-          {interpolate(copy.pendingSettlement, { count: pending })}
-        </span>
+        {pending > 0 && (
+          <span className="data-status">
+            <span className="status-dot" />
+            {interpolate(copy.pendingSettlement, { count: pending })}
+          </span>
+        )}
       </div>
 
       {list.length > 0 && (

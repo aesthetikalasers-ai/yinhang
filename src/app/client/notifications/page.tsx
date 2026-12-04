@@ -50,23 +50,27 @@ export default async function ClientNotificationsPage() {
           <h1 className="page-title">{copy.title}</h1>
           <p className="page-subtitle">{copy.subtitle}</p>
         </div>
-        <span className="data-status">
-          <span className="status-dot" />
-          {interpolate(copy.unread, { count: unread })}
-        </span>
+        {unread > 0 && (
+          <span className="data-status">
+            <span className="status-dot" />
+            {interpolate(copy.unread, { count: unread })}
+          </span>
+        )}
       </div>
 
       <section className="panel list-panel">
         <div className="panel-head">
           <div>
             <h2 className="panel-title">{copy.all}</h2>
-            <p className="section-caption">{interpolate(copy.items, { count: notifications.length })}</p>
+            {notifications.length > 0 && (
+              <p className="section-caption">{interpolate(copy.items, { count: notifications.length })}</p>
+            )}
           </div>
           <Link className="text-link" href="/client/messages">{copy.supportLink}</Link>
         </div>
         {unread > 0 && (
           <form className="list-panel-actions" action={markAllNoticesRead}>
-            <button className="module-filter" type="submit">{unread > 1 ? "{count} unread read all" : "{count} unread read all"}</button>
+            <button className="module-filter" type="submit">{copy.markAllRead}</button>
           </form>
         )}
         {notifications.length === 0 ? (

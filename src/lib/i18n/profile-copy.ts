@@ -11,6 +11,8 @@ import type { Locale } from "@/lib/i18n/messages/en";
 export type ProfileCopy = {
   eyebrow: string;
   title: string;
+  /** Heading for the read-only record panel, distinct from the page title. */
+  recordTitle: string;
   subtitle: string;
   clientSince: string;
   /** "{count} items to complete:" shown above the onboarding shortcuts. */
@@ -78,6 +80,7 @@ export type ProfileCopy = {
 const en: ProfileCopy = {
   eyebrow: "Client portal · Profile",
   title: "Profile",
+  recordTitle: "Profile record",
   subtitle: "Identity, contact and service details held for {clientNumber}.",
   clientSince: "Client since {date}",
   pendingSteps: "{count} items to complete:",
@@ -193,6 +196,7 @@ const en: ProfileCopy = {
 const zh: ProfileCopy = {
   eyebrow: "客户门户 · 资料",
   title: "个人资料",
+  recordTitle: "资料记录",
   subtitle: "以下为 {clientNumber} 的身份、联系方式与服务信息。",
   clientSince: "建立关系时间：{date}",
   pendingSteps: "{count} 项待完成：",
@@ -306,6 +310,7 @@ const zh: ProfileCopy = {
 const ja: ProfileCopy = {
   eyebrow: "クライアントポータル · プロフィール",
   title: "プロフィール",
+  recordTitle: "プロフィール記録",
   subtitle: "{clientNumber} のお客さま情報（本人確認・連絡先・サービス内容）。",
   clientSince: "お取引開始 {date}",
   pendingSteps: "{count} 件の未完了項目：",
@@ -421,6 +426,7 @@ const ja: ProfileCopy = {
 const es: ProfileCopy = {
   eyebrow: "Portal del cliente · Perfil",
   title: "Perfil",
+  recordTitle: "Registro del perfil",
   subtitle: "Datos de identidad, contacto y servicio de {clientNumber}.",
   clientSince: "Cliente desde {date}",
   pendingSteps: "{count} elementos pendientes:",
