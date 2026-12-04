@@ -73,6 +73,7 @@ export default async function AdminKycPage({
         </div>
         <div className="admin-bar-right">
           <Link className="row-action" href="/admin">客户管理</Link>
+          <Link className="row-action" href="/admin/advisors">客户顾问</Link>
           <Link className="row-action" href="/admin/transfers">转账审批</Link>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
           {dualApprovalEnabled() && <Link className="row-action" href="/admin/approvals">双人复核</Link>}
@@ -91,7 +92,7 @@ export default async function AdminKycPage({
           <div className="eyebrow">运营控制台 · 身份验证</div>
           <h1 className="page-title">身份验证审核</h1>
           <p className="page-subtitle">
-            客户提交材料后在此排队；也可以直接为客户认证——从「客户管理」进入客户档案，在身份验证区块作出决定。
+            客户提交材料后在此排队，按提交时间排列，最早提交的排在最前。
           </p>
         </div>
         <span className="data-status">
@@ -121,9 +122,7 @@ export default async function AdminKycPage({
         {withExpiry.length === 0 ? (
           <div className="module-empty">
             <p className="empty-title">暂无待审核客户</p>
-            <p className="empty-copy">
-              客户提交材料后会在此显示。如需直接认证，请到「客户管理」打开客户档案，在身份验证区块选择“通过”。
-            </p>
+            <p className="empty-copy">客户在门户提交身份验证材料后，将在此显示。</p>
           </div>
         ) : (
           <div className="table-scroll">

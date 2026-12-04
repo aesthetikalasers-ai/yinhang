@@ -9,6 +9,15 @@ export type KycCopy = {
   identity: string;
   address: string;
   required: string;
+  identityTitle: string;
+  fullName: string;
+  dateOfBirth: string;
+  nationality: string;
+  countryOfResidence: string;
+  saveAction: string;
+  saving: string;
+  saved: string;
+  locked: string;
   uploadTitle: string;
   fileLabel: string;
   typeLabel: string;
@@ -59,6 +68,15 @@ const en: KycCopy = {
   identity: "Identity document",
   address: "Proof of address",
   required: "Required",
+  identityTitle: "Your details",
+  fullName: "Full name",
+  dateOfBirth: "Date of birth",
+  nationality: "Nationality",
+  countryOfResidence: "Country of residence",
+  saveAction: "Save details",
+  saving: "Saving…",
+  saved: "Details saved.",
+  locked: "Submitted — these details can no longer be changed.",
   uploadTitle: "Add a document",
   fileLabel: "File",
   typeLabel: "Document type",
@@ -81,6 +99,7 @@ const en: KycCopy = {
   docStatus: { UPLOADED: "Awaiting review", APPROVED: "Accepted", REJECTED: "Rejected" },
   errors: {
     KYC_NO_DOCUMENTS: "Upload at least one document first.",
+    KYC_LOCKED: "Submitted — these details can no longer be changed.",
     KYC_MISSING_IDENTITY: "An identity document is required.",
     KYC_MISSING_ADDRESS: "A proof of address is required.",
     KYC_INVALID_STATUS: "This action is not available at the current stage.",
@@ -118,6 +137,15 @@ const zh: KycCopy = {
   identity: "身份证明",
   address: "地址证明",
   required: "必需",
+  identityTitle: "身份信息",
+  fullName: "姓名",
+  dateOfBirth: "出生日期",
+  nationality: "国籍",
+  countryOfResidence: "居住国家/地区",
+  saveAction: "保存信息",
+  saving: "保存中…",
+  saved: "信息已保存。",
+  locked: "已提交，资料不可更改。",
   uploadTitle: "添加文件",
   fileLabel: "文件",
   typeLabel: "文件类型",
@@ -140,6 +168,7 @@ const zh: KycCopy = {
   docStatus: { UPLOADED: "待审核", APPROVED: "已接受", REJECTED: "已驳回" },
   errors: {
     KYC_NO_DOCUMENTS: "请先上传至少一份文件。",
+    KYC_LOCKED: "已提交，资料不可更改。",
     KYC_MISSING_IDENTITY: "需要一份身份证明。",
     KYC_MISSING_ADDRESS: "需要一份地址证明。",
     KYC_INVALID_STATUS: "当前阶段无法执行该操作。",
@@ -177,6 +206,15 @@ const ja: KycCopy = {
   identity: "本人確認書類",
   address: "住所証明",
   required: "必須",
+  identityTitle: "お客さま情報",
+  fullName: "氏名",
+  dateOfBirth: "生年月日",
+  nationality: "国籍",
+  countryOfResidence: "居住国・地域",
+  saveAction: "情報を保存",
+  saving: "保存中…",
+  saved: "保存しました。",
+  locked: "提出済みのため変更できません。",
   uploadTitle: "書類を追加",
   fileLabel: "ファイル",
   typeLabel: "書類の種類",
@@ -199,6 +237,7 @@ const ja: KycCopy = {
   docStatus: { UPLOADED: "審査待ち", APPROVED: "承認済み", REJECTED: "却下" },
   errors: {
     KYC_NO_DOCUMENTS: "先に書類をアップロードしてください。",
+    KYC_LOCKED: "提出済みのため変更できません。",
     KYC_MISSING_IDENTITY: "本人確認書類が必要です。",
     KYC_MISSING_ADDRESS: "住所証明が必要です。",
     KYC_INVALID_STATUS: "現在の段階では実行できません。",
@@ -236,6 +275,15 @@ const es: KycCopy = {
   identity: "Documento de identidad",
   address: "Justificante de domicilio",
   required: "Obligatorio",
+  identityTitle: "Sus datos",
+  fullName: "Nombre completo",
+  dateOfBirth: "Fecha de nacimiento",
+  nationality: "Nacionalidad",
+  countryOfResidence: "País de residencia",
+  saveAction: "Guardar datos",
+  saving: "Guardando…",
+  saved: "Datos guardados.",
+  locked: "Enviado: estos datos ya no se pueden modificar.",
   uploadTitle: "Añadir documento",
   fileLabel: "Archivo",
   typeLabel: "Tipo de documento",
@@ -258,6 +306,7 @@ const es: KycCopy = {
   docStatus: { UPLOADED: "Pendiente", APPROVED: "Aceptado", REJECTED: "Rechazado" },
   errors: {
     KYC_NO_DOCUMENTS: "Suba al menos un documento.",
+    KYC_LOCKED: "Enviado: estos datos ya no se pueden modificar.",
     KYC_MISSING_IDENTITY: "Se requiere un documento de identidad.",
     KYC_MISSING_ADDRESS: "Se requiere un justificante de domicilio.",
     KYC_INVALID_STATUS: "Esta acción no está disponible en esta fase.",

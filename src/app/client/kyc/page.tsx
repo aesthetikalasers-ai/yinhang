@@ -3,11 +3,11 @@ import { redirect } from "next/navigation";
 import { ShieldCheck, FileText, Clock } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
-import { KycSubmit, KycUpload } from "@/components/kyc/kyc-panels";
+import { KycIdentity, KycSubmit, KycUpload } from "@/components/kyc/kyc-panels";
 import { getSessionUser } from "@/lib/auth/user";
 import { getI18n } from "@/lib/i18n";
 import { kycCopyFor } from "@/lib/i18n/kyc-copy";
-import { canSubmit, missingRequirements, type KycDocument } from "@/lib/kyc/policy";
+import { canSubmit, isKycEditable, missingRequirements, type KycDocument } from "@/lib/kyc/policy";
 import { getKycOverview, type KycOverview } from "@/lib/kyc/store";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -53,6 +53,9 @@ export default async function ClientKycPage() {
   const missing = missingRequirements(documents);
   const submitVerdict = canSubmit(overview.status, documents);
   const submitted = overview.status === "UNDER_REVIEW" || overview.status === "SUBMITTED";
+  // Once submitted, the details and files are read-only: what the bank reviews
+  // has to be what the client actually sent.
+  const editable = isKycEditable(overview.status);
 
   return (
     <AppShell area="client">
@@ -69,36 +72,49 @@ export default async function ClientKycPage() {
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{copy.required}</h2>
+            <h2 className="panel-title">{copy.identityTitle}</h2>
             <p className="section-caption">{copy.intro}</p>
           </div>
           <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
         </div>
-        <ul className="detail-list">
-          <li>
-            <span>{copy.identity}</span>
-            <strong className={missing.identity ? "negative" : "positive"}>
-              {missing.identity ? "—" : "✓"}
-            </strong>
-          </li>
-          <li>
-            <span>{copy.address}</span>
-            <strong className={missing.address ? "negative" : "positive"}>
-              {missing.address ? "—" : "✓"}
-            </strong>
-          </li>
-        </ul>
+        <KycIdentity
+          copy={copy}
+          editable={editable}
+          values={{
+            fullName: user.displayName,
+            dateOfBirth: user.dateOfBirth ?? "",
+            nationality: user.nationality ?? "",
+            countryOfResidence: user.countryOfResidence ?? ""
+          }}
+        />
       </section>
 
       <div className="settings-columns">
         <section className="panel">
+          <div className="panel-head">
+            <div>
+              <h2 className="panel-title">{copy.uploadTitle}</h2>
+              <p className="section-caption">
+                {copy.identity}：{missing.identity ? "—" : "✓"} · {copy.address}：
+                {missing.address ? "—" : "✓"}
+              </p>
+            </div>
+          </div>
           <div className="panel-body">
-            <KycUpload copy={copy} />
+            {editable ? (
+              <KycUpload copy={copy} />
+            ) : (
+              <p className="footnote">{copy.locked}</p>
+            )}
           </div>
         </section>
         <section className="panel">
           <div className="panel-body">
-            <KycSubmit copy={copy} enabled={submitVerdict.ok} />
+            {editable ? (
+              <KycSubmit copy={copy} enabled={submitVerdict.ok} />
+            ) : (
+              <p className="footnote">{copy.locked}</p>
+            )}
           </div>
         </section>
       </div>

@@ -164,27 +164,10 @@ export default async function ClientPortfolioPage() {
     ? t("portfolio.kpi.income.none")
     : t("portfolio.kpi.income.unclassified");
 
-  // Valuation, performance and allocation describe a mandate that is live.
-  // Until verification, suitability and an advisory mandate are in place the
-  // page shows the onboarding path instead of empty indicators.
-  const showAnalytics = client.kycStatus === "verified" && client.riskAssessed && client.advisorAssigned;
-  const outstanding = [
-    {
-      label: t("portfolio.compliance.kyc"),
-      value: t(KYC_KEYS[client.kycStatus] ?? "portfolio.compliance.kyc.not_started"),
-      done: client.kycStatus === "verified"
-    },
-    {
-      label: t("portfolio.compliance.risk"),
-      value: client.riskAssessed ? client.riskProfile : t("portfolio.compliance.notAssessed"),
-      done: client.riskAssessed
-    },
-    {
-      label: t("portfolio.compliance.advisor"),
-      value: client.advisorAssigned ? client.advisor : t("portfolio.compliance.unassigned"),
-      done: client.advisorAssigned
-    }
-  ];
+  // Analytics describe the client's own positions. They are not gated on
+  // verification or an advisor: those are bank-side steps the client cannot
+  // complete, and hiding their own portfolio was a dead end.
+  const showAnalytics = view.hasPositions || valuations.length > 0;
 
   return (
     <AppShell area="client">
@@ -219,34 +202,6 @@ export default async function ClientPortfolioPage() {
               {state.secondary && (
                 <Link className="row-action muted" href={state.secondary.href}>{state.secondary.label}</Link>
               )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {!showAnalytics && (
-        <section className="panel portfolio-state" role="status">
-          <span className="portfolio-state-icon"><ShieldCheck size={18} aria-hidden="true" /></span>
-          <div className="portfolio-state-body">
-            <h2>{t("portfolio.locked.title")}</h2>
-            <p>{t("portfolio.locked.body")}</p>
-            <ul className="profile-steps">
-              {outstanding.map((item, index) => (
-                <li key={item.label} className="profile-step">
-                  <span className="profile-step-index" aria-hidden="true">{index + 1}</span>
-                  <div className="profile-step-body">
-                    <strong>{item.label}</strong>
-                    <span>{item.value}</span>
-                  </div>
-                  <span className={item.done ? "profile-tag ok" : "profile-tag waiting"}>
-                    {item.done ? "✓" : "…"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="empty-actions">
-              <Link className="row-action" href="/client/profile">{t("portfolio.locked.cta")}</Link>
-              <Link className="row-action muted" href="/client/messages">{t("nav.messages")}</Link>
             </div>
           </div>
         </section>

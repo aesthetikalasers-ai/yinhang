@@ -12,6 +12,7 @@ import {
   canSubmit,
   decisionToStatus,
   hasExpiredDocument,
+  isKycEditable,
   type KycDecision,
   type KycDocument,
   type KycDocumentType,
@@ -91,6 +92,39 @@ function toDocument(row: {
     scanStatus: row.scanStatus as KycDocumentRow["scanStatus"],
     scanNote: row.scanNote
   };
+}
+
+export type KycIdentityInput = {
+  displayName: string;
+  dateOfBirth: string;
+  nationality: string;
+  countryOfResidence: string;
+};
+
+/**
+ * Stores the details the client types in before any document is reviewed.
+ * Refused once the file has left the client's hands, so what the bank reviewed
+ * cannot be swapped afterwards.
+ */
+export async function updateKycIdentity(clientId: string, input: KycIdentityInput): Promise<void> {
+  requireDatabase();
+
+  const account = await prisma.appAccount.findUnique({
+    where: { id: clientId },
+    select: { kycStatus: true }
+  });
+  if (!account) throw new Error("CLIENT_NOT_FOUND");
+  if (!isKycEditable(account.kycStatus as KycStatusValue)) throw new Error("KYC_LOCKED");
+
+  await prisma.appAccount.update({
+    where: { id: clientId },
+    data: {
+      displayName: input.displayName.slice(0, 160),
+      dateOfBirth: input.dateOfBirth.slice(0, 20) || null,
+      nationality: input.nationality.slice(0, 80) || null,
+      countryOfResidence: input.countryOfResidence.slice(0, 80) || null
+    }
+  });
 }
 
 export async function getKycOverview(clientId: string): Promise<KycOverview> {

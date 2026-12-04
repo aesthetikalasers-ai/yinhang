@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, Send } from "lucide-react";
-import { submitKycAction, type KycActionState } from "@/lib/kyc/actions";
+import { submitKycAction, saveKycIdentityAction, type KycActionState } from "@/lib/kyc/actions";
 import { KYC_DOCUMENT_TYPES, type KycDocumentType } from "@/lib/kyc/policy";
 import type { KycCopy } from "@/lib/i18n/kyc-copy";
 
@@ -77,6 +77,71 @@ export function KycUpload({ copy }: { copy: KycCopy }) {
       <button className="primary-action" type="submit" disabled={busy}>
         <Upload size={14} aria-hidden="true" />
         {busy ? copy.uploading : copy.uploadAction}
+      </button>
+    </form>
+  );
+}
+
+/**
+ * The details the client types in themselves. Rendered as a form while the file
+ * is still editable, and as plain rows once it has been submitted.
+ */
+export function KycIdentity({
+  copy,
+  values,
+  editable
+}: {
+  copy: KycCopy;
+  values: { fullName: string; dateOfBirth: string; nationality: string; countryOfResidence: string };
+  editable: boolean;
+}) {
+  const [state, action, pending] = useActionState<KycActionState, FormData>(
+    saveKycIdentityAction,
+    null
+  );
+
+  if (!editable) {
+    return (
+      <div className="panel-body">
+        <ul className="detail-list">
+          <li><span>{copy.fullName}</span><strong>{values.fullName || "—"}</strong></li>
+          <li><span>{copy.dateOfBirth}</span><strong>{values.dateOfBirth || "—"}</strong></li>
+          <li><span>{copy.nationality}</span><strong>{values.nationality || "—"}</strong></li>
+          <li><span>{copy.countryOfResidence}</span><strong>{values.countryOfResidence || "—"}</strong></li>
+        </ul>
+        <p className="footnote">{copy.locked}</p>
+      </div>
+    );
+  }
+
+  return (
+    <form className="signin-form" action={action} noValidate>
+      <label>
+        <span>{copy.fullName}</span>
+        <input name="displayName" type="text" maxLength={160} defaultValue={values.fullName} required />
+      </label>
+      <label>
+        <span>{copy.dateOfBirth}</span>
+        <input name="dateOfBirth" type="date" defaultValue={values.dateOfBirth} required />
+      </label>
+      <label>
+        <span>{copy.nationality}</span>
+        <input name="nationality" type="text" maxLength={80} defaultValue={values.nationality} required />
+      </label>
+      <label>
+        <span>{copy.countryOfResidence}</span>
+        <input
+          name="countryOfResidence"
+          type="text"
+          maxLength={80}
+          defaultValue={values.countryOfResidence}
+          required
+        />
+      </label>
+      {state?.error && <p className="form-error" role="alert">{copy.errors[state.error] ?? state.error}</p>}
+      {state?.success === "saved" && <p className="form-success" role="status">{copy.saved}</p>}
+      <button className="primary-action" type="submit" disabled={pending}>
+        {pending ? copy.saving : copy.saveAction}
       </button>
     </form>
   );

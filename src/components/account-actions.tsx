@@ -249,7 +249,7 @@ export function AccountActions({
               key={beneficiaryId || "manual"}
               name="toClientNumber"
               type="text"
-              placeholder="PB-0000-0000"
+              placeholder="例如 PB-2026-1140"
               maxLength={40}
               autoComplete="off"
               spellCheck={false}

@@ -138,6 +138,7 @@ export default async function AdminClientPage({
           <BrandLockup caption="运营控制台" height={38} />
         </div>
         <div className="admin-bar-right">
+          <Link className="row-action" href="/admin/advisors">客户顾问</Link>
           <Link className="row-action" href="/admin/kyc">身份验证</Link>
           <Link className="row-action" href="/admin/messages">客服会话</Link>
           <Link className="row-action" href="/admin/transfers">转账审批</Link>

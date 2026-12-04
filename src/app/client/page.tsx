@@ -39,12 +39,6 @@ export default async function ClientOverviewPage() {
 
   const now = new Date();
   const range = formatDateRange(new Date(now.getFullYear(), 0, 1), now, locale);
-  const mandate = summary.mandate.toLowerCase().includes("discretionary")
-    ? copy.mandateDiscretionary
-    : summary.mandate.toLowerCase().includes("advis")
-      ? copy.mandateAdvisory
-      : copy.mandateNone;
-  const advisorLine = client.advisorAssigned ? client.advisor : copy.advisorPending;
   const lastSignIn = client.lastLogin === "First session" ? copy.firstSession : client.lastLogin;
 
   const assetLabel = (label: string) => {
@@ -69,11 +63,7 @@ export default async function ClientOverviewPage() {
           <div className="eyebrow">{copy.eyebrow} · {client.segment}</div>
           <h1 className="page-title">{interpolate(copy.greeting, { name: client.displayName.split(" ")[0] })}</h1>
           <p className="page-subtitle">
-            {interpolate(copy.subtitle, {
-              mandate,
-              advisor: advisorLine,
-              lastSignIn,
-            })}
+            {interpolate(copy.subtitle, { lastSignIn })}
           </p>
         </div>
       </div>
@@ -337,11 +327,9 @@ export default async function ClientOverviewPage() {
             <ShieldCheck size={17} className="muted-icon" />
           </div>
           <ul className="detail-list">
-            <li><span>{copy.mandate}</span><strong>{mandate}</strong></li>
             <li><span>{copy.riskProfile}</span><strong>{client.riskProfile}</strong></li>
             <li><span>{copy.baseCurrency}</span><strong>{client.baseCurrency}</strong></li>
             <li><span>{copy.relationshipSince}</span><strong>{client.relationshipSince}</strong></li>
-            <li><span>{copy.advisor}</span><strong>{advisorLine}</strong></li>
             <li><span>{copy.clientNumber}</span><strong>{client.clientNumber}</strong></li>
           </ul>
         </section>

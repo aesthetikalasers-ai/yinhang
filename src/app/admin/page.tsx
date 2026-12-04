@@ -55,6 +55,7 @@ export default async function AdminPage({
           >
             {isDatabaseConfigured() ? "数据源 · PostgreSQL" : "数据源 · 临时文件"}
           </Badge>
+          <Link className="row-action" href="/admin/advisors">客户顾问</Link>
           <Link className="row-action" href="/admin/kyc">
             身份验证{kycPending > 0 ? `（${kycPending}）` : ""}
           </Link>

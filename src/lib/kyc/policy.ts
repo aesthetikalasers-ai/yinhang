@@ -85,6 +85,16 @@ export function canSubmit(
   return { ok: true };
 }
 
+/** Once the file is with the bank, the client cannot change what was submitted. */
+export function isKycEditable(status: KycStatusValue): boolean {
+  return (
+    status === "NOT_STARTED" ||
+    status === "DRAFT" ||
+    status === "ADDITIONAL_INFORMATION_REQUIRED" ||
+    status === "REJECTED"
+  );
+}
+
 export function decisionToStatus(decision: KycDecision): KycStatusValue {
   if (decision === "APPROVE") return "APPROVED";
   if (decision === "REJECT") return "REJECTED";

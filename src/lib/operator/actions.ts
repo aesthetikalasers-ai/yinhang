@@ -276,6 +276,41 @@ function optionalText(formData: FormData, key: string): string | null {
 }
 
 /** Replace a client's profile fields. Empty optional inputs clear the value. */
+/**
+ * Advisor assignment from the advisor desk. Only the advisor field changes, so
+ * the rest of the client record is untouched by a reassignment.
+ */
+export async function assignAdvisorAction(formData: FormData): Promise<void> {
+  const operator = await getOperator();
+  if (!operator) redirect("/admin/login");
+
+  const userId = String(formData.get("userId") ?? "").trim();
+  const advisor = String(formData.get("advisor") ?? "").trim();
+  if (!userId) redirect("/admin/advisors?error=client");
+
+  try {
+    await updateUserProfile(userId, { advisor: advisor || null });
+  } catch {
+    redirect("/admin/advisors?error=advisor");
+  }
+
+  await recordAudit({
+    actorId: operator.id,
+    actorEmail: operator.email,
+    actorName: operator.displayName,
+    action: "client.advisor",
+    targetType: "client",
+    targetId: userId,
+    targetLabel: userId,
+    detail: advisor ? `advisor → ${advisor}` : "advisor cleared"
+  }).catch(() => undefined);
+
+  revalidatePath("/admin/advisors");
+  revalidatePath("/admin");
+  revalidatePath(`/admin/clients/${userId}`);
+  redirect("/admin/advisors?ok=advisor");
+}
+
 export async function updateClientProfile(formData: FormData): Promise<void> {
   const operator = await getOperator();
   if (!operator) redirect("/admin/login");

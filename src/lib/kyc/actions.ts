@@ -17,9 +17,9 @@ import { appUrl, sendMail } from "@/lib/email/mailer";
 import { kycCopyFor } from "@/lib/i18n/kyc-copy";
 import { getOperator } from "@/lib/operator/current";
 import { parseDecision } from "./policy";
-import { reviewKyc, submitKyc } from "./store";
+import { reviewKyc, submitKyc, updateKycIdentity } from "./store";
 
-export type KycActionState = { error?: string; success?: "submitted" } | null;
+export type KycActionState = { error?: string; success?: "submitted" | "saved" } | null;
 
 const LANGUAGE_TO_LOCALE: Record<string, string> = {
   English: "en",
@@ -50,6 +50,34 @@ async function notifyClient(clientId: string, status: string, note: string): Pro
       error instanceof Error ? error.message : error
     );
   });
+}
+
+export async function saveKycIdentityAction(
+  _previous: KycActionState,
+  formData: FormData
+): Promise<KycActionState> {
+  const user = await getSessionUser();
+  if (!user) redirect("/");
+
+  const input = {
+    displayName: String(formData.get("displayName") ?? "").trim(),
+    dateOfBirth: String(formData.get("dateOfBirth") ?? "").trim(),
+    nationality: String(formData.get("nationality") ?? "").trim(),
+    countryOfResidence: String(formData.get("countryOfResidence") ?? "").trim()
+  };
+  if (!input.displayName || !input.dateOfBirth || !input.nationality || !input.countryOfResidence) {
+    return { error: "KYC_IDENTITY_REQUIRED" };
+  }
+
+  try {
+    await updateKycIdentity(user.id, input);
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    return { error: code || "KYC_INVALID_STATUS" };
+  }
+
+  revalidatePath("/client/kyc");
+  return { success: "saved" };
 }
 
 export async function submitKycAction(_previous: KycActionState): Promise<KycActionState> {

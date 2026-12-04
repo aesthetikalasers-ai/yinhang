@@ -130,3 +130,76 @@ export async function markNoticesRead(userId: string, ids: string[]): Promise<vo
   if (databaseEnabled()) return (await dbStore()).markNoticesRead(userId, ids);
   return fileMarkNoticesRead(userId, ids);
 }
+
+/**
+ * Two standing notices every client sees once: a welcome and a fraud warning.
+ *
+ * Seeded on the first visit rather than at registration, so accounts created
+ * before this existed (and accounts opened by an operator) get them too. Once a
+ * client has any notice of their own, nothing is added — the list is never
+ * topped up behind their back.
+ */
+const STARTER_NOTICES: Record<string, { welcome: [string, string]; fraud: [string, string] }> = {
+  zh: {
+    welcome: [
+      "欢迎使用私人银行门户",
+      "您的账户已可在门户中查看。如需入资、转账或投资安排，可通过「消息」随时联系客户关系团队。"
+    ],
+    fraud: [
+      "安全提醒：警惕冒充银行的诈骗",
+      "银行不会通过电话、短信或邮件索要密码、验证码，也不会要求您把资金转入所谓的“安全账户”。遇到可疑联系，请在门户内「消息」中核实。"
+    ]
+  },
+  ja: {
+    welcome: [
+      "プライベートバンキングポータルへようこそ",
+      "お客さまの口座をポータルでご確認いただけます。入金、振込、投資のご相談は「メッセージ」からいつでもご連絡ください。"
+    ],
+    fraud: [
+      "安全のお知らせ：銀行を装った詐欺にご注意ください",
+      "銀行が電話・SMS・メールでパスワードや確認コードをお尋ねすることはありません。また「安全口座」への送金をお願いすることもありません。不審な連絡はポータルの「メッセージ」でご確認ください。"
+    ]
+  },
+  es: {
+    welcome: [
+      "Bienvenido al portal de banca privada",
+      "Sus cuentas ya están disponibles en el portal. Para ingresos, transferencias o inversión, escríbanos desde «Mensajes»."
+    ],
+    fraud: [
+      "Aviso de seguridad: cuidado con el fraude que suplanta al banco",
+      "El banco nunca solicita contraseñas ni códigos por teléfono, SMS o correo, ni pide transferir fondos a una «cuenta segura». Ante cualquier contacto sospechoso, verifíquelo en «Mensajes»."
+    ]
+  },
+  en: {
+    welcome: [
+      "Welcome to the private banking portal",
+      "Your accounts are now available here. For funding, transfers or investment instructions, contact your relationship team through Messages."
+    ],
+    fraud: [
+      "Security notice: beware of bank impersonation scams",
+      "The bank never asks for passwords or codes by phone, text or email, and never asks you to move money to a “safe account”. If something looks suspicious, verify it in Messages."
+    ]
+  }
+};
+
+export async function ensureStarterNotices(userId: string, locale: string): Promise<void> {
+  const existing = await listNotices(userId);
+  if (existing.length > 0) return;
+
+  const copy = STARTER_NOTICES[locale] ?? STARTER_NOTICES.en;
+  // Oldest first, so the welcome sits below the security warning on the page.
+  await createNotices({
+    ownerIds: [userId],
+    title: copy.welcome[0],
+    body: copy.welcome[1],
+    level: "info",
+    createdBy: null
+  });
+  await createNotices({
+    ownerIds: [userId],
+    title: copy.fraud[0],
+    body: copy.fraud[1],
+    level: "warning",
+    createdBy: null
+  });
+}

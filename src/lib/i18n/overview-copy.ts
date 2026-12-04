@@ -67,7 +67,7 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
   en: {
     eyebrow: "Client portal",
     greeting: "Good morning, {name}.",
-    subtitle: "{mandate} · {advisor} · last sign-in {lastSignIn}",
+    subtitle: "Last sign-in {lastSignIn}",
     totalWealth: "Total wealth",
     change: "{amount} ({pct}) {period}",
     ytd: "Year to date",
@@ -129,7 +129,7 @@ export const overviewCopy: Record<"en" | "zh", OverviewCopy> = {
   zh: {
     eyebrow: "客户门户",
     greeting: "{name}，您好。",
-    subtitle: "{mandate} · {advisor} · 上次登录 {lastSignIn}",
+    subtitle: "上次登录 {lastSignIn}",
     totalWealth: "总资产",
     change: "{period} {amount}（{pct}）",
     ytd: "年初至今收益",
