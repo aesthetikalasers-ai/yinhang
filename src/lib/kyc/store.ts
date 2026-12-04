@@ -95,7 +95,6 @@ function toDocument(row: {
 }
 
 export type KycIdentityInput = {
-  displayName: string;
   dateOfBirth: string;
   nationality: string;
   countryOfResidence: string;
@@ -105,6 +104,10 @@ export type KycIdentityInput = {
  * Stores the details the client types in before any document is reviewed.
  * Refused once the file has left the client's hands, so what the bank reviewed
  * cannot be swapped afterwards.
+ *
+ * The account name is deliberately not writable here: it is the name on the
+ * statements and the audit trail, and a client must not be able to rename
+ * themselves while verifying. A legal name change goes through the operator.
  */
 export async function updateKycIdentity(clientId: string, input: KycIdentityInput): Promise<void> {
   requireDatabase();
@@ -119,7 +122,6 @@ export async function updateKycIdentity(clientId: string, input: KycIdentityInpu
   await prisma.appAccount.update({
     where: { id: clientId },
     data: {
-      displayName: input.displayName.slice(0, 160),
       dateOfBirth: input.dateOfBirth.slice(0, 20) || null,
       nationality: input.nationality.slice(0, 80) || null,
       countryOfResidence: input.countryOfResidence.slice(0, 80) || null

@@ -113,9 +113,11 @@ export function KycIdentity({
 
   return (
     <form className="signin-form" action={action} noValidate>
+      {/* Read-only: the name on the statements and audit trail is not something
+          the client edits while verifying. */}
       <label>
         <span>{copy.fullName}</span>
-        <input name="displayName" type="text" maxLength={160} defaultValue={values.fullName} required />
+        <input type="text" value={values.fullName} readOnly disabled />
       </label>
       <label>
         <span>{copy.dateOfBirth}</span>

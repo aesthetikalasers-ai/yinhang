@@ -60,12 +60,11 @@ export async function saveKycIdentityAction(
   if (!user) redirect("/");
 
   const input = {
-    displayName: String(formData.get("displayName") ?? "").trim(),
     dateOfBirth: String(formData.get("dateOfBirth") ?? "").trim(),
     nationality: String(formData.get("nationality") ?? "").trim(),
     countryOfResidence: String(formData.get("countryOfResidence") ?? "").trim()
   };
-  if (!input.displayName || !input.dateOfBirth || !input.nationality || !input.countryOfResidence) {
+  if (!input.dateOfBirth || !input.nationality || !input.countryOfResidence) {
     return { error: "KYC_IDENTITY_REQUIRED" };
   }
 
