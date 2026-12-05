@@ -34,11 +34,23 @@ const PORT = 9333;
 const BASE = process.env.SHOT_BASE ?? "http://127.0.0.1:3432";
 
 const cookie = process.argv[2];
-const pagePath = process.argv[3] ?? "/client/accounts";
+const pagePath = normalizeRoute(process.argv[3] ?? "/client/accounts");
 const outDir = process.argv[4] ?? ".shots";
 if (!cookie) {
   console.error("usage: node scripts/shots.mjs <cookie> [path] [outDir]");
   process.exit(1);
+}
+
+/**
+ * Git Bash rewrites a leading `/` into a Windows install path, so `/client` can
+ * arrive as `C:/Program Files/Git/client`. Recover the route instead of failing
+ * with "invalid URL" — this is the only form of the argument that works from the
+ * shell this project is developed in.
+ */
+function normalizeRoute(value) {
+  const start = value.search(/\/(client|admin|login)(\/|$)/);
+  const route = start >= 0 ? value.slice(start) : value;
+  return route.startsWith("/") ? route : `/${route}`;
 }
 
 const profile = await mkdtemp(join(tmpdir(), "pb-shots-"));
