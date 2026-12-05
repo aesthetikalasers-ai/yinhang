@@ -4,7 +4,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { AlertCircle, Check, FileText, Loader2, MessageSquare, Paperclip, Send, X } from "lucide-react";
+import { AlertCircle, Check, FileText, Loader2, MessageSquare, Paperclip, Send, Sparkles, X } from "lucide-react";
 import { interpolate } from "@/lib/i18n/interpolate";
 import type { SupportCopy } from "@/lib/i18n/support-copy";
 import type { SupportAttachment, SupportMessage } from "@/lib/support/store";
@@ -103,6 +103,7 @@ export function ClientSupportChat({
   const [retryKey, setRetryKey] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const draftRef = useRef<HTMLTextAreaElement>(null);
 
   const unread = useMemo(
     () => messages.filter((message) => message.role === "operator" && !message.readByClientAt).length,
@@ -428,6 +429,30 @@ export function ClientSupportChat({
         <p className="form-error support-attach-error" role="alert">{attachError}</p>
       )}
 
+      {copy.topics.length > 0 && (
+        <div className="support-topics">
+          <span className="support-topics-label">{copy.topicsTitle}</span>
+          <div className="support-topic-chips">
+            {copy.topics.map((topic) => (
+              <button
+                key={topic.label}
+                type="button"
+                className="support-topic"
+                title={copy.topicsCaption}
+                onClick={() => {
+                  // Only fills an empty composer: never overwrite a draft the
+                  // client has already started typing.
+                  setDraft((current) => (current.trim() ? current : topic.text));
+                  draftRef.current?.focus();
+                }}
+              >
+                <Sparkles size={11} aria-hidden="true" />{topic.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <form className="support-composer" onSubmit={submit}>
         {attachmentsEnabled && (
           <>
@@ -454,6 +479,7 @@ export function ClientSupportChat({
         )}
         <textarea
           id="support-draft"
+          ref={draftRef}
           rows={2}
           maxLength={4000}
           aria-label={copy.placeholder}

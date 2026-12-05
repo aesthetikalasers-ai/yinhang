@@ -39,6 +39,22 @@ export type SupportCopy = {
   attachTooMany: string;
   attachUnsupported: string;
   attachments: string;
+
+  /* Relationship panel beside the thread */
+  sideTitle: string;
+  assignedLabel: string;
+  assignedPending: string;
+  slaLabel: string;
+  slaValue: string;
+  secureLabel: string;
+  secureValue: string;
+  hoursLabel: string;
+  hoursValue: string;
+
+  /* Quick topics that prefill the composer */
+  topicsTitle: string;
+  topicsCaption: string;
+  topics: Array<{ label: string; text: string }>;
 };
 
 const en: SupportCopy = {
@@ -70,7 +86,36 @@ const en: SupportCopy = {
   attachTooLarge: "{name} is larger than {size} MB. Please compress it or send a smaller file.",
   attachTooMany: "You can attach up to {max} files to one message.",
   attachUnsupported: "{name} is not a supported format. Send an image (PNG, JPG, WebP) or a PDF.",
-  attachments: "Attachments"
+  attachments: "Attachments",
+  sideTitle: "Your relationship",
+  assignedLabel: "Dedicated support",
+  assignedPending: "Being assigned during onboarding",
+  slaLabel: "Typical reply",
+  slaValue: "Within one business day",
+  secureLabel: "Secure channel",
+  secureValue: "Messages and attachments are visible only to your service team.",
+  hoursLabel: "Service desk",
+  hoursValue: "Monday to Friday, 09:00–18:00 (SGT)",
+  topicsTitle: "Common requests",
+  topicsCaption: "Start from a template — edit it before sending.",
+  topics: [
+    {
+      label: "Identity documents",
+      text: "Hello, could you confirm which identity and address documents you can accept for verification?"
+    },
+    {
+      label: "Funding the account",
+      text: "Hello, I would like to arrange the opening deposit. Please confirm the transfer instructions and reference to use."
+    },
+    {
+      label: "Statements and reports",
+      text: "Hello, please could you send the latest consolidated statement for my account?"
+    },
+    {
+      label: "Account access",
+      text: "Hello, I would like help with my account access and security settings."
+    }
+  ]
 };
 
 const zh: SupportCopy = {
@@ -102,7 +147,36 @@ const zh: SupportCopy = {
   attachTooLarge: "{name} 超过 {size} MB，请压缩后重新上传。",
   attachTooMany: "单条消息最多添加 {max} 个附件。",
   attachUnsupported: "{name} 格式不受支持，请上传图片（PNG、JPG、WebP）或 PDF。",
-  attachments: "附件"
+  attachments: "附件",
+  sideTitle: "您的服务关系",
+  assignedLabel: "专属客服",
+  assignedPending: "开户流程中指派",
+  slaLabel: "回复时效",
+  slaValue: "一个工作日内",
+  secureLabel: "安全通道",
+  secureValue: "消息与附件仅您的服务团队可见。",
+  hoursLabel: "服务时间",
+  hoursValue: "周一至周五 09:00–18:00（新加坡时间）",
+  topicsTitle: "常见事项",
+  topicsCaption: "选择模板后可修改内容再发送。",
+  topics: [
+    {
+      label: "身份证明文件",
+      text: "您好，请确认身份验证可接受的身份证明与地址证明文件类型。"
+    },
+    {
+      label: "账户入资",
+      text: "您好，我想安排开户入资，请提供汇款路径与附言要求。"
+    },
+    {
+      label: "对账单与报表",
+      text: "您好，请发送我账户最新一期的综合对账单。"
+    },
+    {
+      label: "账户与安全",
+      text: "您好，我想咨询账户登录与安全设置方面的问题。"
+    }
+  ]
 };
 
 const ja: SupportCopy = {
@@ -134,7 +208,36 @@ const ja: SupportCopy = {
   attachTooLarge: "{name} は {size} MB を超えています。圧縮して再度アップロードしてください。",
   attachTooMany: "1 通に添付できるファイルは最大 {max} 件です。",
   attachUnsupported: "{name} は未対応の形式です。画像（PNG、JPG、WebP）または PDF をご利用ください。",
-  attachments: "添付ファイル"
+  attachments: "添付ファイル",
+  sideTitle: "お取引のご担当",
+  assignedLabel: "専任サポート",
+  assignedPending: "口座開設時に割り当て",
+  slaLabel: "返信目安",
+  slaValue: "1 営業日以内",
+  secureLabel: "安全な窓口",
+  secureValue: "メッセージと添付ファイルは担当チームのみが閲覧できます。",
+  hoursLabel: "受付時間",
+  hoursValue: "月曜〜金曜 09:00–18:00（シンガポール時間）",
+  topicsTitle: "よくあるご相談",
+  topicsCaption: "ひな形を選び、必要に応じて編集してから送信してください。",
+  topics: [
+    {
+      label: "本人確認書類",
+      text: "本人確認で受付可能な本人確認書類と住所証明について教えてください。"
+    },
+    {
+      label: "口座への入金",
+      text: "開設時の入金を手配したいです。振込先と照会番号をご案内ください。"
+    },
+    {
+      label: "報告書・明細",
+      text: "最新の総合報告書を送付していただけますか。"
+    },
+    {
+      label: "口座とセキュリティ",
+      text: "口座へのログインとセキュリティ設定について相談したいです。"
+    }
+  ]
 };
 
 const es: SupportCopy = {
@@ -166,7 +269,36 @@ const es: SupportCopy = {
   attachTooLarge: "{name} supera los {size} MB. Compŕimalo e inténtelo de nuevo.",
   attachTooMany: "Puede adjuntar hasta {max} archivos por mensaje.",
   attachUnsupported: "{name} no es un formato admitido. Envíe una imagen (PNG, JPG, WebP) o un PDF.",
-  attachments: "Archivos adjuntos"
+  attachments: "Archivos adjuntos",
+  sideTitle: "Su relación",
+  assignedLabel: "Soporte dedicado",
+  assignedPending: "Se asigna durante la apertura",
+  slaLabel: "Respuesta habitual",
+  slaValue: "En un día laborable",
+  secureLabel: "Canal seguro",
+  secureValue: "Los mensajes y archivos solo los ve su equipo de servicio.",
+  hoursLabel: "Horario de atención",
+  hoursValue: "De lunes a viernes, 09:00–18:00 (SGT)",
+  topicsTitle: "Consultas frecuentes",
+  topicsCaption: "Empiece con una plantilla y edítela antes de enviar.",
+  topics: [
+    {
+      label: "Documentos de identidad",
+      text: "Hola, ¿podrían confirmarme qué documentos de identidad y de domicilio aceptan para la verificación?"
+    },
+    {
+      label: "Ingreso en la cuenta",
+      text: "Hola, quisiera organizar el ingreso inicial. ¿Podrían indicarme los datos de transferencia y la referencia?"
+    },
+    {
+      label: "Extractos e informes",
+      text: "Hola, ¿podrían enviarme el extracto consolidado más reciente de mi cuenta?"
+    },
+    {
+      label: "Acceso y seguridad",
+      text: "Hola, necesito ayuda con el acceso a mi cuenta y la configuración de seguridad."
+    }
+  ]
 };
 
 const supportCopy: Record<Locale, SupportCopy> = { en, zh, ja, es };

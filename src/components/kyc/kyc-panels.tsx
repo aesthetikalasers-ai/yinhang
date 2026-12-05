@@ -1,24 +1,55 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Upload, Send } from "lucide-react";
+import { CheckCircle2, Send, Upload } from "lucide-react";
 import { submitKycAction, saveKycIdentityAction, type KycActionState } from "@/lib/kyc/actions";
 import { KYC_DOCUMENT_TYPES, type KycDocumentType } from "@/lib/kyc/policy";
 import type { KycCopy } from "@/lib/i18n/kyc-copy";
+import { FilePicker } from "@/components/ui/file-picker";
+
+/** Mirrors the server limit in `documents/storage`; kept here for pre-flight checks. */
+const MAX_KYC_BYTES = 8 * 1024 * 1024;
+const ACCEPTED_MIME = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+const ACCEPT_ATTR = "application/pdf,image/jpeg,image/png,image/webp";
 
 export function KycUpload({ copy }: { copy: KycCopy }) {
   const router = useRouter();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<KycDocumentType>("PASSPORT");
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
+  const choose = (next: File | null) => {
+    setDone(false);
+    setError(null);
+    if (!next) {
+      setFile(null);
+      return;
+    }
+    // Validated here so the client reads a translated message instead of the
+    // browser's own tooltip, and never waits for a round trip to learn the file
+    // is the wrong format or too large.
+    if (!ACCEPTED_MIME.includes(next.type)) {
+      setFile(null);
+      setError(copy.invalidType);
+      return;
+    }
+    if (next.size > MAX_KYC_BYTES) {
+      setFile(null);
+      setError(copy.invalidSize);
+      return;
+    }
+    setFile(next);
+  };
+
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const file = fileRef.current?.files?.[0];
-    if (!file) return;
+    if (!file) {
+      setError(copy.errors.KYC_NO_DOCUMENTS);
+      return;
+    }
 
     setBusy(true);
     setError(null);
@@ -34,7 +65,7 @@ export function KycUpload({ copy }: { copy: KycCopy }) {
         const payload = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(payload?.error || "UPLOAD_FAILED");
       }
-      if (fileRef.current) fileRef.current.value = "";
+      setFile(null);
       setDone(true);
       router.refresh();
     } catch (caught) {
@@ -46,12 +77,17 @@ export function KycUpload({ copy }: { copy: KycCopy }) {
   };
 
   return (
-    <form className="signin-form" onSubmit={submit}>
-      <h3 className="ledger-form-title">{copy.uploadTitle}</h3>
-
+    <form className="signin-form kyc-upload-form" onSubmit={submit} noValidate>
       <label>
         <span>{copy.typeLabel}</span>
-        <select value={type} onChange={(event) => setType(event.target.value as KycDocumentType)}>
+        <select
+          value={type}
+          onChange={(event) => {
+            setType(event.target.value as KycDocumentType);
+            setDone(false);
+          }}
+          disabled={busy}
+        >
           {KYC_DOCUMENT_TYPES.map((value) => (
             <option key={value} value={value}>
               {copy.docType[value]}
@@ -60,24 +96,32 @@ export function KycUpload({ copy }: { copy: KycCopy }) {
         </select>
       </label>
 
-      <label>
-        <span>{copy.fileLabel}</span>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/pdf,image/jpeg,image/png,image/webp"
-          required
+      <div className="kyc-field">
+        <span className="kyc-field-label">{copy.fileLabel}</span>
+        <FilePicker
+          copy={copy.picker}
+          file={file}
+          onSelect={choose}
+          accept={ACCEPT_ATTR}
+          disabled={busy}
         />
-      </label>
+      </div>
 
       <p className="signin-help">{copy.sizeHint}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {done && <p className="form-success" role="status">{copy.uploaded}</p>}
+      {done && (
+        <p className="form-success kyc-upload-done" role="status">
+          <CheckCircle2 size={14} aria-hidden="true" />
+          {copy.uploaded}
+        </p>
+      )}
 
-      <button className="primary-action" type="submit" disabled={busy}>
+      <button className="primary-action" type="submit" disabled={busy || !file}>
         <Upload size={14} aria-hidden="true" />
         {busy ? copy.uploading : copy.uploadAction}
       </button>
+
+      <p className="kyc-upload-note">{copy.uploadPanelNote}</p>
     </form>
   );
 }
@@ -148,6 +192,9 @@ export function KycIdentity({
 
 export function KycSubmit({ copy, enabled }: { copy: KycCopy; enabled: boolean }) {
   const [state, action, pending] = useActionState<KycActionState, FormData>(submitKycAction, null);
+  // The button is disabled until both document groups are present; say why,
+  // otherwise a greyed control with no explanation reads as a broken form.
+  const blocked = !enabled;
 
   return (
     <form className="signin-form" action={action}>
@@ -155,6 +202,7 @@ export function KycSubmit({ copy, enabled }: { copy: KycCopy; enabled: boolean }
       <p className="signin-help">{copy.submitBody}</p>
       {state?.error && <p className="form-error" role="alert">{copy.errors[state.error] ?? state.error}</p>}
       {state?.success && <p className="form-success" role="status">{copy.submitted}</p>}
+      {blocked && <p className="signin-help kyc-submit-blocked">{copy.submitBlocked}</p>}
       <button className="primary-action" type="submit" disabled={pending || !enabled}>
         <Send size={14} aria-hidden="true" />
         {pending ? copy.submitting : copy.submitAction}

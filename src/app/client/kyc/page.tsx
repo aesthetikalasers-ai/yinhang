@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldCheck, FileText, Clock } from "lucide-react";
+import { Check, ChevronRight, Clock, FileText, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { KycIdentity, KycSubmit, KycUpload } from "@/components/kyc/kyc-panels";
@@ -65,6 +66,26 @@ export default async function ClientKycPage() {
   // has to be what the client actually sent.
   const editable = isKycEditable(overview.status);
 
+  const detailsComplete = Boolean(user.dateOfBirth && user.nationality && user.countryOfResidence);
+  const documentsComplete = !missing.identity && !missing.address;
+  const approved = overview.status === "APPROVED";
+  // 1 details · 2 documents · 3 review. The current step is the first one still
+  // incomplete; an approved file or a submitted one sits on the review step.
+  const currentStep = approved || submitted
+    ? 3
+    : !detailsComplete
+      ? 1
+      : !documentsComplete
+        ? 2
+        : 3;
+  const steps = [
+    { label: copy.steps.identity, done: detailsComplete },
+    { label: copy.steps.documents, done: documentsComplete },
+    { label: copy.steps.review, done: approved || submitted }
+  ];
+  const stepStateLabel = (done: boolean, index: number) =>
+    done ? copy.stepDone : index + 1 === currentStep ? copy.stepCurrent : copy.stepUpcoming;
+
   return (
     <AppShell area="client">
       <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: copy.title }]} />
@@ -76,61 +97,141 @@ export default async function ClientKycPage() {
         <span className={`status-badge ${statusTone}`}>{copy.status[overview.status]}</span>
       </div>
 
-      <section className="panel">
-        <div className="panel-head">
-          <div>
-            <h2 className="panel-title">{copy.identityTitle}</h2>
-          </div>
-          <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
+      <ol className="kyc-steps" aria-label={copy.progressCaption}>
+        {steps.map((step, index) => {
+          const state = step.done ? "done" : index + 1 === currentStep ? "current" : "upcoming";
+          return (
+            <li key={step.label} className={`kyc-step ${state}`}>
+              <span className="kyc-step-index" aria-hidden="true">
+                {step.done ? <Check size={13} /> : index + 1}
+              </span>
+              <span className="kyc-step-copy">
+                <strong>{step.label}</strong>
+                <small>{stepStateLabel(step.done, index)}</small>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      <section className={`panel kyc-status kyc-status-${statusTone}`}>
+        <span className="kyc-status-icon" aria-hidden="true"><ShieldCheck size={18} /></span>
+        <div className="kyc-status-copy">
+          <strong>{copy.status[overview.status]}</strong>
+          <p>{copy.statusNote[overview.status]}</p>
         </div>
-        <div className="panel-body">
-          <KycIdentity
-            copy={copy}
-            editable={editable}
-            values={{
-              fullName: user.displayName,
-              dateOfBirth: toDateInputValue(user.dateOfBirth),
-              nationality: user.nationality ?? "",
-              countryOfResidence: user.countryOfResidence ?? ""
-            }}
-          />
-        </div>
+        <Link className="text-link" href="/client/messages">
+          {copy.supportCta} <ChevronRight size={14} aria-hidden="true" />
+        </Link>
       </section>
 
-      <div className="settings-columns">
-        <section className="panel">
-          <div className="panel-head">
-            <div>
-              <h2 className="panel-title">{copy.uploadTitle}</h2>
-              <p className="section-caption">
-                {copy.identity}: {missing.identity ? "—" : "✓"} · {copy.address}:{" "}
-                {missing.address ? "—" : "✓"}
-              </p>
-            </div>
-          </div>
-          <div className="panel-body">
-            {editable ? <KycUpload copy={copy} /> : null}
-          </div>
-        </section>
-        {editable && (
+      <div className="kyc-layout">
+        <div className="kyc-main">
           <section className="panel">
+            <div className="panel-head">
+              <div>
+                <h2 className="panel-title">{copy.identityTitle}</h2>
+                <p className="section-caption">{copy.identityCaption}</p>
+              </div>
+              <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
+            </div>
             <div className="panel-body">
-              <KycSubmit copy={copy} enabled={submitVerdict.ok} />
+              <KycIdentity
+                copy={copy}
+                editable={editable}
+                values={{
+                  fullName: user.displayName,
+                  dateOfBirth: toDateInputValue(user.dateOfBirth),
+                  nationality: user.nationality ?? "",
+                  countryOfResidence: user.countryOfResidence ?? ""
+                }}
+              />
             </div>
           </section>
-        )}
-      </div>
 
-      {submitted && <p className="form-success" role="status">{copy.submitted}</p>}
-      {!editable && <p className="footnote">{copy.locked}</p>}
+          <section className="panel">
+            <div className="panel-head">
+              <div>
+                <h2 className="panel-title">{copy.uploadTitle}</h2>
+                <p className="section-caption kyc-upload-status">
+                  <span className={missing.identity ? "is-missing" : "is-done"}>
+                    {copy.identity} · {missing.identity ? copy.requirementMissing : copy.requirementDone}
+                  </span>
+                  <span className={missing.address ? "is-missing" : "is-done"}>
+                    {copy.address} · {missing.address ? copy.requirementMissing : copy.requirementDone}
+                  </span>
+                </p>
+              </div>
+              <FileText size={16} className="muted-icon" aria-hidden="true" />
+            </div>
+            <div className="panel-body">
+              {editable ? (
+                <KycUpload copy={copy} />
+              ) : (
+                <p className="kyc-locked-note">{copy.locked}</p>
+              )}
+              {editable && (
+                <div className="kyc-submit-block">
+                  <KycSubmit copy={copy} enabled={submitVerdict.ok} />
+                </div>
+              )}
+            </div>
+          </section>
+
+          {submitted && <p className="form-success" role="status">{copy.submitted}</p>}
+        </div>
+
+        <aside className="kyc-side">
+          <section className="panel">
+            <div className="panel-head">
+              <div>
+                <h2 className="panel-title">{copy.requirementsTitle}</h2>
+                <p className="section-caption">{copy.requirementsCaption}</p>
+              </div>
+            </div>
+            <ul className="kyc-requirements">
+              <li className={missing.identity ? "" : "done"}>
+                <span className="kyc-req-mark" aria-hidden="true">
+                  {missing.identity ? null : <Check size={12} />}
+                </span>
+                <span className="kyc-req-copy">
+                  <strong>{copy.requirementIdentity}</strong>
+                  <small>{copy.requirementFormat} · {copy.requirementSize}</small>
+                </span>
+                <span className="kyc-req-state">
+                  {missing.identity ? copy.requirementMissing : copy.requirementDone}
+                </span>
+              </li>
+              <li className={missing.address ? "" : "done"}>
+                <span className="kyc-req-mark" aria-hidden="true">
+                  {missing.address ? null : <Check size={12} />}
+                </span>
+                <span className="kyc-req-copy">
+                  <strong>{copy.requirementAddress}</strong>
+                  <small>{copy.requirementFormat} · {copy.requirementSize}</small>
+                </span>
+                <span className="kyc-req-state">
+                  {missing.address ? copy.requirementMissing : copy.requirementDone}
+                </span>
+              </li>
+            </ul>
+          </section>
+
+          <section className="panel kyc-help">
+            <h2 className="panel-title">{copy.supportTitle}</h2>
+            <p>{copy.supportBody}</p>
+            <Link className="primary-action" href="/client/messages">
+              {copy.supportCta} <ChevronRight size={14} aria-hidden="true" />
+            </Link>
+          </section>
+        </aside>
+      </div>
 
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
             <h2 className="panel-title">{copy.documents}</h2>
-            <p className="section-caption">
-              {overview.documents.length === 0 ? copy.noDocuments : `${overview.documents.length}`}
-            </p>
+            <p className="section-caption">{copy.documentsCaption}</p>
           </div>
           <FileText size={16} className="muted-icon" aria-hidden="true" />
         </div>
@@ -144,6 +245,7 @@ export default async function ClientKycPage() {
                   <th scope="col">{copy.typeLabel}</th>
                   <th scope="col">{copy.fileLabel}</th>
                   <th scope="col">{copy.documents}</th>
+                  <th scope="col">{copy.uploadedAt}</th>
                   <th scope="col">{copy.view}</th>
                 </tr>
               </thead>
@@ -153,6 +255,9 @@ export default async function ClientKycPage() {
                     <td>{copy.docType[document.type]}</td>
                     <td className="cell-muted">{document.originalName}</td>
                     <td>{copy.docStatus[document.status]}</td>
+                    <td className="cell-muted">
+                      {new Date(document.uploadedAt).toLocaleDateString(locale)}
+                    </td>
                     <td>
                       <a
                         className="text-link"
@@ -175,6 +280,7 @@ export default async function ClientKycPage() {
         <div className="panel-head">
           <div>
             <h2 className="panel-title">{copy.history}</h2>
+            <p className="section-caption">{copy.historyCaption}</p>
           </div>
           <Clock size={16} className="muted-icon" aria-hidden="true" />
         </div>

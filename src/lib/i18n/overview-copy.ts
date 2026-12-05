@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/i18n/messages/en";
 
 export type OverviewCopy = {
   eyebrow: string;
-  greeting: string;
+  greetings: { morning: string; afternoon: string; evening: string };
   subtitle: string;
   totalWealth: string;
   change: string;
@@ -69,7 +69,11 @@ export type OverviewCopy = {
 export const overviewCopy: Record<Locale, OverviewCopy> = {
   en: {
     eyebrow: "Client portal",
-    greeting: "Good morning, {name}.",
+    greetings: {
+      morning: "Good morning, {name}.",
+      afternoon: "Good afternoon, {name}.",
+      evening: "Good evening, {name}."
+    },
     subtitle: "Last sign-in {lastSignIn}",
     totalWealth: "Total wealth",
     change: "{amount} ({pct}) {period}",
@@ -117,7 +121,7 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
     mandateDiscretionary: "Discretionary mandate",
     mandateAdvisory: "Advisory mandate",
     mandateNone: "Mandate not assigned",
-    supportAgentPending: "support agent pending assignment",
+    supportAgentPending: "To be assigned",
   firstSession: "first session",
     portfolioPending: "Valuation history pending",
     colCurrency: "Currency",
@@ -132,7 +136,11 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
   },
   zh: {
     eyebrow: "客户门户",
-    greeting: "{name}，您好。",
+    greetings: {
+      morning: "{name}，早上好。",
+      afternoon: "{name}，下午好。",
+      evening: "{name}，晚上好。"
+    },
     subtitle: "上次登录 {lastSignIn}",
     totalWealth: "总资产",
     change: "{period} {amount}（{pct}）",
@@ -180,7 +188,7 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
     mandateDiscretionary: "全权委托",
     mandateAdvisory: "投资顾问",
     mandateNone: "委托类型尚未设定",
-    supportAgentPending: "待分配专属客服",
+    supportAgentPending: "待分配",
   firstSession: "首次登录",
     portfolioPending: "估值序列待生成",
     colCurrency: "币种",
@@ -195,7 +203,11 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
   },
   ja: {
     eyebrow: "クライアントポータル",
-    greeting: "{name}様、こんにちは。",
+    greetings: {
+      morning: "{name}様、おはようございます。",
+      afternoon: "{name}様、こんにちは。",
+      evening: "{name}様、こんばんは。"
+    },
     subtitle: "前回のサインイン {lastSignIn}",
     totalWealth: "総資産",
     change: "{period} {amount}（{pct}）",
@@ -243,7 +255,7 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
     mandateDiscretionary: "一任運用",
     mandateAdvisory: "アドバイザリー運用",
     mandateNone: "運用方針未設定",
-    supportAgentPending: "専任サポート未割当",
+    supportAgentPending: "未割当",
     firstSession: "初回サインイン",
     portfolioPending: "評価履歴を生成中",
     colCurrency: "通貨",
@@ -258,7 +270,11 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
   },
   es: {
     eyebrow: "Portal del cliente",
-    greeting: "Buenos días, {name}.",
+    greetings: {
+      morning: "Buenos días, {name}.",
+      afternoon: "Buenas tardes, {name}.",
+      evening: "Buenas noches, {name}."
+    },
     subtitle: "Último acceso {lastSignIn}",
     totalWealth: "Patrimonio total",
     change: "{amount} ({pct}) {period}",
@@ -306,7 +322,7 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
     mandateDiscretionary: "Mandato discrecional",
     mandateAdvisory: "Mandato asesorado",
     mandateNone: "Mandato no asignado",
-    supportAgentPending: "agente de soporte pendiente de asignación",
+    supportAgentPending: "Pendiente de asignación",
     firstSession: "primer acceso",
     portfolioPending: "Historial de valoración pendiente",
     colCurrency: "Divisa",

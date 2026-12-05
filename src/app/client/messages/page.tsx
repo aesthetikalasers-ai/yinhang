@@ -37,18 +37,53 @@ export default async function ClientMessagesPage() {
         ]}
       />
 
-      <ClientSupportChat
-        initialMessages={history}
-        clientName={client.displayName}
-        clientNumber={client.clientNumber}
-        supportAgent={client.supportAgentAssigned ? client.supportAgent : null}
-        supportAgentInitials={client.supportAgentInitials}
-        contextPath="/client/messages"
-        contextLabel={copy.title}
-        locale={locale}
-        copy={copy}
-        attachmentsEnabled={isStorageConfigured()}
-      />
+      <div className="support-layout">
+        <ClientSupportChat
+          initialMessages={history}
+          clientName={client.displayName}
+          clientNumber={client.clientNumber}
+          supportAgent={client.supportAgentAssigned ? client.supportAgent : null}
+          supportAgentInitials={client.supportAgentInitials}
+          contextPath="/client/messages"
+          contextLabel={copy.title}
+          locale={locale}
+          copy={copy}
+          attachmentsEnabled={isStorageConfigured()}
+        />
+
+        <aside className="support-side">
+          <section className="panel support-side-card">
+            <h2 className="panel-title">{copy.sideTitle}</h2>
+            <div className="support-side-agent">
+              <span className="avatar support-avatar" aria-hidden="true">
+                {client.supportAgentAssigned ? client.supportAgentInitials : "CS"}
+              </span>
+              <div>
+                <strong>
+                  {client.supportAgentAssigned ? client.supportAgent : copy.assignedPending}
+                </strong>
+                <small>
+                  {copy.assignedLabel} · {client.clientNumber}
+                </small>
+              </div>
+            </div>
+            <dl className="support-side-list">
+              <div>
+                <dt>{copy.slaLabel}</dt>
+                <dd>{copy.slaValue}</dd>
+              </div>
+              <div>
+                <dt>{copy.hoursLabel}</dt>
+                <dd>{copy.hoursValue}</dd>
+              </div>
+              <div>
+                <dt>{copy.secureLabel}</dt>
+                <dd>{copy.secureValue}</dd>
+              </div>
+            </dl>
+          </section>
+        </aside>
+      </div>
     </AppShell>
   );
 }

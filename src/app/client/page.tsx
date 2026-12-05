@@ -16,6 +16,7 @@ import { overviewFor } from "@/lib/i18n/overview-copy";
 import type { MessageKey } from "@/lib/i18n/messages/en";
 import { relationshipLabel } from "@/lib/i18n/relationship-label";
 import { ledgerTypeLabel } from "@/lib/i18n/ledger-labels";
+import { translateTransactionDescription } from "@/lib/i18n/tx-description";
 import { segmentLabel } from "@/lib/i18n/segment";
 import { buildPortfolioView, confirmedValuations, periodReturn } from "@/lib/portfolio/derive";
 import { Badge } from "@/components/ui/badge";
@@ -94,6 +95,12 @@ export default async function ClientOverviewPage() {
 
   const visibleHoldings = holdings.slice(0, 6);
 
+  // Time-of-day greeting. Rendered on the server for each request, so it is
+  // correct on the first paint instead of being patched in by the browser.
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? copy.greetings.morning : hour < 18 ? copy.greetings.afternoon : copy.greetings.evening;
+
   return (
     <AppShell area="client">
       <Breadcrumb items={[{ label: t("nav.overview") }]} />
@@ -117,7 +124,7 @@ export default async function ClientOverviewPage() {
       <div className="page-heading">
         <div>
           <div className="page-heading-line">
-            <h1 className="page-title">{interpolate(copy.greeting, { name: client.displayName.split(" ")[0] })}</h1>
+            <h1 className="page-title">{interpolate(greeting, { name: client.displayName.split(" ")[0] })}</h1>
             <Badge variant="default">{segmentLabel(client.segment, t)}</Badge>
           </div>
           <p className="page-subtitle">
@@ -367,9 +374,10 @@ export default async function ClientOverviewPage() {
               {transactions.slice(0, 5).map((tx) => (
                 <li key={tx.id}>
                   <div className="activity-main">
-                    <strong>{tx.description}</strong>
+                    <strong>{translateTransactionDescription(tx.description, locale)}</strong>
                     <small>
-                      {formatDate(tx.occurredAt ?? tx.date, locale)} · {tx.account} ·{" "}
+                      {formatDate(tx.occurredAt ?? tx.date, locale)} ·{" "}
+                      <span className="activity-account">{tx.account} · </span>
                       {ledgerTypeLabel(tx.type, clientCopy.transactions)}
                     </small>
                   </div>

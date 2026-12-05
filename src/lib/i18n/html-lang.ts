@@ -14,3 +14,13 @@ const HTML_LANG: Record<Locale, string> = {
 };
 
 export const htmlLang = (locale: Locale): string => HTML_LANG[locale];
+
+/**
+ * Inverse of `htmlLang`, for code that only has the rendered document: an error
+ * boundary is a client component, so `<html lang>` is the one locale signal it
+ * can read without a request.
+ */
+export const localeFromHtmlLang = (tag: string | undefined): Locale => {
+  const base = (tag ?? "").slice(0, 2).toLowerCase();
+  return (["en", "ja", "zh", "es"] as const).find((locale) => locale === base) ?? "en";
+};

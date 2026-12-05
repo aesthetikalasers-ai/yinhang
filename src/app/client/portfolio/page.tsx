@@ -316,7 +316,7 @@ export default async function ClientPortfolioPage() {
 
 
       <div className="dashboard-grid client-overview-grid" style={{ marginTop: 18 }}>
-        <section className="panel">
+        <section className="panel allocation-panel">
           <div className="panel-head">
             <div>
               <h2 className="panel-title">{t("portfolio.allocation.title")}</h2>
@@ -451,15 +451,24 @@ export default async function ClientPortfolioPage() {
                         </Link>
                         <span className="cell-muted">{holding.name}</span>
                       </td>
-                      <td>{t(ASSET_CLASS_KEYS[holding.assetClass] ?? "asset.cash")}</td>
-                      <td className="num strong">
+                      <td data-label={t("portfolio.positions.assetClass")}>
+                        {t(ASSET_CLASS_KEYS[holding.assetClass] ?? "asset.cash")}
+                      </td>
+                      <td className="num strong" data-label={t("portfolio.positions.value")}>
                         {formatMoney(holding.value, holding.currency)}
                         {!isBase(holding.currency) && (
                           <span className="amount-base">≈ {formatMoney(holding.baseValue, currency)}</span>
                         )}
                       </td>
-                      <td className="num">{holding.weight.toFixed(1)}%</td>
-                      <td className={`num ${tone(holding.dayChangePct)}`}>{formatPct(holding.dayChangePct)}</td>
+                      <td className="num" data-label={t("portfolio.positions.weight")}>
+                        {holding.weight.toFixed(1)}%
+                      </td>
+                      <td
+                        className={`num ${tone(holding.dayChangePct)}`}
+                        data-label={t("portfolio.positions.day")}
+                      >
+                        {formatPct(holding.dayChangePct)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

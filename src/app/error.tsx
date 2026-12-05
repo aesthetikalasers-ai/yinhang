@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { BrandLockup } from "@/components/brand-logo";
 import { AlertCircle, RotateCcw } from "lucide-react";
 import Link from "next/link";
+import { errorCopyFromDocument } from "@/lib/i18n/error-copy";
 
 /**
  * Last-resort screen. It keeps the brand, offers a retry, and gives the client a
@@ -17,6 +19,8 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [copy] = useState(errorCopyFromDocument);
+
   return (
     <main className="standalone-page">
       <section
@@ -24,18 +28,16 @@ export default function Error({
         style={{ width: "min(520px, 100%)" }}
       >
         <div style={{ marginBottom: 22 }}>
-          <BrandLockup caption="Private wealth" height={34} />
+          <BrandLockup caption={copy.brandCaption} height={34} />
         </div>
         <span className="empty-icon">
           <AlertCircle size={19} />
         </span>
         <h1 className="page-title" style={{ marginTop: 18, fontSize: 27 }}>
-          We could not load this view.
+          {copy.title}
         </h1>
         <p className="page-subtitle" style={{ marginTop: 12 }}>
-          The request did not complete. Nothing was changed on your account —
-          try again, and if it keeps happening contact your relationship team
-          through secure messages.
+          {copy.body}
         </p>
         <div
           className="empty-actions"
@@ -46,15 +48,15 @@ export default function Error({
             onClick={() => reset()}
             className="primary-action large"
           >
-            <RotateCcw size={14} aria-hidden="true" /> Try again
+            <RotateCcw size={14} aria-hidden="true" /> {copy.retry}
           </button>
-          <Link className="row-action muted" href="/">
-            Back to sign in
+          <Link className="row-action" href="/">
+            {copy.backSignIn}
           </Link>
         </div>
         {error.digest && (
-          <p className="footnote" style={{ marginTop: 18 }}>
-            Reference for support: <code>{error.digest}</code>
+          <p className="footnote error-reference" style={{ marginTop: 18 }}>
+            {copy.reference} <code>{error.digest}</code>
           </p>
         )}
       </section>

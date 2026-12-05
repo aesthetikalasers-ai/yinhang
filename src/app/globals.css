@@ -74,6 +74,10 @@
   --shadow-xs: 0 1px 2px rgba(24, 37, 31, .04);
   --shadow-sm: 0 5px 22px rgba(25, 45, 34, .025);
   --shadow-md: 0 10px 32px rgba(25, 45, 34, .06);
+  --shadow-lg: 0 24px 70px rgba(25, 45, 34, .10);
+  --ease: cubic-bezier(.2, .6, .3, 1);
+}
+
 .hover-border {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -210,16 +214,6 @@
   .register-chips { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; padding-bottom: 2px; }
   .register-chips::-webkit-scrollbar { display: none; }
   .register-export { min-height: 40px; justify-content: center; }
-}
-.hover-border {
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.hover-border:hover {
-  border-color: var(--forest-line-strong);
-  box-shadow: var(--shadow-sm);
-}
-  --shadow-lg: 0 24px 70px rgba(25, 45, 34, .10);
-  --ease: cubic-bezier(.2, .6, .3, 1);
 }
 
 * { box-sizing: border-box; }
@@ -2579,7 +2573,7 @@ body:has(> .landing) {
   }
   .data-table td:first-child::before { display:none; }
   .data-table td:first-child .cell-primary { font-size:13px; }
-  .data-table td:first-child .cell-muted { margin-top:2px; }
+  .data-table td:first-child .cell-muted { display:block; margin-top:2px; }
 
   .data-table td.num { font-variant-numeric:tabular-nums; }
 
@@ -4082,6 +4076,16 @@ table.data-table { font-variant-numeric: tabular-nums; }
 .kpi-strip .kpi-primary .kpi-delta { color: var(--forest-soft); }
 .kpi-strip .kpi-primary .kpi-foot { color: var(--muted); }
 
+/* `.positive`/`.negative` are global !important utilities written for the old
+   dark gradient card. The lead cell is now a light tint, so the delta has to
+   restate a readable colour or it disappears into the background. */
+.kpi-strip .kpi-primary .kpi-delta,
+.kpi-strip .kpi-primary .kpi-delta.positive,
+.kpi-strip .kpi-primary .positive { color: var(--forest-soft) !important; }
+.kpi-strip .kpi-primary .kpi-delta.negative,
+.kpi-strip .kpi-primary .negative { color: var(--negative) !important; }
+.kpi-strip .kpi-primary .kpi-delta svg { color: inherit !important; }
+
 /* Statement headers read as labels, not as filled bands. */
 .data-table th {
   background: transparent;
@@ -4173,7 +4177,10 @@ table.data-table { font-variant-numeric: tabular-nums; }
 
 .profile-summary-identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .profile-summary-identity strong { display: block; color: var(--ink); font-size: 16px; font-weight: 600; }
-.profile-summary-identity span { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; }
+/* Scope to the text column: this selector used to hit the avatar span too,
+   which turned the avatar into a block and painted its initials grey above it. */
+.profile-summary-identity > div > span { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; }
+.profile-summary-identity .profile-avatar { color: #fff; font-size: 20px; font-weight: 600; }
 
 .profile-summary-facts { display: flex; gap: 30px; margin: 0; }
 .profile-summary-facts > div { display: grid; gap: 3px; }
@@ -5022,8 +5029,8 @@ table.data-table { font-variant-numeric: tabular-nums; }
   color: var(--muted);
 }
 
-.shell .kpi-primary .kpi-foot { color: rgba(255, 255, 255, 0.72); }
-.shell .kpi-primary .kpi-label { color: #a8c4b4; }
+.shell .kpi-primary .kpi-foot { color: var(--muted); }
+.shell .kpi-primary .kpi-label { color: var(--forest-soft); }
 .shell .empty-copy { color: var(--muted-2); font-size: 12.5px; }
 .shell .cell-muted { font-size: 11.5px; }
 .shell .detail-list span { font-size: 11.5px; }
@@ -5040,5 +5047,656 @@ table.data-table { font-variant-numeric: tabular-nums; }
   .shell .page-subtitle { font-size: 13px; }
   .shell .kpi-value { font-size: 26px; }
   .shell .kpi-label { font-size: 11px; }
+}
+
+
+/* ---------------------------------------------------------------------------
+   Localised file picker
+   The native control renders its own label in the browser language, which is
+   how a Chinese "选取文件 / 未选择文件" ended up in an English-portal form.
+   --------------------------------------------------------------------------- */
+
+.file-picker { position: relative; min-width: 0; }
+
+.signin-form .file-picker input.file-picker-input,
+.file-picker > input.file-picker-input[type="file"] {
+  position: absolute;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px;
+  border: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.file-picker-drop {
+  display: flex;
+  width: 100%;
+  min-height: 86px;
+  align-items: center;
+  gap: 12px;
+  border: 1.5px dashed var(--forest-line-strong);
+  border-radius: 11px;
+  padding: 14px 16px;
+  color: var(--forest);
+  background: var(--forest-wash);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+
+.file-picker-drop:hover:not(:disabled),
+.file-picker.is-dragging .file-picker-drop {
+  border-color: var(--forest);
+  background: var(--forest-tint);
+}
+
+.file-picker.is-dragging .file-picker-drop { border-style: solid; }
+.file-picker.is-disabled { opacity: .62; }
+
+.file-picker-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--forest-line);
+  border-radius: 10px;
+  color: var(--forest);
+  background: #fff;
+}
+
+.file-picker-copy { display: grid; min-width: 0; gap: 3px; }
+.file-picker-copy strong { color: var(--ink-soft); font-size: 12.5px; font-weight: 650; }
+.file-picker-copy small { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.file-picker-formats {
+  margin-left: auto;
+  color: var(--muted-3);
+  font-size: 10.5px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.file-picker-selected {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid var(--forest-line);
+  border-radius: 11px;
+  padding: 11px 13px;
+  background: var(--forest-tint-strong);
+}
+
+.file-picker-meta { display: grid; min-width: 0; gap: 3px; }
+.file-picker-meta strong {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-picker-meta small { color: var(--muted); font-size: 10.5px; }
+.file-picker-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+
+.file-picker-link {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--forest-line);
+  border-radius: 7px;
+  padding: 0 8px;
+  color: var(--forest);
+  background: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.file-picker-link:hover:not(:disabled) { background: var(--forest-tint); }
+
+.file-picker-remove {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--muted-2);
+  background: transparent;
+  cursor: pointer;
+}
+
+.file-picker-remove:hover:not(:disabled) { color: var(--negative); background: var(--negative-tint); }
+
+.file-picker-link:disabled,
+.file-picker-remove:disabled,
+.file-picker-drop:disabled { cursor: not-allowed; }
+
+@media (max-width: 760px) {
+  .file-picker-drop { flex-wrap: wrap; padding: 13px; }
+  .file-picker-formats { width: 100%; margin-left: 50px; text-align: left; }
+  .file-picker-selected { flex-wrap: wrap; row-gap: 9px; }
+  /* Keep "Replace" and the remove control on one line under the file name. */
+  .file-picker-actions { width: 100%; margin-left: 0; justify-content: flex-end; }
+  .file-picker-link { min-height: 34px; }
+  .file-picker-remove { width: 34px; height: 34px; }
+}
+
+@media (max-width: 380px) {
+  .file-picker-formats { margin-left: 0; }
+  .file-picker-actions { margin-left: 0; }
+}
+
+
+/* ---------------------------------------------------------------------------
+   Identity verification workspace
+   --------------------------------------------------------------------------- */
+
+.kyc-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.kyc-step {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px 13px;
+  background: #fff;
+}
+
+.kyc-step-index {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted-3);
+  background: var(--surface-4);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kyc-step.done .kyc-step-index,
+.kyc-step.current .kyc-step-index { color: #fff; background: var(--forest); }
+.kyc-step.current { border-color: var(--forest-line-strong); background: var(--forest-tint-strong); }
+.kyc-step.current .kyc-step-index { box-shadow: 0 0 0 3px rgba(31, 73, 56, .12); }
+
+.kyc-step-copy { display: grid; min-width: 0; gap: 2px; }
+.kyc-step-copy strong { color: var(--ink-soft); font-size: 12px; font-weight: 650; }
+.kyc-step-copy small { color: var(--muted-3); font-size: 10.5px; }
+.kyc-step.current .kyc-step-copy small { color: var(--forest-soft); }
+
+.kyc-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-bottom: 16px;
+  padding: 15px 17px;
+  border-left: 3px solid var(--gold);
+  background: var(--gold-tint);
+}
+
+.kyc-status-approved { border-left-color: var(--forest); background: var(--forest-tint-strong); }
+.kyc-status-rejected { border-left-color: var(--negative); background: var(--negative-tint); }
+
+.kyc-status-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--gold-ink);
+  background: #fff;
+}
+
+.kyc-status-approved .kyc-status-icon { color: var(--forest); }
+.kyc-status-rejected .kyc-status-icon { color: var(--negative); }
+.kyc-status-copy { min-width: 0; flex: 1; }
+.kyc-status-copy strong { color: var(--ink-strong); font-size: 13px; font-weight: 700; }
+.kyc-status-copy p { margin: 4px 0 0; color: var(--muted-2); font-size: 12px; line-height: 1.65; }
+.kyc-status .text-link { flex: 0 0 auto; margin-top: 2px; white-space: nowrap; }
+
+.kyc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, .9fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.kyc-main, .kyc-side { display: grid; min-width: 0; gap: 16px; }
+
+.kyc-requirements { margin: 0; padding: 6px 18px 14px; list-style: none; }
+
+.kyc-requirements li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  border-bottom: 1px solid var(--line-3);
+  padding: 12px 0;
+}
+
+.kyc-requirements li:last-child { border-bottom: 0; }
+
+.kyc-req-mark {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  margin-top: 1px;
+  border: 1px solid var(--line-4);
+  border-radius: 50%;
+  color: #fff;
+  background: var(--surface-3);
+}
+
+.kyc-requirements li.done .kyc-req-mark { border-color: var(--forest); background: var(--forest); }
+
+.kyc-req-copy { display: grid; min-width: 0; gap: 3px; }
+.kyc-req-copy strong { color: var(--text-1); font-size: 11.5px; font-weight: 600; line-height: 1.5; }
+.kyc-req-copy small { color: var(--muted-3); font-size: 10.5px; line-height: 1.5; }
+.kyc-req-state { color: var(--gold-ink); font-size: 10px; font-weight: 650; white-space: nowrap; }
+.kyc-requirements li.done .kyc-req-state { color: var(--forest); }
+
+.kyc-help {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 18px 20px;
+  background: linear-gradient(150deg, #fff 0%, var(--forest-wash) 100%);
+}
+
+.kyc-help p { margin: 0; color: var(--muted-2); font-size: 12px; line-height: 1.65; }
+.kyc-help .primary-action { margin-top: 4px; }
+
+.kyc-field { display: grid; gap: 7px; }
+
+.kyc-field-label {
+  color: var(--muted-2);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+/* Two inline requirement states under the "Add a document" heading. */
+.kyc-upload-status { display: flex; flex-wrap: wrap; gap: 6px; }
+.kyc-upload-status > span {
+  border: 1px solid var(--line-4);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.kyc-upload-status .is-done { border-color: var(--forest-line); color: var(--forest); background: var(--forest-tint); }
+.kyc-upload-status .is-missing { border-color: var(--gold-line); color: var(--gold-ink); background: var(--gold-tint); }
+
+.kyc-upload-form .primary-action { justify-self: start; }
+.kyc-upload-note { margin: 0; color: var(--muted-3); font-size: 10.5px; line-height: 1.6; }
+.kyc-upload-done { display: flex; align-items: center; gap: 6px; }
+.kyc-submit-block { margin-top: 20px; border-top: 1px solid var(--line-2); padding-top: 18px; }
+.kyc-locked-note { margin: 0; color: var(--muted-2); font-size: 12px; line-height: 1.7; }
+
+/* `.signin-help` is styled as a foot note with its own rule and 20px gap, which
+   inside these forms read as a second, unrelated section. */
+.kyc-upload-form .signin-help,
+.kyc-submit-block .signin-help {
+  margin: 0;
+  border-top: 0;
+  padding-top: 0;
+  color: var(--muted-2);
+  font-size: 11.5px;
+}
+
+.kyc-submit-blocked {
+  border: 1px solid var(--gold-line) !important;
+  border-radius: 8px;
+  padding: 8px 10px !important;
+  color: var(--gold-ink) !important;
+  background: var(--gold-tint);
+}
+
+@media (max-width: 980px) {
+  .kyc-layout { grid-template-columns: 1fr; }
+  .kyc-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .kyc-steps { grid-template-columns: 1fr; gap: 8px; }
+  .kyc-step { padding: 10px 12px; }
+  .kyc-status { flex-wrap: wrap; padding: 14px; }
+  .kyc-status .text-link { margin-left: 47px; }
+  .kyc-side { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 380px) {
+  .kyc-requirements li { grid-template-columns: 20px minmax(0, 1fr); }
+  .kyc-req-state { grid-column: 2; }
+}
+
+
+/* ---------------------------------------------------------------------------
+   Financial surface: a faint warm-grey wash and a richer account hero. Both are
+   deliberately low-contrast so figures stay the loudest thing on the page.
+   --------------------------------------------------------------------------- */
+
+@media (min-width: 761px) {
+  body {
+    background:
+      radial-gradient(1100px 520px at 10% -10%, #edf3ee 0%, rgba(237, 243, 238, 0) 62%),
+      radial-gradient(900px 460px at 100% 0%, #f8f4ea 0%, rgba(248, 244, 234, 0) 58%),
+      var(--canvas);
+    background-attachment: fixed;
+  }
+}
+
+.account-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(125% 150% at 100% 0%, rgba(182, 154, 98, .20) 0%, rgba(182, 154, 98, 0) 58%),
+    linear-gradient(160deg, #1f4938 0%, #17392b 100%);
+}
+
+.account-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, .035) 0 1px,
+    transparent 1px 9px
+  );
+  pointer-events: none;
+}
+
+.account-hero > * { position: relative; z-index: 1; }
+
+
+/* ---------------------------------------------------------------------------
+   Dedicated support workspace
+   --------------------------------------------------------------------------- */
+
+.support-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
+  gap: 16px;
+  align-items: start;
+}
+
+.support-layout .support-panel { min-height: min(calc(100vh - 240px), 660px); }
+.support-side { display: grid; min-width: 0; gap: 16px; }
+.support-side-card { padding: 18px 18px 16px; }
+
+.support-side-agent { display: flex; align-items: center; gap: 11px; margin: 14px 0 2px; }
+.support-side-agent strong { display: block; color: var(--ink-soft); font-size: 12.5px; font-weight: 650; }
+.support-side-agent small { display: block; margin-top: 3px; color: var(--muted-3); font-size: 10.5px; }
+
+.support-side-list { display: grid; margin: 12px 0 0; }
+.support-side-list > div { display: grid; gap: 3px; border-top: 1px solid var(--line-3); padding: 10px 0; }
+.support-side-list dt {
+  color: var(--muted-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.support-side-list dd { margin: 0; color: var(--text-1); font-size: 11.5px; line-height: 1.6; }
+
+.support-topics {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line-3);
+  padding: 11px 20px 0;
+  background: var(--surface);
+}
+
+.support-topics-label {
+  color: var(--muted-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.support-topic-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.support-topic {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line-4);
+  border-radius: 999px;
+  padding: 0 10px;
+  color: var(--muted-2);
+  background: var(--surface-3);
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+
+.support-topic:hover {
+  border-color: var(--forest-line-strong);
+  color: var(--forest);
+  background: var(--forest-tint);
+}
+
+/* The topics row already draws the divider above the composer. */
+.support-topics + .support-composer { border-top: 0; }
+
+@media (max-width: 1100px) {
+  .support-layout { grid-template-columns: 1fr; }
+  .support-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .support-layout .support-panel { min-height: 0; }
+}
+
+@media (max-width: 760px) {
+  .support-side { grid-template-columns: 1fr; }
+  .support-topics { padding: 10px 14px 0; }
+  .support-topic { min-height: 32px; font-size: 11px; }
+  .support-side-card { padding: 16px; }
+  /* An empty thread should not push the composer a screen and a half down. */
+  .support-layout .support-thread { min-height: 220px; }
+  .support-layout .support-panel { min-height: 0; }
+}
+
+/* ---------------------------------------------------------------------------
+   UI audit pass
+   --------------------------------------------------------------------------- */
+
+/*
+ * A native <select> reports its longest option as its min-content width. In the
+ * holdings workbench the settlement-account option ("Private Current Account
+ * MHZB-3145-7107 · USD") therefore forced the whole grid track to 390px, which
+ * pushed the product shelf and the ticket 16px past a 390px viewport.
+ */
+.workbench > *,
+.ledger-panel,
+.ledger-grid,
+.ledger-form,
+.ledger-field,
+.product-shelf,
+.product-shelf-list,
+.product-shelf-list > li,
+.profile-record-body { min-width: 0; }
+
+.ledger-field select,
+.ledger-field input,
+.signin-form select { max-width: 100%; }
+
+/* Last 9px labels in the client portal: 10.5px keeps the hierarchy and clears
+   the readable minimum on phone screens. */
+.shell .ledger-field span,
+.shell .signin-form > label > span,
+.shell .kyc-field-label,
+.shell .portfolio-cost-grid dt,
+.shell .profile-field-action,
+.shell .product-shelf .panel-note { font-size: 10.5px; }
+
+.shell .product-class { font-size: 10px; }
+.shell .portfolio-cost-grid dd { font-size: 12px; }
+.shell .shelf-chip span { font-size: 10px; }
+.shell .table-footer-note,
+.shell .table-footer-note span { font-size: 10.5px; }
+.shell .notice-item-meta { font-size: 10.5px; }
+
+@media (max-width: 760px) {
+  /* Phone touch targets: icon buttons and inline links were 17–32px tall. */
+  .topbar-support,
+  .sign-out { min-height: 38px; }
+  .topbar-support { width: 38px; height: 38px; }
+
+  .breadcrumb-link,
+  .breadcrumb-current {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding-inline: 3px;
+  }
+
+  .text-link { min-height: 32px; }
+  .profile-field-action { min-height: 32px; }
+  .file-picker-link,
+  .file-picker-remove { min-height: 36px; }
+
+  /* Product cards, category chips and notice actions were below 32px. */
+  .product-buy { min-height: 34px; }
+  .shelf-chip { min-height: 34px; }
+  .register-chip { min-height: 32px; }
+  .notice-item-close { min-height: 36px; }
+  .support-topic { min-height: 34px; }
+
+  /* Inline record links get a real vertical hit area without moving the text. */
+  .cell-link,
+  .profile-inline-link,
+  .profile-todo a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Error boundary readability
+   The reference code sits outside `.shell`, so it missed the client-portal
+   readability pass and rendered at 9px.
+   --------------------------------------------------------------------------- */
+
+.error-reference {
+  color: var(--muted-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.error-reference code {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: var(--surface-3);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .02em;
+}
+
+/* The mobile brand caption was 8px, which is below a comfortable floor. */
+@media (max-width: 760px) {
+  .brand-caption { font-size: 10px; letter-spacing: .1em; }
+}
+
+/* ---------------------------------------------------------------------------
+   Product shelf on a phone
+   Several generations of rules for the "last odd card fills the row" band are
+   still in the file; at 390px they produced two uneven tracks (144px + 174px)
+   and the price was cut mid-figure. One card per row, as a plain card, wins.
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 560px) {
+  .shell .product-shelf-list,
+  .shell .product-shelf--wide .product-shelf-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shell .product-shelf-list > li.product-card,
+  .shell .product-shelf-list > li:last-child:nth-child(odd) {
+    display: block;
+    grid-column: auto;
+  }
+
+  .shell .product-shelf-list > li.product-card > .product-card-main,
+  .shell .product-shelf-list > li.product-card > .product-card-side,
+  .shell .product-shelf-list > li:last-child:nth-child(odd) > .product-card-main,
+  .shell .product-shelf-list > li:last-child:nth-child(odd) > .product-card-side {
+    display: flex;
+    width: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  /* Price and day move may sit on two lines; neither may be clipped. */
+  .shell .product-quote {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+  .shell .product-quote strong { white-space: nowrap; }
+  .shell .product-buy { margin-top: 2px; }
+}
+
+/* A four-up KPI strip gives each money value ~200px at 1440 and ~140px just
+   above the 2-column breakpoint. At a fixed 30px the value broke after "USD",
+   leaving the currency alone on its own line. Sizing against the card keeps one
+   line at every width without reintroducing the small type this pass removed. */
+.kpi-card { container-type: inline-size; }
+
+.shell .kpi-strip .kpi-value {
+  white-space: nowrap;
+  font-size: clamp(19px, 12cqw, 30px);
+}
+
+/* A decorative icon beside the heading becomes a stray glyph once the heading
+   stacks vertically on a phone. */
+@media (max-width: 760px) {
+  .page-heading > .muted-icon { display: none; }
+}
+
+/* Activity meta on a narrow phone: date · account · type on one line pushed the
+   last character onto a second line ("…· 卖出" breaking after 卖). Dropping the
+   account number is the honest trade — the amount and type still identify the
+   row, and the full detail lives one tap away. */
+@media (max-width: 480px) {
+  .activity-account { display: none; }
+}
+
+/* "配置偏离 · 目标权重尚未设定" beside the allocation title wrapped mid-phrase at
+   390px. Stacking the head gives the note a full line instead. */
+@media (max-width: 560px) {
+  .allocation-panel .panel-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .allocation-panel .panel-head .panel-note { white-space: normal; }
 }
 
