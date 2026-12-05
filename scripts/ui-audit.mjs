@@ -131,11 +131,26 @@ const DIAGNOSTICS = `(() => {
     }
   }
 
+  // The mobile table-to-card transform takes each cell's name from data-label.
+  // A middle cell without one silently loses its label the moment a phone
+  // narrows the table; the first cell (card title) and the trailing action cell
+  // are unlabelled by design.
+  const unlabelled = [];
+  if (window.innerWidth < 760) {
+    for (const cell of document.querySelectorAll(".data-table tbody td")) {
+      if (cell.hasAttribute("data-label")) continue;
+      const row = cell.parentElement;
+      if (!row) continue;
+      if (cell === row.firstElementChild || cell === row.lastElementChild) continue;
+      unlabelled.push({ text: cell.textContent.trim().slice(0, 24) });
+    }
+  }
+
   const images = Array.from(document.images)
     .filter((image) => !image.hasAttribute("alt"))
     .map((image) => image.getAttribute("src") || "(inline)");
 
-  return { viewport: vw, scrollWidth: document.documentElement.scrollWidth, overflow, clipped, tiny, images };
+  return { viewport: vw, scrollWidth: document.documentElement.scrollWidth, overflow, clipped, tiny, unlabelled, images };
 })()`;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -240,6 +255,7 @@ for (const [label, result] of Object.entries(report)) {
     ...result.overflow.map((item) => `overflow ${item.selector} right=${item.right} (viewport ${result.viewport})`),
     ...result.clipped.map((item) => `clipped ${item.selector} needs ${item.needs}px, has ${item.has}px`),
     ...result.tiny.map((item) => `tiny ${item.size}px ${item.selector} "${item.text}"`),
+    ...result.unlabelled.map((cell) => `td without data-label: "${cell.text}"`),
     ...result.images.map((src) => `no alt on ${src}`),
     ...(result.scrollWidth > result.viewport
       ? [`page scrolls sideways: ${result.scrollWidth}px > ${result.viewport}px`]

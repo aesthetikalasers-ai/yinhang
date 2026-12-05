@@ -253,9 +253,11 @@ export default async function ClientKycPage() {
                 {overview.documents.map((document) => (
                   <tr key={document.id} className="data-row">
                     <td>{copy.docType[document.type]}</td>
-                    <td className="cell-muted">{document.originalName}</td>
-                    <td>{copy.docStatus[document.status]}</td>
-                    <td className="cell-muted">
+                    <td className="cell-muted" data-label={copy.fileLabel}>
+                      {document.originalName}
+                    </td>
+                    <td data-label={copy.documents}>{copy.docStatus[document.status]}</td>
+                    <td className="cell-muted" data-label={copy.uploadedAt}>
                       {new Date(document.uploadedAt).toLocaleDateString(locale)}
                     </td>
                     <td>

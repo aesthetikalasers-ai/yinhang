@@ -291,11 +291,15 @@ export default async function ClientAccountsPage({
                 {pendingTransfers.map((request) => (
                   <tr key={request.id} className="data-row">
                     <td>{formatDate(request.requestedAt, locale)}</td>
-                    <td>{request.fromAccountMasked}</td>
-                    <td>{request.toClientNumber} · {request.toAccountMasked}</td>
-                    <td className="num strong">{formatMoney(request.amount, request.currency)}</td>
-                    <td>{request.reference || "—"}</td>
-                    <td><span className="status-badge status-pending">{copy.pendingApproval}</span></td>
+                    <td data-label={copy.from}>{request.fromAccountMasked}</td>
+                    <td data-label={copy.to}>{request.toClientNumber} · {request.toAccountMasked}</td>
+                    <td className="num strong" data-label={copy.amount}>
+                      {formatMoney(request.amount, request.currency)}
+                    </td>
+                    <td data-label={copy.reference}>{request.reference || "—"}</td>
+                    <td data-label={copy.status}>
+                      <span className="status-badge status-pending">{copy.pendingApproval}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

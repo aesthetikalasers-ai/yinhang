@@ -72,7 +72,7 @@ export default async function StatementsPage() {
                   {statements.map((statement) => (
                     <tr key={statement.id} className="data-row">
                       <td>{statement.periodStart} – {statement.periodEnd}</td>
-                      <td>{statement.entryCount}</td>
+                      <td data-label={copy.entries}>{statement.entryCount}</td>
                       <td>
                         <a className="text-link" href={`/api/statements/${statement.id}`}>
                           {copy.download}
