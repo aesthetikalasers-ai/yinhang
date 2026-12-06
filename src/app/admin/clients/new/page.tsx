@@ -86,6 +86,15 @@ export default async function NewClientPage({
                   <input name="email" type="email" maxLength={320} required placeholder="name@example.com" />
                 </label>
                 <label className="profile-field">
+                  <span className="profile-label">首选语言</span>
+                  <select name="preferredLanguage" defaultValue="中文（简体）">
+                    <option value="中文（简体）">中文（简体）</option>
+                    <option value="English">英语</option>
+                    <option value="日本語">日语</option>
+                    <option value="Español">西班牙语</option>
+                  </select>
+                </label>
+                <label className="profile-field">
                   <span className="profile-label">初始密码</span>
                   <input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required />
                 </label>

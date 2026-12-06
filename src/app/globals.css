@@ -5700,3 +5700,39 @@ table.data-table { font-variant-numeric: tabular-nums; }
   .allocation-panel .panel-head .panel-note { white-space: normal; }
 }
 
+/* Mobile readability floor, final pass.
+   The earlier passes raised most body copy, but bottom navigation, chart
+   captions, KYC labels and file-picker meta were still 9–10.5px. CJK glyphs
+   need slightly more size than Latin to stay legible, so these are lifted to
+   11–11.5px without changing the desktop layout. */
+@media (max-width: 760px) {
+  .shell .mobile-nav-link { font-size: 11.5px; }
+  .shell .mobile-more-link { font-size: 11.5px; }
+  .shell .brand-caption,
+  .shell .nav-label { font-size: 11px; }
+
+  .shell .data-table th,
+  .shell .status-badge,
+  .shell .data-status { font-size: 11.5px; }
+
+  .shell .chart-axis span,
+  .shell .chart-axis-value,
+  .shell .donut-chart-center span,
+  .shell .weight-cell span,
+  .shell .account-balance-label,
+  .shell .support-thread-meta time { font-size: 11px; }
+
+  .shell .empty-state-label,
+  .shell .product-class,
+  .shell .shelf-chip span { font-size: 11px; }
+
+  .kyc-field-label { font-size: 11px; letter-spacing: .08em; }
+  .kyc-step-copy small,
+  .kyc-req-copy small,
+  .kyc-upload-note,
+  .kyc-upload-status > span,
+  .kyc-req-state,
+  .file-picker-formats,
+  .file-picker-meta small,
+  .file-picker-link { font-size: 11.5px; }
+}

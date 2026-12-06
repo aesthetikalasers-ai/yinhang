@@ -114,6 +114,7 @@ export async function createUser(input: {
   email: string;
   displayName: string;
   passwordHash: string;
+  preferredLanguage?: string;
 }): Promise<StoredUser> {
   const existing = await prisma.appAccount.findUnique({ where: { email: input.email } });
   if (existing) throw new Error("EMAIL_TAKEN");
@@ -124,6 +125,7 @@ export async function createUser(input: {
       displayName: input.displayName,
       passwordHash: input.passwordHash,
       clientNumber: await generateClientNumber(),
+      preferredLanguage: input.preferredLanguage ?? "English",
       status: "ACTIVE",
       // An account exists only after the bank opened it: the address is
       // recorded as confirmed from the start.

@@ -185,6 +185,26 @@ const STARTER_NOTICES: Record<string, { welcome: [string, string]; fraud: [strin
   }
 };
 
+/**
+ * Starter notices are stored as rendered text, so an account created while the
+ * interface was English keeps an English welcome row even after the reader
+ * switches language. Recognise the four built-in titles and render the current
+ * locale's copy instead; operator-authored notices (createdBy set) are untouched.
+ */
+const STARTER_TITLES: Record<string, "welcome" | "fraud"> = {};
+for (const copy of Object.values(STARTER_NOTICES)) {
+  STARTER_TITLES[copy.welcome[0]] = "welcome";
+  STARTER_TITLES[copy.fraud[0]] = "fraud";
+}
+
+export function localizeStarterNotice(notice: Notice, locale: string): Notice {
+  if (notice.createdBy) return notice;
+  const kind = STARTER_TITLES[notice.title];
+  if (!kind) return notice;
+  const copy = STARTER_NOTICES[locale] ?? STARTER_NOTICES.en;
+  return { ...notice, title: copy[kind][0], body: copy[kind][1] };
+}
+
 /** Maps the stored display name of a language to the copy locale key. */
 export function localeForPreferredLanguage(value: string | null | undefined): string {
   const normalised = (value ?? "").trim().toLowerCase();

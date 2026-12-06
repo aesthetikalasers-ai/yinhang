@@ -1,10 +1,13 @@
 "use server";
 
 import { timingSafeEqual, createHash } from "node:crypto";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { validatePassword } from "@/lib/auth/password-policy";
+import { hashAddress } from "@/lib/auth/session-utils";
+import { clearSignInFailures, openSignIn, recordSignInFailure } from "@/lib/auth/login-guard";
 import {
   createUser,
   findUserById,
@@ -17,7 +20,11 @@ import {
 } from "@/lib/auth/store";
 import { adjustBalance, ensureClientAccount, getLedger } from "@/lib/ledger/store";
 import { revokeSubjectSessions } from "@/lib/auth/session-store";
-import { createNotices, type NoticeLevel } from "@/lib/notification/store";
+import {
+  createNotices,
+  localeForPreferredLanguage,
+  type NoticeLevel
+} from "@/lib/notification/store";
 import { updateClientControls } from "@/lib/client-controls/store";
 import { recordAudit } from "@/lib/audit/store";
 import { isDatabaseConfigured } from "@/lib/db";
@@ -59,6 +66,17 @@ function sameSecret(given: string, expected: string): boolean {
   return timingSafeEqual(a, b);
 }
 
+async function requestIpHash(): Promise<string | null> {
+  const incoming = await headers();
+  const forwarded = incoming.get("x-forwarded-for");
+  return hashAddress(forwarded?.split(",")[0]?.trim() || incoming.get("x-real-ip"));
+}
+
+function lockoutMessage(retryAfterMs: number): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
+  return `尝试次数过多，请在 ${minutes} 分钟后重试。`;
+}
+
 /**
  * Deployment-level operator credentials.
  *
@@ -67,8 +85,13 @@ function sameSecret(given: string, expected: string): boolean {
  * the first successful sign-in creates the seat, after which the normal cookie
  * flow takes over. The password is still stored as a scrypt hash — the
  * environment variable is only read at sign-in time.
+ *
+ * Deliberately not exported: this file is a `"use server"` module, so every
+ * exported function becomes an action the browser can invoke. Keeping this
+ * helper module-local means the environment password can only be tried through
+ * `operatorSignIn`, which throttles and audits the attempt.
  */
-export async function signInWithEnvironment(
+async function signInWithEnvironment(
   email: string,
   password: string
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
@@ -95,14 +118,26 @@ export async function operatorSignIn(
 
   if (!email || !password) return { error: "请输入邮箱与密码。" };
 
+  // The console owns the whole client base behind one seat: throttle before any
+  // hash run, and lock the address + email pair after five wrong passwords.
+  const ipHash = await requestIpHash();
+  const gate = await openSignIn("operator", ipHash, email);
+  if (!gate.ok) return { error: lockoutMessage(gate.retryAfterMs) };
+
   const operator = await findOperatorByEmail(email);
   const verified = await verifyPassword(password, operator?.passwordHash ?? DUMMY_HASH);
 
   if (!operator || !verified) {
     const fallback = await signInWithEnvironment(email, password);
-    if (fallback.ok) redirect("/admin");
+    if (fallback.ok) {
+      await clearSignInFailures("operator", email);
+      redirect("/admin");
+    }
+    await recordSignInFailure("operator", ipHash, email);
     return { error: "邮箱或密码不正确。" };
   }
+
+  await clearSignInFailures("operator", email);
 
   // Highest-privilege surface: a password alone is not enough once enrolled.
   if (isDatabaseConfigured() && (await hasActiveMfa(operator.id, "operator"))) {
@@ -189,6 +224,10 @@ export async function openClientAccount(formData: FormData): Promise<void> {
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  const requestedLanguage = String(formData.get("preferredLanguage") ?? "").trim();
+  const preferredLanguage = ["English", "中文（简体）", "日本語", "Español"].includes(requestedLanguage)
+    ? requestedLanguage
+    : "中文（简体）";
 
   if (displayName.length < 2) redirect("/admin/clients/new?error=name");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) redirect("/admin/clients/new?error=email");
@@ -199,7 +238,12 @@ export async function openClientAccount(formData: FormData): Promise<void> {
 
   let created;
   try {
-    created = await createUser({ email, displayName, passwordHash: await hashPassword(password) });
+    created = await createUser({
+      email,
+      displayName,
+      passwordHash: await hashPassword(password),
+      preferredLanguage
+    });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     redirect(`/admin/clients/new?error=${code === "EMAIL_TAKEN" ? "taken" : "generic"}`);
@@ -213,7 +257,11 @@ export async function openClientAccount(formData: FormData): Promise<void> {
   let mailSent = false;
   if (mailerConfigured()) {
     try {
-      await sendVerificationEmail(created, verifyCopyFor("zh"), null);
+      await sendVerificationEmail(
+        created,
+        verifyCopyFor(localeForPreferredLanguage(created.preferredLanguage)),
+        null
+      );
       mailSent = true;
     } catch (error) {
       console.error(
@@ -269,7 +317,11 @@ export async function resendClientVerification(formData: FormData): Promise<void
   if (user.emailVerifiedAt) redirect(`/admin/clients/${userId}?ok=verified`);
 
   try {
-    await sendVerificationEmail(user, verifyCopyFor("zh"), null);
+    await sendVerificationEmail(
+      user,
+      verifyCopyFor(localeForPreferredLanguage(user.preferredLanguage)),
+      null
+    );
   } catch (error) {
     console.error(
       "[admin] verification mail failed:",

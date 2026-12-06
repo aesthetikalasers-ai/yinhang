@@ -234,6 +234,8 @@ Apply server-side rate limits to sign-in, MFA challenge/verification, invitation
 
 Rate-limit storage must be shared across application instances in production; in-memory counters are not sufficient on serverless deployments.
 
+Implemented in `src/lib/security/rate-limit.ts` — counters live in `app_rate_limits` whenever `DATABASE_URL` is configured, and the same interface falls back to process memory only for local development and tests. `src/lib/auth/login-guard.ts` applies the policy: five wrong passwords lock the address + email pair for fifteen minutes, twenty failures from one address block spraying across accounts, and a verified sign-in clears the pair. Sign-up allows five accounts an hour per address. The maintenance job prunes expired windows.
+
 ## 13. Route Handler implementation pattern
 
 Illustrative pseudocode only; this is not executable application code:

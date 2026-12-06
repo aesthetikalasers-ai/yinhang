@@ -64,6 +64,12 @@ export const en = {
   "auth.creating": "Creating account…",
   "auth.clientNumberNote": "Your client number is issued on registration",
   "auth.backToSignIn": "Back to sign in",
+  "auth.error.required": "Enter your email address and password.",
+  "auth.error.credentials": "Email or password is incorrect.",
+  "auth.error.name": "Enter your full name.",
+  "auth.error.exists": "An account with this email address already exists.",
+  "auth.error.locked.one": "Too many attempts. Try again in {minutes} minute.",
+  "auth.error.locked.many": "Too many attempts. Try again in {minutes} minutes.",
 
   "register.eyebrow": "Client onboarding",
   "register.title": "Open a private banking relationship.",
@@ -106,6 +112,9 @@ export const en = {
   "header.clientNumber": "Client number",
   "header.baseCurrency": "Base currency",
   "client.segment.private": "Private Client",
+  "client.segment.premium": "Premium",
+  "client.segment.privateWealth": "Private Wealth",
+  "client.segment.familyOffice": "Family Office",
 
   "action.signOut": "Sign out",
   "action.language": "Language",

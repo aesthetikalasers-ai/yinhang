@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Lock, ShieldCheck } from "lucide-react";
 import { RegisterForm } from "@/components/auth-forms";
@@ -7,9 +8,10 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { getSessionUser } from "@/lib/auth/user";
 import { getI18n } from "@/lib/i18n";
 
-export const metadata = {
-  title: "Open an account"
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("auth.openAccount") };
+}
 
 export default async function RegisterPage() {
   const user = await getSessionUser();

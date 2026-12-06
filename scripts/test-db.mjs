@@ -37,7 +37,13 @@ console.log(`test:db  ${new URL(url).hostname}:${new URL(url).port || "5432"}`);
 
 const result = spawnSync(
   process.execPath,
-  ["node_modules/vitest/vitest.mjs", "run", "src/lib/ledger/ledger.integration.test.ts"],
+  [
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "src/lib/ledger/ledger.integration.test.ts",
+    "src/lib/security/rate-limit.integration.test.ts",
+    "src/lib/auth/store.contract.test.ts"
+  ],
   {
     stdio: "inherit",
     env: { ...process.env, TEST_DATABASE_URL: url }

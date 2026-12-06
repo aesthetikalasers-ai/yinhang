@@ -6,7 +6,10 @@ import { ResendVerificationForm, VerifyEmailForm } from "@/components/auth/verif
 import { getI18n } from "@/lib/i18n";
 import { verifyCopyFor } from "@/lib/i18n/verify-copy";
 
-export const metadata: Metadata = { title: "Verify email" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getI18n();
+  return { title: verifyCopyFor(locale).title };
+}
 
 export default async function VerifyEmailPage({
   searchParams
@@ -28,7 +31,7 @@ export default async function VerifyEmailPage({
 
       <section className="landing-hero">
         <div className="landing-hero-copy">
-          <span className="eyebrow">Private Bank</span>
+          <span className="eyebrow">{t("brand.privateBanking")}</span>
           <h1>{copy.title}</h1>
           <p>{copy.body}</p>
         </div>

@@ -6,7 +6,11 @@ import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { markAllNoticesRead } from "@/lib/notification/actions";
 import { getSessionUser } from "@/lib/auth/user";
-import { listNotices, ensureStarterNotices } from "@/lib/notification/store";
+import {
+  listNotices,
+  ensureStarterNotices,
+  localizeStarterNotice
+} from "@/lib/notification/store";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { clientFor } from "@/lib/i18n/client-copy";
 
@@ -23,7 +27,9 @@ export default async function ClientNotificationsPage() {
   // First visit seeds the welcome + fraud notice; afterwards the list is whatever
   // the bank has actually sent.
   await ensureStarterNotices(user.id, locale);
-  const notices = await listNotices(user.id);
+  const notices = (await listNotices(user.id)).map((notice) =>
+    localizeStarterNotice(notice, locale)
+  );
   const copy = clientFor(locale).notifications;
   const unread = notices.filter((notice) => !notice.readAt).length;
 

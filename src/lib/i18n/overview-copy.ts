@@ -4,6 +4,8 @@ export type OverviewCopy = {
   eyebrow: string;
   greetings: { morning: string; afternoon: string; evening: string };
   subtitle: string;
+  /** Same-day label for the last sign-in line. */
+  today: string;
   totalWealth: string;
   change: string;
   ytd: string;
@@ -75,6 +77,7 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
       evening: "Good evening, {name}."
     },
     subtitle: "Last sign-in {lastSignIn}",
+    today: "Today",
     totalWealth: "Total wealth",
     change: "{amount} ({pct}) {period}",
     ytd: "Year to date",
@@ -142,6 +145,7 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
       evening: "{name}，晚上好。"
     },
     subtitle: "上次登录 {lastSignIn}",
+    today: "今天",
     totalWealth: "总资产",
     change: "{period} {amount}（{pct}）",
     ytd: "年初至今收益",
@@ -209,6 +213,7 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
       evening: "{name}様、こんばんは。"
     },
     subtitle: "前回のサインイン {lastSignIn}",
+    today: "本日",
     totalWealth: "総資産",
     change: "{period} {amount}（{pct}）",
     ytd: "年初来リターン",
@@ -276,6 +281,7 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
       evening: "Buenas noches, {name}."
     },
     subtitle: "Último acceso {lastSignIn}",
+    today: "Hoy",
     totalWealth: "Patrimonio total",
     change: "{amount} ({pct}) {period}",
     ytd: "Rentabilidad anual",

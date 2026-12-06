@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   if (!isDatabaseConfigured()) {
     return NextResponse.json({ error: "KYC_REQUIRES_DATABASE" }, { status: 503 });
   }
-  if (!rateLimit(`kyc-upload:${user.id}`, 10, 60_000).ok) {
+  if (!(await rateLimit(`kyc-upload:${user.id}`, 10, 60_000)).ok) {
     return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429 });
   }
 

@@ -46,6 +46,12 @@ export const es: Messages = {
   "auth.creating": "Creando cuenta…",
   "auth.clientNumberNote": "Su número de cliente se emite al registrarse",
   "auth.backToSignIn": "Volver al acceso",
+  "auth.error.required": "Introduzca su correo electrónico y contraseña.",
+  "auth.error.credentials": "El correo o la contraseña no son correctos.",
+  "auth.error.name": "Introduzca su nombre completo.",
+  "auth.error.exists": "Ya existe una cuenta con este correo electrónico.",
+  "auth.error.locked.one": "Demasiados intentos. Inténtelo de nuevo en {minutes} minuto.",
+  "auth.error.locked.many": "Demasiados intentos. Inténtelo de nuevo en {minutes} minutos.",
 
   "register.eyebrow": "Alta de clientes",
   "register.title": "Inicie una relación de banca privada.",
@@ -88,6 +94,9 @@ export const es: Messages = {
   "header.clientNumber": "Número de cliente",
   "header.baseCurrency": "Divisa base",
   "client.segment.private": "Cliente privado",
+  "client.segment.premium": "Cliente premium",
+  "client.segment.privateWealth": "Patrimonio privado",
+  "client.segment.familyOffice": "Oficina familiar",
 
   "action.signOut": "Cerrar sesión",
   "action.language": "Idioma",

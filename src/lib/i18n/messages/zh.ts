@@ -46,6 +46,12 @@ export const zh: Messages = {
   "auth.creating": "正在创建…",
   "auth.clientNumberNote": "客户号将在注册时发放",
   "auth.backToSignIn": "返回登录",
+  "auth.error.required": "请输入邮箱地址和密码。",
+  "auth.error.credentials": "邮箱或密码不正确。",
+  "auth.error.name": "请输入姓名。",
+  "auth.error.exists": "该邮箱已注册账户。",
+  "auth.error.locked.one": "尝试次数过多，请在 {minutes} 分钟后重试。",
+  "auth.error.locked.many": "尝试次数过多，请在 {minutes} 分钟后重试。",
 
   "register.eyebrow": "客户开户",
   "register.title": "开启私人银行服务。",
@@ -88,6 +94,9 @@ export const zh: Messages = {
   "header.clientNumber": "客户号",
   "header.baseCurrency": "基准货币",
   "client.segment.private": "私人银行客户",
+  "client.segment.premium": "优选客户",
+  "client.segment.privateWealth": "私人财富",
+  "client.segment.familyOffice": "家族办公室",
 
   "action.signOut": "退出登录",
   "action.language": "语言",

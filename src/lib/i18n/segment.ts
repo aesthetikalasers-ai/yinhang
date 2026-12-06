@@ -10,7 +10,10 @@
 import type { Translator } from "@/lib/i18n";
 
 const KNOWN: Record<string, Parameters<Translator>[0]> = {
-  "Private Client": "client.segment.private"
+  "Private Client": "client.segment.private",
+  Premium: "client.segment.premium",
+  "Private Wealth": "client.segment.privateWealth",
+  "Family Office": "client.segment.familyOffice"
 };
 
 export function segmentLabel(segment: string, t: Translator): string {

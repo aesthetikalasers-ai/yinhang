@@ -30,10 +30,9 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
   ]);
   const copy = bankingFor(locale);
   const verifyCopy = verifyCopyFor(locale);
-  const segment =
-    controls.segment === "Private Client"
-      ? messages["client.segment.private"]
-      : controls.segment;
+  // Keep the stored English label; the client chrome translates it through
+  // `segmentLabel`, so adding a new tier only needs one mapping table.
+  const segment = controls.segment;
   const restriction = controls.accountsFrozen
     ? interpolate(copy.holdings.accountsRestricted, {
         reason: controls.restrictionReason ?? messages["shared.notAvailable"]

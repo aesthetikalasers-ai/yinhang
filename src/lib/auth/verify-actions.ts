@@ -3,9 +3,11 @@
 /**
  * Email verification.
  *
- * Registration issues a 24-hour single-use link. Sign-in is refused until the
- * link is consumed, and changing the address from the console clears the
- * verification flag so the new address must be proven too.
+ * The console issues a 24-hour single-use link when it opens an account with a
+ * mailer configured, and consuming the link records the address as confirmed.
+ * Changing the address from the console clears the flag, so the new address has
+ * to be proven too. Self-registration records the address as confirmed at
+ * creation, so the link is informational for that path.
  */
 
 import { headers } from "next/headers";
@@ -74,8 +76,8 @@ export async function resendVerification(
   const forwarded = incoming.get("x-forwarded-for");
   const ipHash = hashAddress(forwarded?.split(",")[0]?.trim() || incoming.get("x-real-ip"));
 
-  const perAddress = rateLimit(`verify-ip:${ipHash ?? "unknown"}`, 10, 15 * 60 * 1000);
-  const perTarget = rateLimit(`verify:${ipHash ?? "unknown"}:${email}`, 3, 15 * 60 * 1000);
+  const perAddress = await rateLimit(`verify-ip:${ipHash ?? "unknown"}`, 10, 15 * 60 * 1000);
+  const perTarget = await rateLimit(`verify:${ipHash ?? "unknown"}:${email}`, 3, 15 * 60 * 1000);
   if (!perAddress.ok || !perTarget.ok) return { success: "sent" };
 
   const user = await findUserByEmail(email);

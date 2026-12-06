@@ -7,9 +7,9 @@ import { AreaChart, DonutChart, WeightBar } from "@/components/charts";
 import { isBase } from "@/lib/client-data";
 import { getClientDataset } from "@/lib/client-dataset";
 import { NoticeBanner } from "@/components/notice-banner";
-import { listNotices } from "@/lib/notification/store";
+import { listNotices, localizeStarterNotice } from "@/lib/notification/store";
 import { getSessionUser } from "@/lib/auth/user";
-import { formatDate, formatDateRange, formatMoney, formatPct } from "@/lib/format";
+import { formatDate, formatDateRange, formatMoney, formatPct, formatTime } from "@/lib/format";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { clientFor } from "@/lib/i18n/client-copy";
 import { overviewFor } from "@/lib/i18n/overview-copy";
@@ -65,7 +65,9 @@ export default async function ClientOverviewPage() {
   // Unread notices live on the overview only: they are a landing-page reminder,
   // not something that follows the client from page to page.
   const unreadNotices = user
-    ? (await listNotices(user.id).catch(() => [])).filter((notice) => !notice.readAt)
+    ? (await listNotices(user.id).catch(() => []))
+        .filter((notice) => !notice.readAt)
+        .map((notice) => localizeStarterNotice(notice, locale))
     : [];
   const { summary, allocation, accounts, holdings, transactions, performanceSeries, client } = dataset;
   const monthSeries = performanceSeries.map((point) => ({ label: point.label, value: point.portfolio }));
@@ -79,7 +81,14 @@ export default async function ClientOverviewPage() {
 
   const now = new Date();
   const range = formatDateRange(new Date(now.getFullYear(), 0, 1), now, locale);
-  const lastSignIn = client.lastLogin === "First session" ? copy.firstSession : client.lastLogin;
+  // `lastLogin` is pre-formatted in English for the session label; the overview
+  // formats the stored timestamp in the reader's own language instead.
+  const lastLoginDate = client.lastLoginAt ? new Date(client.lastLoginAt) : null;
+  const hasLastLogin = lastLoginDate !== null && !Number.isNaN(lastLoginDate.getTime());
+  const lastSignIn =
+    hasLastLogin && lastLoginDate
+      ? `${lastLoginDate.toDateString() === now.toDateString() ? copy.today : formatDate(lastLoginDate, locale)} · ${formatTime(lastLoginDate, locale)}`
+      : copy.firstSession;
 
   const assetLabel = (label: string) => {
     const key = ASSET_KEYS[label];

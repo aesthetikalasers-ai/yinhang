@@ -3,10 +3,11 @@ import { defaultLocale, en, locales } from "./messages/en";
 import { ja } from "./messages/ja";
 import { zh } from "./messages/zh";
 import { es } from "./messages/es";
-import { resolveLocale } from "./index";
+import { resolveLocale, translatorFor } from "./index";
 import { clientFor } from "./client-copy";
 import { overviewFor } from "./overview-copy";
 import { profileFor } from "./profile-copy";
+import { segmentLabel } from "./segment";
 
 describe("locale resolution", () => {
   it("defaults to English when no choice has been stored", () => {
@@ -47,6 +48,16 @@ describe("client portal copy", () => {
       expect(profileFor(locale).title).toBeTruthy();
     });
   }
+
+  it("translates every service tier the operator console can set", () => {
+    const zh = translatorFor("zh");
+    expect(segmentLabel("Private Client", zh)).toBe("私人银行客户");
+    expect(segmentLabel("Premium", zh)).toBe("优选客户");
+    expect(segmentLabel("Private Wealth", zh)).toBe("私人财富");
+    expect(segmentLabel("Family Office", zh)).toBe("家族办公室");
+    expect(segmentLabel("Private Wealth", translatorFor("ja"))).toBe("プライベートウェルス");
+    expect(segmentLabel("Family Office", translatorFor("es"))).toBe("Oficina familiar");
+  });
 
   it("translates Japanese and Spanish rather than reusing English", () => {
     expect(clientFor("ja").accounts.title).not.toBe(clientFor("en").accounts.title);

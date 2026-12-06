@@ -70,6 +70,8 @@ export async function GET(request: Request) {
         /** One-connection pool on serverless hosts. */
         serverlessPool: Boolean(process.env.VERCEL)
       },
+      /** Where the rate-limit counters live: shared table vs process memory. */
+      rateLimits: database ? "postgres" : "memory",
       /** Which host and port the queries actually use. */
       runtime: runtimeTarget(),
       ...(probe ? { probe } : {}),

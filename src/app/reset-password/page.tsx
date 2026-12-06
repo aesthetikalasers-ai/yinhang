@@ -6,7 +6,10 @@ import { ResetPasswordForm } from "@/components/auth/password-forms";
 import { getI18n } from "@/lib/i18n";
 import { passwordCopyFor } from "@/lib/i18n/password-copy";
 
-export const metadata: Metadata = { title: "Set a new password" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getI18n();
+  return { title: passwordCopyFor(locale).reset.title };
+}
 
 export default async function ResetPasswordPage({
   searchParams
@@ -28,7 +31,7 @@ export default async function ResetPasswordPage({
 
       <section className="landing-hero">
         <div className="landing-hero-copy">
-          <span className="eyebrow">Private Bank</span>
+          <span className="eyebrow">{t("brand.privateBanking")}</span>
           <h1>{copy.reset.title}</h1>
           <p>{copy.reset.intro}</p>
         </div>

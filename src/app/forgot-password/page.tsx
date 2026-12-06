@@ -8,7 +8,10 @@ import { getSessionUser } from "@/lib/auth/user";
 import { getI18n } from "@/lib/i18n";
 import { passwordCopyFor } from "@/lib/i18n/password-copy";
 
-export const metadata: Metadata = { title: "Reset password" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getI18n();
+  return { title: passwordCopyFor(locale).forgot.title };
+}
 
 export default async function ForgotPasswordPage() {
   const user = await getSessionUser();
@@ -28,7 +31,7 @@ export default async function ForgotPasswordPage() {
 
       <section className="landing-hero">
         <div className="landing-hero-copy">
-          <span className="eyebrow">Private Bank</span>
+          <span className="eyebrow">{t("brand.privateBanking")}</span>
           <h1>{copy.forgot.title}</h1>
           <p>{copy.forgot.intro}</p>
         </div>

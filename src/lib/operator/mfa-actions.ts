@@ -175,7 +175,7 @@ export async function completeOperatorMfaChallenge(
   if (!challenge) return { error: COPY.expired };
 
   const ipHash = await requestIpHash();
-  const limited = rateLimit(`operator-mfa:${ipHash ?? "unknown"}:${challenge.uid}`, 8, 5 * 60 * 1000);
+  const limited = await rateLimit(`operator-mfa:${ipHash ?? "unknown"}:${challenge.uid}`, 8, 5 * 60 * 1000);
   if (!limited.ok) return { error: COPY.rateLimited };
 
   const active = await getActiveMfa(challenge.uid, "operator");

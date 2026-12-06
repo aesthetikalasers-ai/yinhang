@@ -147,7 +147,7 @@ export async function completeMfaChallenge(
   if (!challenge) return { error: copy.errors.expired };
 
   const ipHash = await requestIpHash();
-  const limited = rateLimit(`mfa:${ipHash ?? "unknown"}:${challenge.uid}`, 8, 5 * 60 * 1000);
+  const limited = await rateLimit(`mfa:${ipHash ?? "unknown"}:${challenge.uid}`, 8, 5 * 60 * 1000);
   if (!limited.ok) return { error: copy.errors.rateLimited };
 
   const code = String(formData.get("code") ?? "").trim();

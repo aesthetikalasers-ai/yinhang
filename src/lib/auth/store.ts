@@ -145,6 +145,7 @@ function fileCreateUser(input: {
   email: string;
   displayName: string;
   passwordHash: string;
+  preferredLanguage?: string;
 }): Promise<StoredUser> {
   return locked(async () => {
     const users = await readAll();
@@ -172,7 +173,7 @@ function fileCreateUser(input: {
       countryOfResidence: null,
       supportAgent: null,
       riskProfile: null,
-      preferredLanguage: "English",
+      preferredLanguage: input.preferredLanguage ?? "English",
       kycStatus: "not_started"
     };
 
@@ -313,6 +314,7 @@ export async function createUser(input: {
   email: string;
   displayName: string;
   passwordHash: string;
+  preferredLanguage?: string;
 }): Promise<StoredUser> {
   if (databaseEnabled()) return (await dbStore()).createUser(input);
   return fileCreateUser(input);

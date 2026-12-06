@@ -176,7 +176,7 @@ export function AppShellChrome({
           <div ref={moreMenuRef} id="mobile-more-menu" className="mobile-more-menu" role="dialog" aria-modal="true" aria-labelledby="mobile-more-heading">
             <div className="mobile-more-heading">
               <span id="mobile-more-heading">{t("nav.yourAccount")}</span>
-              <button type="button" onClick={closeMore} aria-label="Close menu">×</button>
+              <button type="button" onClick={closeMore} aria-label={t("action.closeMenu")}>×</button>
             </div>
             <div className="mobile-more-grid">
               {secondaryLinks.map((item) => {

@@ -8,7 +8,10 @@ import { readMfaChallenge } from "@/lib/auth/mfa-challenge";
 import { getI18n } from "@/lib/i18n";
 import { mfaCopyFor } from "@/lib/i18n/mfa-copy";
 
-export const metadata: Metadata = { title: "Two-factor check" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getI18n();
+  return { title: mfaCopyFor(locale).title };
+}
 
 export default async function MfaChallengePage() {
   const challenge = await readMfaChallenge();
@@ -28,7 +31,7 @@ export default async function MfaChallengePage() {
 
       <section className="landing-hero">
         <div className="landing-hero-copy">
-          <span className="eyebrow">Private Bank</span>
+          <span className="eyebrow">{t("brand.privateBanking")}</span>
           <h1>{copy.loginTitle}</h1>
           <p>{copy.loginIntro}</p>
         </div>

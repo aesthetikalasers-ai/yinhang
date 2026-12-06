@@ -46,6 +46,12 @@ export const ja: Messages = {
   "auth.creating": "作成中…",
   "auth.clientNumberNote": "お客さま番号は登録時に発行されます",
   "auth.backToSignIn": "サインインに戻る",
+  "auth.error.required": "メールアドレスとパスワードを入力してください。",
+  "auth.error.credentials": "メールアドレスまたはパスワードが正しくありません。",
+  "auth.error.name": "氏名を入力してください。",
+  "auth.error.exists": "このメールアドレスは既に登録されています。",
+  "auth.error.locked.one": "試行回数が多すぎます。{minutes} 分後に再度お試しください。",
+  "auth.error.locked.many": "試行回数が多すぎます。{minutes} 分後に再度お試しください。",
 
   "register.eyebrow": "口座開設",
   "register.title": "プライベートバンキングのご利用開始。",
@@ -88,6 +94,9 @@ export const ja: Messages = {
   "header.clientNumber": "お客さま番号",
   "header.baseCurrency": "基準通貨",
   "client.segment.private": "プライベートクライアント",
+  "client.segment.premium": "プレミアム",
+  "client.segment.privateWealth": "プライベートウェルス",
+  "client.segment.familyOffice": "ファミリーオフィス",
 
   "action.signOut": "サインアウト",
   "action.language": "言語",

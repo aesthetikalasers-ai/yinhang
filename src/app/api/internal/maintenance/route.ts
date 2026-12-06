@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { runApprovalMaintenance } from "@/lib/operator/approval-maintenance";
+import { pruneRateLimits } from "@/lib/security/rate-limit";
 import { cleanupStatements, runMonthlyStatements } from "@/lib/statements/jobs";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +55,12 @@ async function run(): Promise<NextResponse> {
     result.cleanup = await cleanupStatements(retention);
   } catch (error) {
     result.cleanup = { ok: false, error: error instanceof Error ? error.message : "unknown" };
+  }
+
+  try {
+    result.rateLimits = { ok: true, pruned: await pruneRateLimits() };
+  } catch (error) {
+    result.rateLimits = { ok: false, error: error instanceof Error ? error.message : "unknown" };
   }
 
   result.ms = Date.now() - started;

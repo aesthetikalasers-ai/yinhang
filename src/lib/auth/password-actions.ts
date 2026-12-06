@@ -58,8 +58,8 @@ export async function requestPasswordReset(
   if (!EMAIL_PATTERN.test(email)) return { error: copy.errors.invalidEmail };
 
   const { ipHash } = await requestAddress();
-  const perAddress = rateLimit(`reset-ip:${ipHash ?? "unknown"}`, 10, 15 * 60 * 1000);
-  const perTarget = rateLimit(`reset:${ipHash ?? "unknown"}:${email}`, 3, 15 * 60 * 1000);
+  const perAddress = await rateLimit(`reset-ip:${ipHash ?? "unknown"}`, 10, 15 * 60 * 1000);
+  const perTarget = await rateLimit(`reset:${ipHash ?? "unknown"}:${email}`, 3, 15 * 60 * 1000);
   // Throttled requests get the same answer as a normal one: the response must
   // not reveal whether an address exists or how often it was requested.
   if (!perAddress.ok || !perTarget.ok) return { success: copy.forgot.sent };

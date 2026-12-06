@@ -76,6 +76,18 @@ export function formatDate(value: string | Date | null | undefined, locale = "en
   }).format(date);
 }
 
+/** Locale-aware clock label, e.g. “09:02”. */
+export function formatTime(value: string | Date | null | undefined, locale = "en"): string {
+  if (!value) return "—";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(LOCALE_TAGS[locale] ?? "en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).format(date);
+}
+
 /** Inclusive period label, e.g. “1 Jan 2026 – 2 Dec 2026”. */
 export function formatDateRange(start: Date, end: Date, locale = "en"): string {
   return `${formatDate(start, locale)} – ${formatDate(end, locale)}`;

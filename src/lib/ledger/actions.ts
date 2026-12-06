@@ -56,10 +56,11 @@ function refreshViews() {
 export async function transferAction(_previous: LedgerState, formData: FormData): Promise<LedgerState> {
   const user = await getSessionUser();
   if (!user) redirect("/");
-  if (user.status === "frozen") return { error: "This account is frozen." };
 
   const { locale } = await getI18n();
   const copy = bankingFor(locale);
+  if (user.status === "frozen") return { error: copy.ledger.errors.frozen };
+
   const controls = await getClientControls(user.id);
   if (controls.accountsFrozen) return { error: copy.ledger.errors.accountsRestricted };
 
@@ -146,10 +147,11 @@ export async function transferAction(_previous: LedgerState, formData: FormData)
 export async function tradeAction(_previous: LedgerState, formData: FormData): Promise<LedgerState> {
   const user = await getSessionUser();
   if (!user) redirect("/");
-  if (user.status === "frozen") return { error: "This account is frozen." };
 
   const { locale } = await getI18n();
   const copy = bankingFor(locale);
+  if (user.status === "frozen") return { error: copy.ledger.errors.frozen };
+
   const controls = await getClientControls(user.id);
   if (controls.tradingFrozen) return { error: copy.ledger.errors.tradingRestricted };
 

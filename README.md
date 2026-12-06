@@ -112,6 +112,7 @@ Quality gates:
 6. Uploaded files are private; issue short-lived signed URLs only after authorization.
 7. Secrets and personal data must never be committed.
 8. Informational portfolio values must not be represented as bank-held cash or executable trading balances.
+9. Sign-in is throttled per address and per account; the counters live in PostgreSQL, so every application instance shares one window.
 
 ## Delivery phases
 1. Architecture, modules, page map, RBAC, conceptual ER
@@ -422,8 +423,10 @@ Run it from a cron job or a deploy gate. The file store (no `DATABASE_URL`) writ
 directly and has no postings, which the script reports explicitly.
 
 The operational tables are namespaced `app_*` (`app_accounts`, `app_operators`,
-`app_bank_accounts`, `app_positions`, `app_transactions`, `app_notifications`). The remaining
-models in `prisma/schema.prisma` are the long-term design and are created but currently unused.
+`app_bank_accounts`, `app_positions`, `app_transactions`, `app_notifications`). Sign-in and
+password-reset budgets live in `app_rate_limits`, a plain counter table the maintenance job
+prunes. The remaining models in `prisma/schema.prisma` are the long-term design and are created
+but currently unused.
 
 ### Serverless notes (Vercel)
 
