@@ -286,8 +286,8 @@ export default async function AdminClientPage({
                 <label className="profile-field">
                   <span className="profile-label">首选语言</span>
                   <select name="preferredLanguage" defaultValue={user.preferredLanguage}>
-                    <option value="中文（简体）">中文（简体）</option>
                     <option value="English">英语</option>
+                    <option value="中文（简体）">中文（简体）</option>
                     <option value="日本語">日语</option>
                     <option value="Español">西班牙语</option>
                   </select>

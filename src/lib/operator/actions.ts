@@ -227,7 +227,7 @@ export async function openClientAccount(formData: FormData): Promise<void> {
   const requestedLanguage = String(formData.get("preferredLanguage") ?? "").trim();
   const preferredLanguage = ["English", "中文（简体）", "日本語", "Español"].includes(requestedLanguage)
     ? requestedLanguage
-    : "中文（简体）";
+    : "English";
 
   if (displayName.length < 2) redirect("/admin/clients/new?error=name");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) redirect("/admin/clients/new?error=email");

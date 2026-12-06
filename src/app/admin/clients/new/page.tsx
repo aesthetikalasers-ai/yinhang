@@ -87,9 +87,9 @@ export default async function NewClientPage({
                 </label>
                 <label className="profile-field">
                   <span className="profile-label">首选语言</span>
-                  <select name="preferredLanguage" defaultValue="中文（简体）">
-                    <option value="中文（简体）">中文（简体）</option>
+                  <select name="preferredLanguage" defaultValue="English">
                     <option value="English">英语</option>
+                    <option value="中文（简体）">中文（简体）</option>
                     <option value="日本語">日语</option>
                     <option value="Español">西班牙语</option>
                   </select>
