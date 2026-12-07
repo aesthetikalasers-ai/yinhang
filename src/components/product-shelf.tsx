@@ -29,7 +29,8 @@ export function ProductShelf({
   products,
   labels,
   highlight,
-  wide = false
+  wide = false,
+  buyDisabled = null
 }: {
   products: ShelfProduct[];
   labels: {
@@ -46,6 +47,8 @@ export function ProductShelf({
   highlight?: string | null;
   /** Full-width page (portfolio) fits a third column the side-by-side panel does not. */
   wide?: boolean;
+  /** Set when trading is frozen: the buy control stops being a link. */
+  buyDisabled?: string | null;
 }) {
   const [active, setActive] = useState<string | null>(null);
 
@@ -135,14 +138,20 @@ export function ProductShelf({
                     style={{ width: `${extent}%` }}
                   />
                 </span>
-                <Link
-                  className="product-buy"
-                  href={`/client/holdings?product=${encodeURIComponent(product.symbol)}#trade`}
-                  aria-label={`${labels.buy} ${product.symbol}`}
-                >
-                  {labels.buy}
-                  <ChevronRight size={14} />
-                </Link>
+                {buyDisabled ? (
+                  <span className="product-buy is-disabled" aria-disabled="true" title={buyDisabled}>
+                    {labels.buy}
+                  </span>
+                ) : (
+                  <Link
+                    className="product-buy"
+                    href={`/client/holdings?product=${encodeURIComponent(product.symbol)}#trade`}
+                    aria-label={`${labels.buy} ${product.symbol}`}
+                  >
+                    {labels.buy}
+                    <ChevronRight size={14} />
+                  </Link>
+                )}
               </div>
             </li>
           );

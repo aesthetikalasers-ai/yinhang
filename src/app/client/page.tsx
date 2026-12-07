@@ -250,7 +250,11 @@ export default async function ClientOverviewPage() {
                 </ul>
               </>
             ) : (
-              <EmptyState icon={<PieChart size={20} />} title={copy.allocationEmpty} action={{ label: copy.fundAccount, href: "/client/accounts" }} />
+              <EmptyState
+                icon={<PieChart size={20} />}
+                title={copy.allocationEmpty}
+                action={client.accountsFrozen ? undefined : { label: copy.fundAccount, href: "/client/accounts" }}
+              />
             )}
           </div>
         </section>
@@ -386,7 +390,7 @@ export default async function ClientOverviewPage() {
               icon={<Activity size={20} />}
               title={copy.noActivityTitle}
               body={copy.noActivityBody}
-              action={{ label: copy.fundAccount, href: "/client/accounts" }}
+              action={client.accountsFrozen ? undefined : { label: copy.fundAccount, href: "/client/accounts" }}
             />
           ) : (
             <ul className="activity-list">

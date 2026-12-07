@@ -170,6 +170,7 @@ export default async function ClientHoldingsPage({
             asOf: interpolate(copy.holdings.asOf, { date: fxDate })
           }}
           highlight={product ?? null}
+          buyDisabled={tradingBlocked}
         />
         <TradePanel
           accounts={cashAccounts.map((account) => ({

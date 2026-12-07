@@ -4466,6 +4466,14 @@ table.data-table { font-variant-numeric: tabular-nums; }
 
 .product-buy:hover { text-decoration:underline; }
 
+/* Trading frozen: the control stays visible so the client sees the option exists,
+   but it is no longer a link into a ticket that would refuse the order. */
+.product-buy.is-disabled {
+  color: var(--muted-3);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
 .product-shelf-note { margin:0; padding:0 18px 14px; color:var(--muted-4); font-size:9px; }
 
 /* A single transfer ticket should not stretch across the full panel: it reads

@@ -138,6 +138,13 @@ export default async function ClientPortfolioPage() {
   const [dataset, { locale, t }] = await Promise.all([getClientDataset(), getI18n()]);
   const { client, summary, transactions, valuationHistory } = dataset;
   const banking = bankingFor(locale);
+  // The shelf's "Buy" links land on the ticket; when trading is frozen the ticket
+  // refuses the order, so the shelf must not invite the client to try.
+  const tradingBlocked = client.tradingFrozen
+    ? interpolate(banking.holdings.tradingRestricted, {
+        reason: client.restrictionReason ?? t("shared.notAvailable")
+      })
+    : null;
   const view = buildPortfolioView(dataset);
   const valuations = confirmedValuations(dataset);
   const ytd = periodReturn(valuations, "YTD");
@@ -523,6 +530,7 @@ export default async function ClientPortfolioPage() {
             all: banking.holdings.all,
             asOf: interpolate(banking.holdings.asOf, { date: fxOn })
           }}
+          buyDisabled={tradingBlocked}
           wide
         />
       </div>

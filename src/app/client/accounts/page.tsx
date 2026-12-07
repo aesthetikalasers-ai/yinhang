@@ -256,7 +256,7 @@ export default async function ClientAccountsPage({
                 <>
                   <ul className="detail-list">
                     <li>
-                      <span>{copy.spendable}</span>
+                      <span>{client.accountsFrozen ? copy.statusFrozen : copy.spendable}</span>
                       <strong>{formatMoney(spendable, client.baseCurrency)}</strong>
                     </li>
                     <li>
