@@ -292,10 +292,20 @@ export default async function ClientOverviewPage() {
               balance: <span className="num strong">{formatMoney(account.balance, account.currency)}</span>,
               available: formatMoney(account.available, account.currency),
               status: (
-                <Badge variant={account.status === "Active" ? "positive" : "default"}>
-                  {account.status === "Active"
-                    ? clientCopy.accounts.statusActive
-                    : clientCopy.accounts.statusRestricted}
+                <Badge
+                  variant={
+                    client.accountsFrozen
+                      ? "warning"
+                      : account.status === "Active"
+                        ? "positive"
+                        : "default"
+                  }
+                >
+                  {client.accountsFrozen
+                    ? clientCopy.accounts.statusFrozen
+                    : account.status === "Active"
+                      ? clientCopy.accounts.statusActive
+                      : clientCopy.accounts.statusRestricted}
                 </Badge>
               )
             }))}

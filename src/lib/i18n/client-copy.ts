@@ -17,6 +17,7 @@ export type ClientCopy = {
     awaitingFunding: string;
     awaitingFundingNote: string;
     availableToUse: string;
+    frozenBalanceNote: string;
     bookBalance: string;
     opened: string;
     status: string;
@@ -57,6 +58,7 @@ export type ClientCopy = {
     nameCredit: string;
     statusActive: string;
     statusRestricted: string;
+    statusFrozen: string;
     services: string;
     servicesCaption: string;
     /** Shown instead of the ticket while the address book is empty. */
@@ -246,6 +248,7 @@ const enAccounts: ClientCopy["accounts"] = {
     awaitingFunding: "Awaiting funding",
     awaitingFundingNote: "Your dedicated support team is completing the opening deposit. It appears here as soon as it is booked.",
     availableToUse: "Available to use",
+    frozenBalanceNote: "Frozen · cannot be moved",
     bookBalance: "Book balance",
     opened: "Opened",
     status: "Status",
@@ -284,12 +287,13 @@ const enAccounts: ClientCopy["accounts"] = {
     nameCredit: "Credit account",
     statusActive: "Active",
     statusRestricted: "Restricted",
+    statusFrozen: "Frozen",
     services: "Account services",
     servicesCaption: "Send money to another client — funding and adjustments are handled by your dedicated support team",
     payeeFirstTitle: "Add a payee before sending money",
     payeeFirstBody: "A transfer can only be sent to a saved payee. Add one and it becomes usable after the 24-hour cooling period.",
     addPayee: "Add a payee",
-    servicesRestricted: "Restricted by your dedicated support team",
+    servicesRestricted: "Frozen by your dedicated support team",
     sendTransfer: "Send a transfer",
     receiveFunds: "Receive funds",
     recipientNumber: "Recipient client number",
@@ -335,6 +339,7 @@ const zhAccounts: ClientCopy["accounts"] = {
   awaitingFunding: "等待入资",
   awaitingFundingNote: "专属客服团队正在办理开户入资，入账后将在此显示。",
   availableToUse: "可用余额",
+  frozenBalanceNote: "已冻结 · 暂不可动用",
   bookBalance: "账面余额",
   opened: "开户日期",
   status: "状态",
@@ -373,12 +378,13 @@ const zhAccounts: ClientCopy["accounts"] = {
   nameCredit: "授信账户",
   statusActive: "正常",
   statusRestricted: "受限",
+  statusFrozen: "已冻结",
   services: "账户服务",
   servicesCaption: "向其他客户转账；入资与调账由专属客服团队办理",
   payeeFirstTitle: "先添加收款地址，再发起转账",
   payeeFirstBody: "转账只能发送至已保存的收款地址。添加后需经过 24 小时冷静期方可使用。",
   addPayee: "添加收款地址",
-  servicesRestricted: "已被专属客服团队限制",
+  servicesRestricted: "已被专属客服团队冻结",
   sendTransfer: "发起转账",
   receiveFunds: "入资登记",
   recipientNumber: "收款方客户编号",
@@ -423,6 +429,7 @@ const jaAccounts: ClientCopy["accounts"] = {
   awaitingFunding: "入金待ち",
   awaitingFundingNote: "専任サポートが初回入金を処理しています。記帳され次第ここに表示されます。",
   availableToUse: "利用可能額",
+  frozenBalanceNote: "凍結中 · 移動できません",
   bookBalance: "帳簿残高",
   opened: "開設日",
   status: "ステータス",
@@ -462,13 +469,14 @@ const jaAccounts: ClientCopy["accounts"] = {
   nameCredit: "クレジット口座",
   statusActive: "有効",
   statusRestricted: "制限中",
+  statusFrozen: "凍結中",
   services: "口座サービス",
   servicesCaption: "他のお客さまへの送金。入金と調整は専任サポートが処理します。",
   payeeFirstTitle: "送金前に受取人を登録してください",
   payeeFirstBody:
     "送金は登録済みの受取人にのみ行えます。登録後、24時間のクーリング期間を経て利用可能になります。",
   addPayee: "受取人を追加",
-  servicesRestricted: "専任サポートにより制限されています",
+  servicesRestricted: "専任サポートにより凍結されています",
   sendTransfer: "振込を送信",
   receiveFunds: "入金を受け取る",
   recipientNumber: "受取人のお客さま番号",
@@ -515,6 +523,7 @@ const esAccounts: ClientCopy["accounts"] = {
   awaitingFundingNote:
     "Su equipo de soporte dedicado está completando el ingreso inicial. Aparecerá aquí en cuanto se registre.",
   availableToUse: "Disponible",
+  frozenBalanceNote: "Congelado · no se puede mover",
   bookBalance: "Saldo contable",
   opened: "Apertura",
   status: "Estado",
@@ -555,6 +564,7 @@ const esAccounts: ClientCopy["accounts"] = {
   nameCredit: "Cuenta de crédito",
   statusActive: "Activa",
   statusRestricted: "Restringida",
+  statusFrozen: "Congelada",
   services: "Servicios de cuenta",
   servicesCaption:
     "Envíe dinero a otro cliente: la financiación y los ajustes los gestiona su equipo de soporte dedicado",
@@ -562,7 +572,7 @@ const esAccounts: ClientCopy["accounts"] = {
   payeeFirstBody:
     "Solo puede enviarse una transferencia a un beneficiario guardado. Añádalo y estará disponible tras el periodo de enfriamiento de 24 horas.",
   addPayee: "Añadir beneficiario",
-  servicesRestricted: "Restringido por su equipo de soporte dedicado",
+  servicesRestricted: "Congelado por su equipo de soporte dedicado",
   sendTransfer: "Enviar transferencia",
   receiveFunds: "Recibir fondos",
   recipientNumber: "Número de cliente del destinatario",

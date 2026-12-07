@@ -53,6 +53,16 @@ export default async function ClientAccountsPage({
   const primary = accounts.find((item) => item.type === "Current") ?? accounts[0] ?? null;
   const awaitingFunding = Boolean(primary) && transactions.length === 0;
 
+  // When funds are frozen the account row stays ACTIVE in the database, but the
+  // client cannot move a cent, so reporting "Active" next to a "Funds are frozen"
+  // strip reads like a bug. The badge follows the restriction.
+  const statusFor = (accountStatus: string) =>
+    client.accountsFrozen
+      ? { label: copy.statusFrozen, className: "status-pending" }
+      : accountStatus === "Active"
+        ? { label: copy.statusActive, className: "status-active" }
+        : { label: copy.statusRestricted, className: "status-pending" };
+
   const typeLabel = (type: string) =>
     type === "Current" ? copy.typeCurrent
       : type === "Investment" ? copy.typeInvestment
@@ -116,13 +126,15 @@ export default async function ClientAccountsPage({
           ) : (
             <>
               <strong className="account-hero-balance">{formatMoney(primary.available, primary.currency)}</strong>
-              <span className="account-hero-caption">{copy.availableToUse}</span>
+              <span className="account-hero-caption">
+                {client.accountsFrozen ? copy.frozenBalanceNote : copy.availableToUse}
+              </span>
             </>
           )}
           <dl className="account-hero-meta">
             <div><dt>{copy.bookBalance}</dt><dd>{formatMoney(primary.balance, primary.currency)}</dd></div>
             <div><dt>{copy.opened}</dt><dd>{accountOpened(primary.openedOn)}</dd></div>
-            <div><dt>{copy.status}</dt><dd>{primary.status === "Active" ? copy.statusActive : copy.statusRestricted}</dd></div>
+            <div><dt>{copy.status}</dt><dd>{statusFor(primary.status).label}</dd></div>
           </dl>
         </section>
       )}
@@ -166,7 +178,9 @@ export default async function ClientAccountsPage({
         <article className="panel kpi-card">
           <span className="kpi-label">{copy.availableCash}</span>
           <strong className="kpi-value">{formatMoney(summary.cash, "USD")}</strong>
-          <span className="kpi-foot">{copy.immediatelyAvailable}</span>
+          <span className="kpi-foot">
+            {client.accountsFrozen ? copy.frozenBalanceNote : copy.immediatelyAvailable}
+          </span>
         </article>
       </section>
 
@@ -355,8 +369,8 @@ export default async function ClientAccountsPage({
                   </td>
                   <td data-label={copy.opened}>{accountOpened(account.openedOn)}</td>
                   <td>
-                    <span className={`status-badge ${account.status === "Active" ? "status-active" : "status-pending"}`}>
-                      {account.status === "Active" ? copy.statusActive : copy.statusRestricted}
+                    <span className={`status-badge ${statusFor(account.status).className}`}>
+                      {statusFor(account.status).label}
                     </span>
                   </td>
                 </tr>
