@@ -5700,6 +5700,63 @@ table.data-table { font-variant-numeric: tabular-nums; }
   .allocation-panel .panel-head .panel-note { white-space: normal; }
 }
 
+/* Mobile polish: 390px review pass.
+   Fixes found by looking at every client page at phone width:
+   - the support composer and its "send" button sat under the fixed bottom nav;
+   - two stacked KPI cards left the last plate with a floating remainder row;
+   - the portfolio allocation head stacked into three ragged lines;
+   - product cards showed the price and the buy action on separate blocks;
+   - the holdings ticket select printed a long English account name. */
+@media (max-width: 760px) {
+  /* 1. Support: keep the composer above the bottom navigation. */
+  .support-layout .support-panel { margin-bottom: 18px; overflow: visible; }
+  .support-composer {
+    position: sticky;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    z-index: 20;
+    border-top: 1px solid var(--line-3);
+    border-radius: 0 0 12px 12px;
+    padding: 12px 14px;
+    background: var(--surface);
+    box-shadow: 0 -6px 18px rgba(25, 45, 34, .05);
+  }
+  .support-footnote { padding-bottom: 16px; }
+  .support-topics { padding-bottom: 4px; }
+
+  /* 2. Keep two columns for compact figures; only an odd last card spans the
+        full row, so a 3-card strip never leaves a floating half-empty plate. */
+  .shell .kpi-strip:not(.kpi-strip-count-1) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shell .kpi-strip > .kpi-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .shell .kpi-strip > .kpi-card { min-height: 0; }
+
+  /* 3. Allocation head: title, caption and the drift note share one rhythm. */
+  .allocation-panel .panel-head { gap: 4px; }
+  .allocation-panel .panel-head .panel-note {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    white-space: normal;
+    line-height: 1.5;
+  }
+
+  /* 4. Product cards: quote and CTA on one row, name allowed to wrap. */
+  .product-shelf-list > li { display: grid; gap: 8px; }
+  .product-quote { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .product-quote strong { white-space: nowrap; }
+  .product-buy { justify-self: start; min-height: 38px; }
+
+  /* 5. Long option labels in the trade ticket read better as a two-line
+        control than as a horizontal scroll. */
+  .ledger-field select { text-overflow: ellipsis; }
+
+  /* 6. Table footer notes are two lines at phone width; give them room. */
+  .table-footer-note { padding: 10px 16px 12px; line-height: 1.6; }
+}
+
 /* Mobile readability floor, final pass.
    The earlier passes raised most body copy, but bottom navigation, chart
    captions, KYC labels and file-picker meta were still 9–10.5px. CJK glyphs
