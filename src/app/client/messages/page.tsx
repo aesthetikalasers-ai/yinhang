@@ -8,7 +8,6 @@ import { getSessionUser } from "@/lib/auth/user";
 import { getI18n } from "@/lib/i18n";
 import { supportFor } from "@/lib/i18n/support-copy";
 import { listMessages, markSupportRead, withSignedUrls } from "@/lib/support/store";
-import { isStorageConfigured } from "@/lib/support/storage";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -48,7 +47,7 @@ export default async function ClientMessagesPage() {
           contextLabel={copy.title}
           locale={locale}
           copy={copy}
-          attachmentsEnabled={isStorageConfigured()}
+          attachmentsEnabled
         />
 
         <aside className="support-side">

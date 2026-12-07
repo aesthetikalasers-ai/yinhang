@@ -5,8 +5,14 @@ import { Settings } from "lucide-react";
 import { updateProfilePreferences, type ProfilePreferenceState } from "@/lib/profile/actions";
 import type { ClientCopy } from "@/lib/i18n/client-copy";
 
-/** Values must match the map in `updateProfilePreferences`. */
-const LANGUAGES = ["English", "中文（简体）", "日本語", "Español"] as const;
+/** Locale codes, not display names: an <option value> must not carry the label
+ * text, or an English page would ship Chinese characters in its DOM. */
+const LANGUAGES = [
+  { code: "en", label: "English" },
+  { code: "zh", label: "中文（简体）" },
+  { code: "ja", label: "日本語" },
+  { code: "es", label: "Español" }
+] as const;
 const CONTACTS = ["Secure message", "Email", "Phone"] as const;
 
 /**
@@ -32,9 +38,9 @@ export function ProfilePreferencesForm({
     Email: copy.contactEmail,
     Phone: copy.contactPhone
   };
-  const selectedLanguage = LANGUAGES.includes(currentLanguage as (typeof LANGUAGES)[number])
-    ? currentLanguage
-    : LANGUAGES[0];
+  const selectedLanguage = LANGUAGES.some((entry) => entry.label === currentLanguage)
+    ? LANGUAGES.find((entry) => entry.label === currentLanguage)!.code
+    : LANGUAGES[0].code;
   const selectedContact = CONTACTS.includes(currentContact as (typeof CONTACTS)[number])
     ? currentContact
     : CONTACTS[0];
@@ -53,8 +59,8 @@ export function ProfilePreferencesForm({
           <span>{copy.preferenceLanguage}</span>
           <select name="preferredLanguage" defaultValue={selectedLanguage}>
             {LANGUAGES.map((language) => (
-              <option key={language} value={language}>
-                {copy.languageNames[language] ?? language}
+              <option key={language.code} value={language.code}>
+                {copy.languageNames[language.code] ?? language.label}
               </option>
             ))}
           </select>

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { AppShell } from "@/components/app-shell";
 import { Breadcrumb } from "@/components/breadcrumb";
+import { TimeZoneSync } from "@/components/client/time-zone-sync";
 import { ProfilePreferencesForm } from "@/components/profile/profile-preferences-form";
 import { ChangePasswordForm } from "@/components/auth/password-forms";
 import {
@@ -23,41 +25,63 @@ import { clientFor } from "@/lib/i18n/client-copy";
 import { passwordCopyFor } from "@/lib/i18n/password-copy";
 import { mfaCopyFor } from "@/lib/i18n/mfa-copy";
 
-/** The bank's service time zone; shown readably instead of the IANA identifier. */
-const TIME_ZONE = "Asia/Singapore";
+/** The reader's own time zone, recorded by TimeZoneSync; UTC until that lands. */
+const TIME_ZONE_COOKIE = "pb_tz";
+const FALLBACK_ZONE = "UTC";
 
-const CITY_NAMES: Record<string, Record<string, string>> = {
-  zh: { "Asia/Singapore": "新加坡" },
-  ja: { "Asia/Singapore": "シンガポール" },
-  es: { "Asia/Singapore": "Singapur" }
-};
+function resolveZone(value: string | undefined): string {
+  if (!value) return FALLBACK_ZONE;
+  let decoded = value;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    decoded = value;
+  }
+  try {
+    // Throws on an unknown identifier, which is exactly the guard we want.
+    new Intl.DateTimeFormat("en-GB", { timeZone: decoded }).format(new Date());
+    return decoded;
+  } catch {
+    return FALLBACK_ZONE;
+  }
+}
 
 function localeTag(locale: string): string {
   return locale === "zh" ? "zh-CN" : locale === "ja" ? "ja-JP" : locale === "es" ? "es-ES" : "en-GB";
 }
 
-/** `Asia/Singapore` renders as `Singapore (GMT+8)` in the reader's language. */
+/**
+ * `Asia/Shanghai` renders as "China Standard Time (GMT+8)" in English and
+ * "中国标准时间 (GMT+8)" in Chinese. The name comes from Intl rather than a
+ * hand-written city map so the label can never appear in the wrong language.
+ */
 function timeZoneLabel(zone: string, locale: string): string {
-  let offset = "";
   try {
-    const parts = new Intl.DateTimeFormat(localeTag(locale), {
+    const name = new Intl.DateTimeFormat(localeTag(locale), {
+      timeZone: zone,
+      timeZoneName: "long"
+    })
+      .formatToParts(new Date())
+      .find((part) => part.type === "timeZoneName")?.value;
+    const offset = new Intl.DateTimeFormat(localeTag(locale), {
       timeZone: zone,
       timeZoneName: "shortOffset"
-    }).formatToParts(new Date());
-    offset = parts.find((part) => part.type === "timeZoneName")?.value ?? "";
+    })
+      .formatToParts(new Date())
+      .find((part) => part.type === "timeZoneName")?.value;
+    if (name && offset) return `${name} (${offset})`;
+    return name ?? offset ?? zone;
   } catch {
-    offset = "";
+    return zone;
   }
-  const city = CITY_NAMES[locale]?.[zone] ?? zone.split("/").pop()?.replace(/_/g, " ") ?? zone;
-  return offset ? `${city} (${offset})` : city;
 }
 
-function formatStamp(iso: string | null, locale: string): string | null {
+function formatStamp(iso: string | null, locale: string, zone: string): string | null {
   if (!iso) return null;
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return null;
   return new Intl.DateTimeFormat(localeTag(locale), {
-    timeZone: TIME_ZONE,
+    timeZone: zone,
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -80,12 +104,13 @@ export default async function ClientSettingsPage() {
   const mfaCopy = mfaCopyFor(locale);
   // The dataset already resolves the enrolled factor; no second query here.
   const mfaActive = client.mfaEnabled;
-  const zone = timeZoneLabel(TIME_ZONE, locale);
+  const zone = resolveZone((await cookies()).get(TIME_ZONE_COOKIE)?.value);
+  const zoneLabel = timeZoneLabel(zone, locale);
 
   const preferences: PreferenceRow[] = [
     { label: copy.statementDelivery, value: copy.deliveryInboxEmail, icon: "bell" },
     { label: copy.baseCurrency, value: client.baseCurrency, icon: "globe" },
-    { label: copy.timezone, value: zone, icon: "globe" }
+    { label: copy.timezone, value: zoneLabel, icon: "globe" }
   ];
 
   const securityDetail = (label: string) => interpolate(copy.securityRowDetail, { label });
@@ -133,7 +158,7 @@ export default async function ClientSettingsPage() {
         { label: copy.deviceLine, value: `${browserLabel} · ${platformLabel}` },
         {
           label: copy.signedInLine,
-          value: formatStamp(record.createdAt, locale) ?? t("shared.notAvailable")
+          value: formatStamp(record.createdAt, locale, zone) ?? t("shared.notAvailable")
         }
       ],
       current: isCurrent
@@ -142,6 +167,7 @@ export default async function ClientSettingsPage() {
 
   return (
     <AppShell area="client">
+      <TimeZoneSync />
       <Breadcrumb items={[{ label: t("nav.overview"), href: "/client" }, { label: copy.title }]} />
       <div className="page-heading">
         <div>
@@ -150,7 +176,7 @@ export default async function ClientSettingsPage() {
         </div>
         <span className="data-status">
           <span className="status-dot" />
-          {copy.timezone} · {zone}
+          {copy.timezone} · {zoneLabel}
         </span>
       </div>
 

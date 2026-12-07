@@ -295,7 +295,7 @@ export function ClientSupportChat({
         setAttachments((current) =>
           current.map((item) =>
             item.id === id
-              ? { ...item, path: uploaded.path, uploading: false }
+              ? { ...item, path: uploaded.path, data: uploaded.data, uploading: false }
               : item
           )
         );
@@ -307,13 +307,19 @@ export function ClientSupportChat({
 
   };
 
-  const uploadFile = async (file: File): Promise<{ path: string }> => {
+  const uploadFile = async (file: File): Promise<{ path?: string; data?: string }> => {
     const body = new FormData();
     body.append("file", file);
     const response = await fetch("/api/support/attachments", { method: "POST", body });
-    if (!response.ok) throw new Error("UPLOAD_FAILED");
-    const data = (await response.json()) as { attachment: { path: string } };
-    return { path: data.attachment.path };
+    if (response.ok) {
+      const payload = (await response.json()) as { attachment: { path: string } };
+      return { path: payload.attachment.path };
+    }
+    // 503 means this deployment has no object storage, not that the file is bad.
+    // The thread can still carry the file inline, which is how attachments
+    // worked before the bucket existed, so the feature stays available.
+    if (response.status !== 503) throw new Error("UPLOAD_FAILED");
+    return { data: await readAsDataUrl(file) };
   };
 
   const removeFile = (id: string) => {
@@ -322,7 +328,7 @@ export function ClientSupportChat({
   };
 
   const uploading = attachments.some((file) => file.uploading);
-  const readyAttachments = attachments.filter((file) => Boolean(file.path));
+  const readyAttachments = attachments.filter((file) => Boolean(file.path || file.data));
   const canSend =
     !uploading && (draft.trim().length > 0 || readyAttachments.length > 0);
 

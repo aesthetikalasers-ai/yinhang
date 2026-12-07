@@ -934,10 +934,10 @@ const enSettings: ClientCopy["settings"] = {
   preferenceLanguage: "Preferred language",
   preferenceContact: "Preferred contact",
   languageNames: {
-    English: "English",
-    "中文（简体）": "Chinese (Simplified)",
-    "日本語": "Japanese",
-    "Español": "Spanish"
+    en: "English",
+    zh: "Chinese (Simplified)",
+    ja: "Japanese",
+    es: "Spanish"
   },
   savePreferences: "Save preferences",
   savingPreferences: "Saving…",
@@ -1003,10 +1003,10 @@ const zhSettings: ClientCopy["settings"] = {
   preferenceLanguage: "首选语言",
   preferenceContact: "首选联系方式",
   languageNames: {
-    English: "英语",
-    "中文（简体）": "中文（简体）",
-    "日本語": "日语",
-    "Español": "西班牙语"
+    en: "英语",
+    zh: "中文（简体）",
+    ja: "日语",
+    es: "西班牙语"
   },
   savePreferences: "保存偏好",
   savingPreferences: "保存中…",
@@ -1071,10 +1071,10 @@ const jaSettings: ClientCopy["settings"] = {
   preferenceLanguage: "優先言語",
   preferenceContact: "希望する連絡方法",
   languageNames: {
-    English: "英語",
-    "中文（简体）": "中国語（簡体字）",
-    "日本語": "日本語",
-    "Español": "スペイン語"
+    en: "英語",
+    zh: "中国語（簡体字）",
+    ja: "日本語",
+    es: "スペイン語"
   },
   savePreferences: "設定を保存",
   savingPreferences: "保存中…",
@@ -1140,10 +1140,10 @@ const esSettings: ClientCopy["settings"] = {
   preferenceLanguage: "Idioma preferido",
   preferenceContact: "Contacto preferido",
   languageNames: {
-    English: "Inglés",
-    "中文（简体）": "Chino (simplificado)",
-    "日本語": "Japonés",
-    "Español": "Español"
+    en: "Inglés",
+    zh: "Chino (simplificado)",
+    ja: "Japonés",
+    es: "Español"
   },
   savePreferences: "Guardar preferencias",
   savingPreferences: "Guardando…",

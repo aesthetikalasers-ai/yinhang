@@ -3,10 +3,27 @@
 /* Attachment previews are inline data URLs: next/image cannot optimise them. */
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { FileText, MessageSquare, Search, Send } from "lucide-react";
-import type { SupportMessage, SupportThread } from "@/lib/support/store";
+import { FileText, MessageSquare, Paperclip, Search, Send, X } from "lucide-react";
+import type { SupportAttachment, SupportMessage, SupportThread } from "@/lib/support/store";
+import {
+  MAX_ATTACHMENTS,
+  MAX_ATTACHMENT_BYTES,
+  isAllowedAttachmentType
+} from "@/lib/support/limits";
+
+const ATTACH_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf";
+const MAX_MB = Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024));
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error ?? new Error("READ_FAILED"));
+    reader.readAsDataURL(file);
+  });
+}
 
 function formatTime(iso: string | null): string {
   if (!iso) return "—";
@@ -50,6 +67,10 @@ export function AdminSupportInbox({
   const [agentFilter, setAgentFilter] = useState("all");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<SupportAttachment[]>([]);
+  const [attachBusy, setAttachBusy] = useState(false);
+  const [attachError, setAttachError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const active = threads.find((thread) => thread.clientId === activeId) ?? null;
@@ -201,22 +222,88 @@ export function AdminSupportInbox({
     }
   };
 
+  const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (files.length === 0 || !activeId) return;
+
+    setAttachError(null);
+    setAttachBusy(true);
+    const accepted: SupportAttachment[] = [];
+    try {
+      for (const file of files) {
+        if (pending.length + accepted.length >= MAX_ATTACHMENTS) {
+          setAttachError(`最多 ${MAX_ATTACHMENTS} 个附件`);
+          break;
+        }
+        if (!isAllowedAttachmentType(file.type)) {
+          setAttachError(`${file.name}：仅支持 PNG、JPG、WebP、GIF 或 PDF`);
+          continue;
+        }
+        if (file.size <= 0 || file.size > MAX_ATTACHMENT_BYTES) {
+          setAttachError(`${file.name}：超过 ${MAX_MB} MB`);
+          continue;
+        }
+
+        const form = new FormData();
+        form.append("file", file);
+        const response = await fetch(
+          `/api/support/attachments?clientId=${encodeURIComponent(activeId)}`,
+          { method: "POST", body: form }
+        );
+
+        if (response.ok) {
+          const payload = (await response.json()) as { attachment: SupportAttachment };
+          accepted.push(payload.attachment);
+          continue;
+        }
+        // No object storage on this deployment: carry the file inline instead.
+        if (response.status === 503) {
+          accepted.push({
+            id: `${Date.now()}-${accepted.length}`,
+            name: file.name.slice(0, 120),
+            type: file.type,
+            size: file.size,
+            data: await readAsDataUrl(file)
+          });
+          continue;
+        }
+        throw new Error("UPLOAD_FAILED");
+      }
+      setPending((current) => [...current, ...accepted].slice(0, MAX_ATTACHMENTS));
+    } catch {
+      setAttachError("附件上传失败，请重试。");
+    } finally {
+      setAttachBusy(false);
+    }
+  };
+
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const body = draft.trim();
-    if (!body || !activeId) return;
+    if (!activeId) return;
+    if (!body && pending.length === 0) return;
     setSending(true);
     setError(null);
     try {
+      const attachments = pending.map((file) => ({
+        id: file.id,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        ...(file.path ? { path: file.path } : { data: file.data ?? "" })
+      }));
       const response = await fetch(`/api/support/messages?clientId=${encodeURIComponent(activeId)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body })
+        body: JSON.stringify({ body, attachments })
       });
       if (!response.ok) throw new Error("FAILED");
       const data = (await response.json()) as { message: SupportMessage };
       setMessages((current) => [...current, data.message]);
       setDraft("");
+      setPending([]);
+      setAttachError(null);
     } catch {
       setError("回复发送失败，请重试。");
     } finally {
@@ -415,8 +502,52 @@ export function AdminSupportInbox({
 
             {error && <p className="form-error support-error" role="alert">{error}</p>}
 
+            {attachError && <p className="form-error support-error" role="alert">{attachError}</p>}
+
+            {pending.length > 0 && (
+              <div className="bubble-attachments admin-attach-tray">
+                {pending.map((file) => (
+                  <span key={file.id} className="bubble-attachment">
+                    {file.type.startsWith("image/") && file.data ? (
+                      <img src={file.data} alt="" />
+                    ) : (
+                      <FileText size={18} aria-hidden="true" />
+                    )}
+                    <span>{file.name}</span>
+                    <button
+                      type="button"
+                      className="attach-remove"
+                      aria-label={`移除 ${file.name}`}
+                      onClick={() => setPending((current) => current.filter((item) => item.id !== file.id))}
+                    >
+                      <X size={12} aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
             <form className="support-composer" onSubmit={send}>
               <label className="visually-hidden" htmlFor="admin-support-draft">回复客户</label>
+              <input
+                ref={fileInputRef}
+                className="attach-input"
+                type="file"
+                accept={ATTACH_ACCEPT}
+                multiple
+                onChange={addFiles}
+                tabIndex={-1}
+              />
+              <button
+                className="attach-button"
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="添加图片或文件"
+                title="添加图片或文件"
+                disabled={attachBusy || pending.length >= MAX_ATTACHMENTS}
+              >
+                <Paperclip size={14} aria-hidden="true" />
+              </button>
               <textarea
                 id="admin-support-draft"
                 rows={2}
@@ -431,7 +562,11 @@ export function AdminSupportInbox({
                   }
                 }}
               />
-              <button className="primary-action" type="submit" disabled={sending || !draft.trim()}>
+              <button
+                className="primary-action"
+                type="submit"
+                disabled={sending || attachBusy || (!draft.trim() && pending.length === 0)}
+              >
                 <Send size={14} aria-hidden="true" /> {sending ? "发送中…" : "发送回复"}
               </button>
             </form>

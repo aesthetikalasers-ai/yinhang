@@ -10,12 +10,25 @@ import type { Locale } from "@/lib/i18n/messages/en";
 
 export type ProfilePreferenceState = { error?: "invalid"; success?: true } | null;
 
+/** The form now posts a locale code; the stored field keeps its label form. */
 const LANGUAGE_TO_LOCALE: Record<string, Locale> = {
+  en: "en",
+  zh: "zh",
+  ja: "ja",
+  es: "es",
+  // Accepted for a form submitted from a page cached before this change.
   English: "en",
   "English (UK)": "en",
   "中文（简体）": "zh",
   "日本語": "ja",
   "Español": "es"
+};
+
+const LOCALE_TO_LANGUAGE: Record<Locale, string> = {
+  en: "English",
+  zh: "中文（简体）",
+  ja: "日本語",
+  es: "Español"
 };
 
 const CONTACT_CHANNELS = ["Secure message", "Email", "Phone"] as const;
@@ -41,7 +54,7 @@ export async function updateProfilePreferences(
     return { error: "invalid" };
   }
 
-  await updateUserProfile(user.id, { preferredLanguage: language });
+  await updateUserProfile(user.id, { preferredLanguage: LOCALE_TO_LANGUAGE[locale] });
   await updateClientControls(
     user.id,
     { preferredContact: contact as ContactChannel },
