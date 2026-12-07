@@ -2336,40 +2336,44 @@ body:has(> .landing) {
   position:fixed; inset:0; z-index:120;
   display:flex; align-items:center; justify-content:center;
   padding:24px;
-  background:var(--canvas);
+  /* A scrim, not a page. The workspace is not rendered behind this, so the
+     effect is a dimmed surface with one bright card on it - which reads as a
+     modal at a glance and cannot be mistaken for the notice stack, whose cards
+     sit inline in the page with an info/warning accent and a dismiss button. */
+  background:rgba(16, 24, 20, .58);
   overflow-y:auto;
 }
 
 .frozen-dialog {
-  width:100%; max-width:460px;
+  width:100%; max-width:480px;
   max-height:calc(100vh - 48px);
   overflow-y:auto;
-  border:1px solid #eccdcd; border-radius:16px;
-  padding:30px 30px 24px;
+  border:1px solid #e7c4c4; border-radius:16px;
+  padding:0;
   background:var(--surface);
-  box-shadow:0 24px 60px rgba(18,26,22,.12);
+  box-shadow:0 30px 70px rgba(12, 20, 16, .32);
   text-align:center;
 }
 
 .frozen-dialog:focus { outline:none; }
 .frozen-dialog:focus-visible { outline:2px solid var(--forest); outline-offset:3px; }
 
+/* The one element a notice card never has: a solid status bar announcing that
+   this is an account state, not a message that can be dismissed. */
+.frozen-status {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  border-radius:15px 15px 0 0;
+  padding:11px 20px;
+  background:#9c2020; color:#fff;
+  font-size:11.5px; font-weight:700;
+  letter-spacing:.08em; text-transform:uppercase;
+}
+
+.frozen-body { padding:26px 30px 24px; }
+
 .frozen-brand {
   display:flex; align-items:center; justify-content:center;
-  margin-bottom:18px;
-}
-
-.frozen-badge {
-  display:grid; width:48px; height:48px; margin:0 auto 14px;
-  place-items:center; border-radius:50%;
-  border:1px solid #f0cccc; background:#fdf1f1; color:#a01818;
-}
-
-.frozen-title {
-  margin:0 0 8px;
-  color:#a01818;
-  font-family:var(--font-display);
-  font-size:21px; font-weight:400;
+  margin-bottom:16px;
 }
 
 .frozen-lead {
@@ -3635,8 +3639,11 @@ tr:target { background: var(--forest-tint) !important; }
 
 @media (max-width:520px) {
   .topbar-title { display:none; }
-  .sign-out { padding:0 8px; }
-  .sign-out-label { display:none; }
+  /* The topbar runs out of room at this width, so its sign-out collapses to the
+     icon. Scoped to the topbar: the frozen dialog is a full-width card whose
+     only action is sign-out, and an unlabelled icon there is a dead end. */
+  .topbar .sign-out { padding:0 8px; }
+  .topbar .sign-out-label { display:none; }
   .locale-switch.compact { padding:0 7px; gap:5px; }
   .locale-switch.compact select { max-width:74px; }
 }

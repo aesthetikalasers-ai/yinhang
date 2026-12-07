@@ -66,27 +66,31 @@ export function FrozenDialog({
         aria-describedby="frozen-reason"
         tabIndex={-1}
       >
-        <div className="frozen-brand">
-          <BrandLogo height={34} />
+        <div className="frozen-status">
+          <ShieldAlert size={16} aria-hidden="true" />
+          <span id="frozen-title">{labels.title}</span>
         </div>
-        <span className="frozen-badge"><ShieldAlert size={22} aria-hidden="true" /></span>
-        <h2 id="frozen-title" className="frozen-title">{labels.title}</h2>
-        <p className="frozen-lead">
-          {labels.lead}
-        </p>
-        <div className="frozen-reason" id="frozen-reason">
-          <span className="frozen-reason-label">{labels.reason}</span>
-          <p>{reason?.trim() ? reason : labels.noReason}</p>
-        </div>
-        <dl className="frozen-meta">
-          <div><dt>{labels.clientNumber}</dt><dd>{clientNumber}</dd></div>
-          {frozenOn && <div><dt>{labels.frozenOn}</dt><dd>{frozenOn}</dd></div>}
-        </dl>
-        <p className="frozen-help">
-          {labels.help}
-        </p>
-        <div className="frozen-actions">
-          <SignOutButton label={labels.signOut} />
+        <div className="frozen-body">
+          <div className="frozen-brand">
+            <BrandLogo height={32} />
+          </div>
+          <p className="frozen-lead">
+            {labels.lead}
+          </p>
+          <div className="frozen-reason" id="frozen-reason">
+            <span className="frozen-reason-label">{labels.reason}</span>
+            <p>{reason?.trim() ? reason : labels.noReason}</p>
+          </div>
+          <dl className="frozen-meta">
+            <div><dt>{labels.clientNumber}</dt><dd>{clientNumber}</dd></div>
+            {frozenOn && <div><dt>{labels.frozenOn}</dt><dd>{frozenOn}</dd></div>}
+          </dl>
+          <p className="frozen-help">
+            {labels.help}
+          </p>
+          <div className="frozen-actions">
+            <SignOutButton label={labels.signOut} />
+          </div>
         </div>
       </div>
     </div>
