@@ -2489,7 +2489,7 @@ body:has(> .landing) {
 }
 
 .admin-auth-brand .brand-caption {
-  color:var(--muted-3); font-size:9px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--muted-3); font-size:10px; letter-spacing:.08em; text-transform:uppercase;
 }
 
 .admin-auth-title {
@@ -2504,9 +2504,20 @@ body:has(> .landing) {
 .admin-bar {
   display:flex; align-items:center; justify-content:space-between; gap:16px;
   border-bottom:1px solid var(--line-2); padding-bottom:16px; margin-bottom:20px;
+  flex-wrap:wrap;
 }
 
-.admin-bar-right { display:flex; align-items:center; gap:14px; }
+.admin-bar-right { display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:flex-end; min-width:0; }
+
+/* Without wrapping, the eight links plus the operator block made this row 509px
+   wide. Chrome answered by widening the layout viewport to 533 on a 390 phone
+   and scaling the whole console down (~0.73), which is where the 9px text came
+   from. */
+@media (max-width: 760px) {
+  .admin-bar { align-items:flex-start; row-gap:12px; }
+  .admin-bar-right { width:100%; justify-content:flex-start; gap:8px 12px; }
+  .admin-operator { text-align:left; }
+}
 
 .admin-operator { display:grid; gap:2px; text-align:right; }
 .admin-operator strong { color:var(--ink-soft); font-size:11px; font-weight:650; }
@@ -3173,6 +3184,14 @@ tr:target { background: var(--forest-tint) !important; }
 .support-agent-client-main { min-width: 0; flex: 1; }
 .support-agent-client-main strong { display: block; font-size: 12px; color: var(--ink-strong); }
 .support-agent-client-main small { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--muted-4); }
+
+/* On a phone the action cluster (two links plus a select) took almost the whole
+   row, squeezing this block to 32px so the account line ellipsised to nothing.
+   Give it its own line and let the text wrap instead of hiding. */
+@media (max-width: 760px) {
+  .support-agent-client-main { flex: 1 1 100%; }
+  .support-agent-client-main small { white-space: normal; overflow: visible; text-overflow: clip; }
+}
 .support-agent-client-actions { display: flex; align-items: center; gap: 6px; }
 .support-thread-group { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 4px; padding: 0 16px; list-style: none; }
 .support-thread-group:first-child { margin-top: 0; }
@@ -3212,10 +3231,10 @@ tr:target { background: var(--forest-tint) !important; }
 .support-thread-item.active { background: var(--forest-tint-strong); box-shadow: inset 3px 0 0 var(--forest); }
 .support-thread-copy { display: grid; min-width: 0; flex: 1; gap: 2px; }
 .support-thread-copy strong { color: var(--ink-soft); font-size: 11px; }
-.support-thread-copy small { color: var(--muted-4); font-size: 9px; }
+.support-thread-copy small { color: var(--muted-4); font-size: 10.5px; }
 .support-thread-copy span { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .support-thread-meta { display: grid; flex: 0 0 auto; justify-items: end; gap: 4px; }
-.support-thread-meta time { color: var(--muted-4); font-size: 8.5px; white-space: nowrap; }
+.support-thread-meta time { color: var(--muted-4); font-size: 10px; white-space: nowrap; }
 .support-thread-empty { display: flex; align-items: center; gap: 8px; padding: 22px 16px; color: var(--muted-4); font-size: 10px; }
 .support-admin-detail { min-width: 0; overflow: hidden; }
 .thread-badge {

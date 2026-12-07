@@ -203,16 +203,16 @@ export default async function AdminPage({
                         <span className="cell-primary">{user.displayName}</span>
                         <span className="cell-muted">{user.email}</span>
                       </td>
-                      <td>{user.clientNumber}</td>
-                      <td>
+                      <td data-label="客户号">{user.clientNumber}</td>
+                      <td data-label="专属客服">
                         {user.supportAgent?.trim() ? (
                           <Badge variant="positive" size="sm">{user.supportAgent}</Badge>
                         ) : (
                           <Link className="row-action" href="/admin/support-agents">未分配</Link>
                         )}
                       </td>
-                      <td>{shortDate(user.createdAt)}</td>
-                      <td>
+                      <td data-label="开户时间">{shortDate(user.createdAt)}</td>
+                      <td data-label="状态">
                         <Badge variant={frozen ? "warning" : "positive"} size="sm">
                           {frozen ? "已冻结" : "正常"}
                         </Badge>
@@ -281,9 +281,9 @@ export default async function AdminPage({
                 {audit.map((entry) => (
                   <tr key={entry.id} className="data-row">
                     <td>{new Date(entry.createdAt).toLocaleString("zh-CN")}</td>
-                    <td>{entry.actorName}</td>
-                    <td>{entry.action}</td>
-                    <td>{entry.targetLabel}</td>
+                    <td data-label="操作人">{entry.actorName}</td>
+                    <td data-label="动作">{entry.action}</td>
+                    <td data-label="对象">{entry.targetLabel}</td>
                     <td>{entry.detail}</td>
                   </tr>
                 ))}

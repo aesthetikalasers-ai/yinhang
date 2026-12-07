@@ -236,8 +236,8 @@ export default async function AdminSupportAgentsPage({
                       <span className="cell-primary">{user.displayName}</span>
                       <span className="cell-muted">{user.email}</span>
                     </td>
-                    <td>{user.clientNumber}</td>
-                    <td>
+                    <td data-label="客户号">{user.clientNumber}</td>
+                    <td data-label="分配专属客服">
                       {agentNames.length === 0 ? (
                         <span className="cell-muted">请先在工具栏新增客服</span>
                       ) : (

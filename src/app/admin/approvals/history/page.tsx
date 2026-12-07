@@ -82,13 +82,13 @@ export default async function ApprovalHistoryPage() {
                 {approvals.map((approval) => (
                   <tr key={approval.id} className="data-row">
                     <td>{TYPE_LABELS[approval.type] ?? approval.type}</td>
-                    <td className="num strong">
+                    <td className="num strong" data-label="金额">
                       {approval.amount !== null
                         ? `${approval.amount.toFixed(2)} ${approval.currency ?? ""}`
                         : "—"}
                     </td>
-                    <td>{approval.requestedByName}</td>
-                    <td>
+                    <td data-label="发起人">{approval.requestedByName}</td>
+                    <td data-label="结果">
                       <span
                         className={`status-badge ${
                           approval.status === "APPROVED"
@@ -101,8 +101,8 @@ export default async function ApprovalHistoryPage() {
                         {STATUS_LABELS[approval.status] ?? approval.status}
                       </span>
                     </td>
-                    <td>{approval.decidedByName ?? "—"}</td>
-                    <td>
+                    <td data-label="处理人">{approval.decidedByName ?? "—"}</td>
+                    <td data-label="时间">
                       {approval.decidedAt
                         ? new Date(approval.decidedAt).toLocaleString("zh-CN")
                         : "—"}
