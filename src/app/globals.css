@@ -1595,7 +1595,7 @@ a { color: inherit; text-decoration: none; }
 .detail-agent-value { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 
 /* Payee rows carry a name and an account line. Left inline they ran together
-   as "Richard Dale FordPB-2026-1140", so the identity stacks. */
+   as "Jane DoePB-2026-0000", so the identity stacks. */
 .beneficiary-identity { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .beneficiary-identity strong { overflow-wrap: anywhere; }
 .beneficiary-identity small { color: var(--muted-3); }

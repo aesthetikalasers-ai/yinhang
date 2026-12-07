@@ -4,7 +4,7 @@ import { renderStatementPdf } from "./pdf";
 import type { StatementData } from "./store";
 
 const data: StatementData = {
-  clientName: "Amara Osei",
+  clientName: "Test Client",
   clientNumber: "PB-2026-1879",
   periodStart: "2026-11-01",
   periodEnd: "2026-11-30",

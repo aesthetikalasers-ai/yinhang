@@ -34,7 +34,7 @@ const client = await prisma.appAccount.create({
   data: {
     email: EMAIL,
     passwordHash: await hashPassword(PASSWORD),
-    displayName: "Darrell Lee Dudley",
+    displayName: "Preview Client",
     clientNumber: "PB-PREVIEW-01",
     kycStatus: "APPROVED",
     emailVerifiedAt: new Date(),
