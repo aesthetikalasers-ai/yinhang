@@ -21,7 +21,6 @@ import { segmentLabel } from "@/lib/i18n/segment";
 import { buildPortfolioView, confirmedValuations, periodReturn } from "@/lib/portfolio/derive";
 import { Badge } from "@/components/ui/badge";
 import { KpiCard } from "@/components/ui/kpi-card";
-import { EmptyState } from "@/components/ui/empty-state";
 import { DataTable } from "@/components/ui/data-table";
 
 const ASSET_KEYS: Record<string, string> = {
@@ -70,6 +69,26 @@ export default async function ClientOverviewPage() {
         .map((notice) => localizeStarterNotice(notice, locale))
     : [];
   const { summary, allocation, accounts, holdings, transactions, performanceSeries, client } = dataset;
+
+  // A brand-new client would otherwise meet five identical empty panels, each
+  // four layers deep, saying "nothing here yet". Collapse them into the single
+  // action that actually advances the account, and drop the panels that can only
+  // be empty because of it.
+  const hasAccounts = accounts.length > 0;
+  const hasHoldings = holdings.length > 0;
+  const hasActivity = transactions.length > 0;
+  const needsAccount = !hasAccounts;
+  const needsFunding = hasAccounts && summary.totalWealth === 0;
+  const needsPosition = hasAccounts && !needsFunding && !hasHoldings && !client.tradingFrozen;
+  const nextStep = needsAccount
+    ? { kicker: copy.nextStep, title: copy.noAccountsTitle, body: copy.noAccountsBody, label: copy.openAccount, href: "/client/accounts" }
+    : needsFunding && !client.accountsFrozen
+      ? { kicker: copy.nextStep, title: copy.fundAccount, body: copy.fundAccountBody, label: copy.fundAccount, href: "/client/accounts" }
+      : needsPosition
+        ? { kicker: copy.nextStep, title: copy.noPositionsTitle, body: copy.noPositionsBody, label: copy.goHoldings, href: "/client/holdings" }
+        : null;
+  const portfolioStarted = hasHoldings || performanceSeries.length > 1;
+
   const monthSeries = performanceSeries.map((point) => ({ label: point.label, value: point.portfolio }));
   const benchmarkSeries = performanceSeries.map((point) => ({ label: point.label, value: point.benchmark }));
   const portfolio = buildPortfolioView(dataset);
@@ -195,7 +214,22 @@ export default async function ClientOverviewPage() {
         )}
       </section>
 
+      {nextStep && (
+        <section className="panel next-step-card">
+          <div className="next-step-body">
+            <span className="next-step-kicker">{nextStep.kicker}</span>
+            <h2 className="next-step-title">{nextStep.title}</h2>
+            <p className="next-step-copy">{nextStep.body}</p>
+            <Link className="primary-action next-step-action" href={nextStep.href}>
+              {nextStep.label} <ChevronRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {(portfolioStarted || allocation.length > 0) && (
       <div className="dashboard-grid client-overview-grid">
+        {portfolioStarted && (
         <section className="panel">
           <div className="panel-head">
             <div>
@@ -222,7 +256,9 @@ export default async function ClientOverviewPage() {
             </Link>
           </div>
         </section>
+        )}
 
+        {allocation.length > 0 && (
         <section className="panel">
           <div className="panel-head">
             <div>
@@ -231,7 +267,6 @@ export default async function ClientOverviewPage() {
             </div>
           </div>
           <div className="panel-body allocation-body">
-            {allocation.length > 0 ? (
               <>
                 <DonutChart
                   slices={allocation.map((slice) => ({ label: assetLabel(slice.label), value: slice.value, color: slice.color }))}
@@ -249,18 +284,14 @@ export default async function ClientOverviewPage() {
                   ))}
                 </ul>
               </>
-            ) : (
-              <EmptyState
-                icon={<PieChart size={20} />}
-                title={copy.allocationEmpty}
-                action={client.accountsFrozen ? undefined : { label: copy.fundAccount, href: "/client/accounts" }}
-              />
-            )}
           </div>
         </section>
+        )}
       </div>
+      )}
 
-
+      {hasAccounts && (
+      <>
       <div className="section-heading">
         <div>
           <h2 className="display-h2">{copy.accounts}</h2>
@@ -269,29 +300,21 @@ export default async function ClientOverviewPage() {
         <Link className="text-link" href="/client/accounts">{copy.viewAll}<ChevronRight size={14} /></Link>
       </div>
       <section className="panel table-panel">
-        {accounts.length === 0 ? (
-          <EmptyState
-            icon={<Wallet size={20} />}
-            title={copy.noAccountsTitle}
-            body={copy.noAccountsBody}
-            action={{ label: copy.openAccount, href: "/client/accounts" }}
-          />
-        ) : (
-          <DataTable
-            columns={[
-              { key: "account", label: copy.accounts, align: "left" },
-              { key: "currency", label: copy.colCurrency },
-              { key: "balance", label: copy.colBalance, align: "right" },
-              { key: "available", label: copy.colAvailable, align: "right" },
-              { key: "status", label: copy.colStatus }
-            ]}
-            rows={accounts.map((account) => ({
-              account: (
-                <>
-                  <span className="cell-primary">{account.maskedNumber}</span>
-                  <span className="cell-muted">{accountTypeLabel(account)}</span>
-                </>
-              ),
+        <DataTable
+          columns={[
+            { key: "account", label: copy.accounts, align: "left" },
+            { key: "currency", label: copy.colCurrency },
+            { key: "balance", label: copy.colBalance, align: "right" },
+            { key: "available", label: copy.colAvailable, align: "right" },
+            { key: "status", label: copy.colStatus }
+          ]}
+          rows={accounts.map((account) => ({
+            account: (
+              <>
+                <span className="cell-primary">{account.maskedNumber}</span>
+                <span className="cell-muted">{accountTypeLabel(account)}</span>
+              </>
+            ),
               currency: account.currency,
               balance: <span className="num strong">{formatMoney(account.balance, account.currency)}</span>,
               available: formatMoney(account.available, account.currency),
@@ -314,9 +337,12 @@ export default async function ClientOverviewPage() {
               )
             }))}
           />
-        )}
       </section>
+      </>
+      )}
 
+      {hasHoldings && (
+      <>
       <div className="section-heading">
         <div>
           <h2 className="display-h2">{copy.holdings}</h2>
@@ -325,29 +351,21 @@ export default async function ClientOverviewPage() {
         <Link className="text-link" href="/client/holdings">{copy.viewAll}<ChevronRight size={14} /></Link>
       </div>
       <section className="panel table-panel">
-        {holdings.length === 0 ? (
-          <EmptyState
-            icon={<TrendingUp size={20} />}
-            title={copy.noPositionsTitle}
-            body={copy.noPositionsBody}
-            action={{ label: copy.goHoldings, href: "/client/holdings" }}
-          />
-        ) : (
-          <DataTable
-            columns={[
-              { key: "instrument", label: copy.colInstrument, align: "left" },
-              { key: "assetClass", label: copy.colAssetClass },
-              { key: "value", label: copy.colValue, align: "right" },
-              { key: "weight", label: copy.colWeight, align: "right" },
-              { key: "day", label: copy.colDay, align: "right" }
-            ]}
-            rows={visibleHoldings.map((holding) => ({
-              instrument: (
-                <>
-                  <span className="cell-primary">{holding.symbol}</span>
-                  <span className="cell-muted">{holding.name}</span>
-                </>
-              ),
+        <DataTable
+          columns={[
+            { key: "instrument", label: copy.colInstrument, align: "left" },
+            { key: "assetClass", label: copy.colAssetClass },
+            { key: "value", label: copy.colValue, align: "right" },
+            { key: "weight", label: copy.colWeight, align: "right" },
+            { key: "day", label: copy.colDay, align: "right" }
+          ]}
+          rows={visibleHoldings.map((holding) => ({
+            instrument: (
+              <>
+                <span className="cell-primary">{holding.symbol}</span>
+                <span className="cell-muted">{holding.name}</span>
+              </>
+            ),
               assetClass: t(ASSET_CLASS_KEYS[holding.assetClass] ?? "asset.cash"),
               value: (
                 <>
@@ -372,11 +390,13 @@ export default async function ClientOverviewPage() {
               )
             }))}
           />
-        )}
       </section>
+      </>
+      )}
 
 
       <div className="dashboard-grid client-lower">
+        {hasActivity && (
         <section className="panel">
           <div className="panel-head">
             <div>
@@ -385,15 +405,7 @@ export default async function ClientOverviewPage() {
             </div>
             <Link className="text-link" href="/client/transactions">{copy.allActivity} <ChevronRight size={14} /></Link>
           </div>
-          {transactions.length === 0 ? (
-            <EmptyState
-              icon={<Activity size={20} />}
-              title={copy.noActivityTitle}
-              body={copy.noActivityBody}
-              action={client.accountsFrozen ? undefined : { label: copy.fundAccount, href: "/client/accounts" }}
-            />
-          ) : (
-            <ul className="activity-list">
+          <ul className="activity-list">
               {transactions.slice(0, 5).map((tx) => (
                 <li key={tx.id}>
                   <div className="activity-main">
@@ -410,8 +422,8 @@ export default async function ClientOverviewPage() {
                 </li>
               ))}
             </ul>
-          )}
         </section>
+        )}
 
         <section className="panel">
           <div className="panel-head">

@@ -3074,10 +3074,87 @@ tr:target { background: var(--forest-tint) !important; }
   overflow-wrap: anywhere;
 }
 
+/* One line on a phone: the chevron goes (the row is tappable anyway) and the
+   button drops its label before it ever wraps onto a second line. */
 @media (max-width: 560px) {
-  .restriction-strip { flex-wrap: wrap; gap: 0; }
-  .restriction-disclosure { flex: 1 1 100%; }
-  .restriction-cta { margin: 0 12px 10px; }
+  .restriction-strip { flex-wrap: nowrap; gap: 6px; font-size: 11px; }
+  .restriction-disclosure { flex: 1 1 auto; min-width: 0; }
+  .restriction-summary { padding: 8px 4px 8px 11px; gap: 7px; }
+  .restriction-chevron { display: none; }
+  .restriction-cta { margin-right: 8px; padding: 7px 9px; }
+}
+
+@media (max-width: 400px) {
+  .restriction-cta-label { display: none; }
+}
+
+/* ---------- The single next step for an unfinished account ---------- */
+
+/* A bank card, not a stock photo: two very low-opacity brand washes and a fine
+   ruled texture, all CSS. It gives the one actionable card a little presence
+   without importing an image, breaking the palette, or adding a byte of weight. */
+.next-step-card {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 18px;
+  border-color: var(--forest-line-soft);
+  background:
+    radial-gradient(120% 150% at 100% 0%, rgba(182, 154, 98, .13) 0%, rgba(182, 154, 98, 0) 58%),
+    radial-gradient(90% 130% at 0% 100%, rgba(31, 73, 56, .09) 0%, rgba(31, 73, 56, 0) 62%),
+    var(--surface);
+}
+
+.next-step-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(31, 73, 56, .045) 0 1px,
+    transparent 1px 12px
+  );
+  pointer-events: none;
+}
+
+.next-step-body {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  padding: 26px 28px;
+}
+
+.next-step-kicker {
+  display: block;
+  margin-bottom: 9px;
+  color: var(--gold-ink);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.next-step-title {
+  margin: 0 0 7px;
+  color: var(--ink-strong);
+  font-family: var(--font-display);
+  font-size: clamp(20px, 1vw + 17px, 25px);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.next-step-copy {
+  margin: 0 0 18px;
+  max-width: 54ch;
+  color: var(--muted-2);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.next-step-action { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 560px) {
+  .next-step-body { padding: 20px 18px; }
+  .next-step-copy { font-size: 12.5px; }
 }
 
 .topbar-support {

@@ -222,9 +222,14 @@ export function AppShellChrome({
               {/* Frozen funds leave the client unable to move money at all, so the
                   way out has to be a button, not a sentence. */}
               {restriction.contact && (
-                <Link className="restriction-cta" href="/client/messages">
+                <Link
+                  className="restriction-cta"
+                  href="/client/messages"
+                  aria-label={t("support.contact")}
+                  title={t("support.contact")}
+                >
                   <MessageSquare size={13} aria-hidden="true" />
-                  {t("support.contact")}
+                  <span className="restriction-cta-label">{t("support.contact")}</span>
                 </Link>
               )}
             </div>

@@ -51,6 +51,9 @@ export type OverviewCopy = {
   openAccount: string;
   goHoldings: string;
   fundAccount: string;
+  /** Kicker above the single action that moves an unfinished account forward. */
+  nextStep: string;
+  fundAccountBody: string;
   mandateDiscretionary: string;
   mandateAdvisory: string;
   mandateNone: string;
@@ -121,6 +124,8 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
     openAccount: "Open an account",
     goHoldings: "Go to holdings",
     fundAccount: "Fund the account",
+    nextStep: "Next step",
+    fundAccountBody: "Your account is open but has no balance yet. Once funds arrive you can start investing.",
     mandateDiscretionary: "Discretionary mandate",
     mandateAdvisory: "Advisory mandate",
     mandateNone: "Mandate not assigned",
@@ -189,6 +194,8 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
     openAccount: "前往开户",
     goHoldings: "前往持仓",
     fundAccount: "前往入资",
+    nextStep: "下一步",
+    fundAccountBody: "账户已开立，但余额仍为零。入金到账后即可开始投资。",
     mandateDiscretionary: "全权委托",
     mandateAdvisory: "投资顾问",
     mandateNone: "委托类型尚未设定",
@@ -257,6 +264,8 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
     openAccount: "口座を開設",
     goHoldings: "保有銘柄へ",
     fundAccount: "入金する",
+    nextStep: "次のステップ",
+    fundAccountBody: "口座は開設済みですが、残高がありません。入金後に投資を開始できます。",
     mandateDiscretionary: "一任運用",
     mandateAdvisory: "アドバイザリー運用",
     mandateNone: "運用方針未設定",
@@ -325,6 +334,8 @@ export const overviewCopy: Record<Locale, OverviewCopy> = {
     openAccount: "Abrir una cuenta",
     goHoldings: "Ir a posiciones",
     fundAccount: "Financiar la cuenta",
+    nextStep: "Siguiente paso",
+    fundAccountBody: "La cuenta está abierta pero aún no tiene saldo. Podrá invertir en cuanto lleguen los fondos.",
     mandateDiscretionary: "Mandato discrecional",
     mandateAdvisory: "Mandato asesorado",
     mandateNone: "Mandato no asignado",
