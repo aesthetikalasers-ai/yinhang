@@ -120,7 +120,7 @@ export function AppShellChrome({
       <div className="shell">
         <a className="skip-link" href="#main-content">{t("action.skipToContent")}</a>
         <aside className="sidebar">
-        <Link href="/client" className="brand" aria-label="瑞穗银行 — Mizuho Bank">
+        <Link href="/client" className="brand" aria-label="Mizuho Bank">
           <BrandLockup caption={t("brand.privateWealth")} />
         </Link>
         <div className="nav-label">{t("nav.workspace")}</div>

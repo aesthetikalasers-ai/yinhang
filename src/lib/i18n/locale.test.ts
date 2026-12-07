@@ -8,6 +8,7 @@ import { clientFor } from "./client-copy";
 import { overviewFor } from "./overview-copy";
 import { profileFor } from "./profile-copy";
 import { segmentLabel } from "./segment";
+import { languageName } from "./language-name";
 
 describe("locale resolution", () => {
   it("defaults to English when no choice has been stored", () => {
@@ -48,6 +49,15 @@ describe("client portal copy", () => {
       expect(profileFor(locale).title).toBeTruthy();
     });
   }
+
+  it("shows every language name in the current interface language", () => {
+    expect(languageName("zh", "en")).toBe("Chinese (Simplified)");
+    expect(languageName("ja", "en")).toBe("Japanese");
+    expect(languageName("en", "en")).toBe("English");
+    expect(languageName("zh", "zh")).toBe("中文（简体）");
+    expect(languageName("en", "zh")).toBe("英语");
+    expect(languageName("es", "ja")).toBe("スペイン語");
+  });
 
   it("translates every service tier the operator console can set", () => {
     const zh = translatorFor("zh");

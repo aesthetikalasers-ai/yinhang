@@ -23,7 +23,7 @@ export function BrandLogo({
   return (
     <svg
       role="img"
-      aria-label="瑞穗银行 Mizuho Bank"
+      aria-label="Mizuho Bank"
       width={width}
       height={height}
       viewBox="0 0 320 110"
@@ -63,7 +63,7 @@ export function BrandSquare({
   return (
     <svg
       role="img"
-      aria-label="瑞穗银行 Mizuho Bank"
+      aria-label="Mizuho Bank"
       width={size}
       height={size}
       viewBox="0 0 110 110"

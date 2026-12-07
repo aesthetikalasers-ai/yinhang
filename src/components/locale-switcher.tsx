@@ -4,7 +4,8 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Globe } from "lucide-react";
 import { setLocale } from "@/lib/i18n/actions";
-import { localeNames, locales, type Locale } from "@/lib/i18n/messages/en";
+import { locales, type Locale } from "@/lib/i18n/messages/en";
+import { languageName } from "@/lib/i18n/language-name";
 
 /**
  * Language picker. The choice is written to a cookie and the route refreshed, so
@@ -41,7 +42,7 @@ export function LocaleSwitcher({
       >
         {locales.map((item) => (
           <option key={item} value={item}>
-            {localeNames[item]}
+            {languageName(item, locale)}
           </option>
         ))}
       </select>
