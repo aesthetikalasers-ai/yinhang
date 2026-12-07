@@ -3893,6 +3893,19 @@ tr:target { background: var(--forest-tint) !important; }
 
 .profile-card { border:1px solid var(--line); border-radius:14px; background:#fff; box-shadow:0 4px 18px rgba(25,45,34,.03); margin-bottom:16px; overflow:hidden; }
 
+/* Pausing and freezing are different powers, so the two cards read differently
+   at a glance: amber for "some actions are blocked", red for "the account is
+   closed to the portal". */
+.profile-card-warning { border-left: 3px solid var(--gold); }
+.profile-card-danger { border-left: 3px solid #c05a4a; }
+
+.profile-card-intro {
+  margin: 0 0 16px;
+  color: var(--muted-2);
+  font-size: 11.5px;
+  line-height: 1.75;
+}
+
 .profile-card-head { display:flex; align-items:center; gap:9px; padding:16px 22px; }
 .profile-card-head h2 { display:flex; align-items:center; gap:9px; margin:0; font-size:15px; font-weight:650; color:var(--ink-soft); }
 .profile-card-head .profile-card-note { margin-left:auto; color:var(--muted-3); font-size:10.5px; }
