@@ -5,9 +5,30 @@ import { Breadcrumb } from "@/components/breadcrumb";
 import { ClientSupportChat } from "@/components/support/client-support-chat";
 import { getClientDataset } from "@/lib/client-dataset";
 import { getSessionUser } from "@/lib/auth/user";
-import { getI18n } from "@/lib/i18n";
+import { getI18n, interpolate } from "@/lib/i18n";
 import { supportFor } from "@/lib/i18n/support-copy";
 import { listMessages, markSupportRead, withSignedUrls } from "@/lib/support/store";
+
+/**
+ * The desk operates on New York time. A fixed offset would be wrong for half the
+ * year, so the label carries the offset in force today ("GMT-4" in summer,
+ * "GMT-5" in winter) and falls back to the zone's shorthand if Intl refuses.
+ */
+const DESK_TIME_ZONE = "America/New_York";
+
+function deskOffset(): string {
+  try {
+    const name = new Intl.DateTimeFormat("en-GB", {
+      timeZone: DESK_TIME_ZONE,
+      timeZoneName: "shortOffset"
+    })
+      .formatToParts(new Date())
+      .find((part) => part.type === "timeZoneName")?.value;
+    return name ?? "ET";
+  } catch {
+    return "ET";
+  }
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -73,7 +94,7 @@ export default async function ClientMessagesPage() {
               </div>
               <div>
                 <dt>{copy.hoursLabel}</dt>
-                <dd>{copy.hoursValue}</dd>
+                <dd>{interpolate(copy.hoursValue, { offset: deskOffset() })}</dd>
               </div>
               <div>
                 <dt>{copy.secureLabel}</dt>

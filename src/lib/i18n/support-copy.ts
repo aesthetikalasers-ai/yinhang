@@ -95,7 +95,7 @@ const en: SupportCopy = {
   secureLabel: "Secure channel",
   secureValue: "Messages and attachments are visible only to your service team.",
   hoursLabel: "Service desk",
-  hoursValue: "Monday to Friday, 09:00–18:00 (GMT+8)",
+  hoursValue: "Monday to Friday, 09:00–18:00 (New York time, {offset})",
   topicsTitle: "Common requests",
   topicsCaption: "Start from a template — edit it before sending.",
   topics: [
@@ -156,7 +156,7 @@ const zh: SupportCopy = {
   secureLabel: "安全通道",
   secureValue: "消息与附件仅您的服务团队可见。",
   hoursLabel: "服务时间",
-  hoursValue: "周一至周五 09:00–18:00（GMT+8）",
+  hoursValue: "周一至周五 09:00–18:00（纽约时间 {offset}）",
   topicsTitle: "常见事项",
   topicsCaption: "选择模板后可修改内容再发送。",
   topics: [
@@ -217,7 +217,7 @@ const ja: SupportCopy = {
   secureLabel: "安全な窓口",
   secureValue: "メッセージと添付ファイルは担当チームのみが閲覧できます。",
   hoursLabel: "受付時間",
-  hoursValue: "月曜〜金曜 09:00–18:00（GMT+8）",
+  hoursValue: "月曜〜金曜 09:00–18:00（ニューヨーク時間 {offset}）",
   topicsTitle: "よくあるご相談",
   topicsCaption: "ひな形を選び、必要に応じて編集してから送信してください。",
   topics: [
@@ -278,7 +278,7 @@ const es: SupportCopy = {
   secureLabel: "Canal seguro",
   secureValue: "Los mensajes y archivos solo los ve su equipo de servicio.",
   hoursLabel: "Horario de atención",
-  hoursValue: "De lunes a viernes, 09:00–18:00 (GMT+8)",
+  hoursValue: "De lunes a viernes, 09:00–18:00 (hora de Nueva York, {offset})",
   topicsTitle: "Consultas frecuentes",
   topicsCaption: "Empiece con una plantilla y edítela antes de enviar.",
   topics: [
