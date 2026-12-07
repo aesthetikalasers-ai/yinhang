@@ -528,7 +528,6 @@ export function AdminSupportInbox({
             )}
 
             <form className="support-composer" onSubmit={send}>
-              <label className="visually-hidden" htmlFor="admin-support-draft">回复客户</label>
               <input
                 ref={fileInputRef}
                 className="attach-input"
@@ -537,6 +536,7 @@ export function AdminSupportInbox({
                 multiple
                 onChange={addFiles}
                 tabIndex={-1}
+                aria-label="附件"
               />
               <button
                 className="attach-button"
@@ -553,6 +553,7 @@ export function AdminSupportInbox({
                 rows={2}
                 maxLength={4000}
                 placeholder="输入回复…"
+                aria-label="回复客户"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
