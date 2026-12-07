@@ -22,3 +22,8 @@ next-env.d.ts
 /.shots/
 /.ui-audit/
 /preview/
+
+# Vendored third-party source (AdminLTE). Kept on disk for reference only;
+# it carries its own .git and would otherwise show up as an unregistered
+# nested repository. Not part of this project's build.
+/AdminLTE/

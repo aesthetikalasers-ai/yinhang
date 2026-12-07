@@ -13,6 +13,8 @@ const eslintConfig = [
       ".next/**",
       "node_modules/**",
       "next-env.d.ts",
+      // Vendored third-party source, ignored by git for the same reason.
+      "AdminLTE/**",
       // Local scratch scripts used while verifying a change; never linted and
       // never committed (see .gitignore).
       ".[a-z0-9]*.cjs",
