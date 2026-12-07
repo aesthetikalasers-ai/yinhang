@@ -166,8 +166,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       exposure: "Exposure by asset class",
       exposureCaption: "Share of total market value",
       footnote: "Prices reflect the latest reference snapshot. Movements are shown for the current business day. Non-USD positions are translated at indicative rates as at {date}.",
-      tradingRestricted: "Trading is restricted: {reason}",
-      accountsRestricted: "Account services are restricted: {reason}"
+      tradingRestricted: "Trading is frozen: {reason}",
+      accountsRestricted: "Funds are frozen: {reason}"
     },
     trade: {
       title: "Place an order",
@@ -195,8 +195,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
     ledger: {
       errors: {
         frozen: "This account is frozen.",
-        accountsRestricted: "Account services are restricted. Contact your dedicated support team.",
-        tradingRestricted: "Trading is restricted. Contact your dedicated support team.",
+        accountsRestricted: "Funds are frozen. Contact your dedicated support team.",
+        tradingRestricted: "Trading is frozen. Contact your dedicated support team.",
         account: "Choose an account.",
         recipient: "Enter the recipient's client number.",
         amount: "Enter an amount greater than zero.",
@@ -266,8 +266,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       exposure: "资产类别敞口",
       exposureCaption: "占持仓总市值比例",
       footnote: "价格按最新参考快照计值，变动为当前交易日数据；非美元持仓按 {date} 的指示性汇率折算。",
-      tradingRestricted: "交易功能已限制：{reason}",
-      accountsRestricted: "账户服务已限制：{reason}"
+      tradingRestricted: "交易已冻结：{reason}",
+      accountsRestricted: "资金已冻结：{reason}"
     },
     trade: {
       title: "提交交易指令",
@@ -295,8 +295,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
     ledger: {
       errors: {
         frozen: "该账户已冻结。",
-        accountsRestricted: "账户服务已限制，请联系您的专属客服团队。",
-        tradingRestricted: "交易功能已限制，请联系您的专属客服团队。",
+        accountsRestricted: "资金已冻结，请联系您的专属客服团队。",
+        tradingRestricted: "交易已冻结，请联系您的专属客服团队。",
         account: "请选择账户。",
         recipient: "请输入收款方客户号。",
         amount: "请输入大于零的金额。",
@@ -366,8 +366,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       exposure: "資産クラス別エクスポージャー",
       exposureCaption: "保有時価合計に対する比率",
       footnote: "価格は最新の参考スナップショットによるもので、変動は当日分です。米ドル以外は {date} 時点の参考為替レートで換算しています。",
-      tradingRestricted: "取引機能が制限されています：{reason}",
-      accountsRestricted: "口座サービスが制限されています：{reason}"
+      tradingRestricted: "取引が凍結されています：{reason}",
+      accountsRestricted: "資金が凍結されています：{reason}"
     },
     trade: {
       title: "注文の発注",
@@ -395,8 +395,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
     ledger: {
       errors: {
         frozen: "この口座は凍結されています。",
-        accountsRestricted: "口座サービスが制限されています。担当チームまでご連絡ください。",
-        tradingRestricted: "取引機能が制限されています。担当チームまでご連絡ください。",
+        accountsRestricted: "資金が凍結されています。担当チームまでご連絡ください。",
+        tradingRestricted: "取引が凍結されています。担当チームまでご連絡ください。",
         account: "口座を選択してください。",
         recipient: "受取人のお客さま番号を入力してください。",
         amount: "0 より大きい金額を入力してください。",
@@ -466,8 +466,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
       exposure: "Exposición por clase de activo",
       exposureCaption: "Porcentaje del valor de mercado total",
       footnote: "Los precios reflejan la última instantánea de referencia; la variación corresponde al día en curso. Las posiciones que no están en USD se convierten a tipos indicativos a {date}.",
-      tradingRestricted: "Negociación restringida: {reason}",
-      accountsRestricted: "Servicios de cuenta restringidos: {reason}"
+      tradingRestricted: "Negociación congelada: {reason}",
+      accountsRestricted: "Fondos congelados: {reason}"
     },
     trade: {
       title: "Enviar una orden",
@@ -495,8 +495,8 @@ export const bankingCopy: Record<Locale, BankingCopy> = {
     ledger: {
       errors: {
         frozen: "Esta cuenta está bloqueada.",
-        accountsRestricted: "Los servicios de cuenta están restringidos. Contacte con su equipo de relación.",
-        tradingRestricted: "La negociación está restringida. Contacte con su equipo de relación.",
+        accountsRestricted: "Los fondos están congelados. Contacte con su equipo de relación.",
+        tradingRestricted: "La negociación está congelada. Contacte con su equipo de relación.",
         account: "Seleccione una cuenta.",
         recipient: "Introduzca el número de cliente del beneficiario.",
         amount: "Introduzca un importe mayor que cero.",

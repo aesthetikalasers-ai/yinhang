@@ -59,7 +59,7 @@ export function AppShellChrome({
   messages: Messages;
   supportUnread?: number;
   /** Partial restriction: a short headline plus the operator's own wording. */
-  restriction?: { text: string; reason: string } | null;
+  restriction?: { text: string; reason: string; contact?: boolean } | null;
   children: ReactNode;
 }) {
   const t = (key: MessageKey) => messages[key];
@@ -210,14 +210,24 @@ export function AppShellChrome({
         </header>
         <main id="main-content" className="content" tabIndex={-1}>
           {restriction && (
-            <details className="restriction-strip">
-              <summary className="restriction-summary">
-                <AlertTriangle size={13} aria-hidden="true" />
-                <span className="restriction-text">{restriction.text}</span>
-                <ChevronDown size={13} className="restriction-chevron" aria-hidden="true" />
-              </summary>
-              <p className="restriction-detail">{restriction.reason}</p>
-            </details>
+            <div className="restriction-strip">
+              <details className="restriction-disclosure">
+                <summary className="restriction-summary">
+                  <AlertTriangle size={13} aria-hidden="true" />
+                  <span className="restriction-text">{restriction.text}</span>
+                  <ChevronDown size={13} className="restriction-chevron" aria-hidden="true" />
+                </summary>
+                <p className="restriction-detail">{restriction.reason}</p>
+              </details>
+              {/* Frozen funds leave the client unable to move money at all, so the
+                  way out has to be a button, not a sentence. */}
+              {restriction.contact && (
+                <Link className="restriction-cta" href="/client/messages">
+                  <MessageSquare size={13} aria-hidden="true" />
+                  {t("support.contact")}
+                </Link>
+              )}
+            </div>
           )}
           {user.emailUnverified && (
             <VerifyEmailBanner

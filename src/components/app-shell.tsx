@@ -39,9 +39,9 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
   // where the client actually tries to act.
   const restrictionNote = controls.restrictionReason?.trim() || messages["shared.notAvailable"];
   const restriction = controls.accountsFrozen
-    ? { text: copy.ledger.errors.accountsRestricted, reason: restrictionNote }
+    ? { text: copy.ledger.errors.accountsRestricted, reason: restrictionNote, contact: true }
     : controls.tradingFrozen
-      ? { text: copy.ledger.errors.tradingRestricted, reason: restrictionNote }
+      ? { text: copy.ledger.errors.tradingRestricted, reason: restrictionNote, contact: false }
       : null;
 
   if (user.status === "frozen") {

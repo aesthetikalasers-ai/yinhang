@@ -214,8 +214,8 @@ export default async function AdminClientPage({
           <Badge variant={mfaActive ? "positive" : "default"} size="sm">
             两步验证{mfaActive ? "已启用" : "未启用"}
           </Badge>
-          {controls.accountsFrozen && <Badge variant="warning" size="sm">转账与入资已暂停</Badge>}
-          {controls.tradingFrozen && <Badge variant="warning" size="sm">交易下单已暂停</Badge>}
+          {controls.accountsFrozen && <Badge variant="warning" size="sm">资金已冻结</Badge>}
+          {controls.tradingFrozen && <Badge variant="warning" size="sm">交易已冻结</Badge>}
         </div>
       </div>
 
@@ -304,26 +304,21 @@ export default async function AdminClientPage({
               <h2>访问与限制</h2>
               <span className="profile-card-note">
                 {controls.accountsFrozen || controls.tradingFrozen
-                  ? "有暂停项生效 · 客户仍可登录"
-                  : "无暂停"}
+                  ? "有冻结项 · 客户仍可登录"
+                  : "无冻结"}
               </span>
             </div>
             <div className="profile-card-body">
-              {/* Pausing and freezing are different powers; operators mixed them up
-                  when both cards used the word 冻结. */}
-              <p className="profile-card-intro">
-                暂停只拦截对应操作，客户仍能登录并查看账户与报表；要让客户完全无法进入门户，请使用下方的「冻结账户」。
-              </p>
               <div className="profile-fields">
                 <label className="profile-field">
-                  <span className="profile-label">暂停转账与入资</span>
+                  <span className="profile-label">冻结资金（转账与入资）</span>
                   <span className="admin-check">
                     <input name="accountsFrozen" type="checkbox" defaultChecked={controls.accountsFrozen} />
                     <span>已启用</span>
                   </span>
                 </label>
                 <label className="profile-field">
-                  <span className="profile-label">暂停交易下单</span>
+                  <span className="profile-label">冻结交易（下单）</span>
                   <span className="admin-check">
                     <input name="tradingFrozen" type="checkbox" defaultChecked={controls.tradingFrozen} />
                     <span>已启用</span>

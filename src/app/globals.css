@@ -3021,6 +3021,9 @@ tr:target { background: var(--forest-tint) !important; }
 /* A partial restriction is a state, not an alert: one line until the reader asks
    why. Native <details> keeps it working without JavaScript. */
 .restriction-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 18px;
   border: 1px solid var(--warning-line);
   border-left: 3px solid var(--gold);
@@ -3029,6 +3032,8 @@ tr:target { background: var(--forest-tint) !important; }
   color: var(--warning-text);
   font-size: 11.5px;
 }
+
+.restriction-disclosure { flex: 1; min-width: 0; }
 
 .restriction-summary {
   display: flex; align-items: center; gap: 8px;
@@ -3041,7 +3046,22 @@ tr:target { background: var(--forest-tint) !important; }
 
 .restriction-text { flex: 1; min-width: 0; }
 .restriction-chevron { flex: 0 0 auto; transition: transform .15s ease; }
-.restriction-strip[open] .restriction-chevron { transform: rotate(180deg); }
+.restriction-disclosure[open] .restriction-chevron { transform: rotate(180deg); }
+
+/* The one action the client needs when their money is frozen. */
+.restriction-cta {
+  display: inline-flex; align-items: center; gap: 6px;
+  flex: 0 0 auto;
+  margin-right: 12px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 8px;
+  padding: 6px 11px;
+  color: var(--gold-ink);
+  background: var(--surface);
+  font-size: 11px; font-weight: 650;
+  white-space: nowrap;
+}
+.restriction-cta:hover { border-color: var(--gold-deep); background: var(--gold-deep); color: #fff; }
 
 /* The operator's own wording, verbatim: not translated, line breaks preserved. */
 .restriction-detail {
@@ -3052,6 +3072,12 @@ tr:target { background: var(--forest-tint) !important; }
   line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .restriction-strip { flex-wrap: wrap; gap: 0; }
+  .restriction-disclosure { flex: 1 1 100%; }
+  .restriction-cta { margin: 0 12px 10px; }
 }
 
 .topbar-support {
@@ -3893,18 +3919,10 @@ tr:target { background: var(--forest-tint) !important; }
 
 .profile-card { border:1px solid var(--line); border-radius:14px; background:#fff; box-shadow:0 4px 18px rgba(25,45,34,.03); margin-bottom:16px; overflow:hidden; }
 
-/* Pausing and freezing are different powers, so the two cards read differently
-   at a glance: amber for "some actions are blocked", red for "the account is
-   closed to the portal". */
+/* Frozen funds or frozen trading still leave the client inside the portal, so the
+   card is edged amber; a frozen account closes the portal, so that card is red. */
 .profile-card-warning { border-left: 3px solid var(--gold); }
 .profile-card-danger { border-left: 3px solid #c05a4a; }
-
-.profile-card-intro {
-  margin: 0 0 16px;
-  color: var(--muted-2);
-  font-size: 11.5px;
-  line-height: 1.75;
-}
 
 .profile-card-head { display:flex; align-items:center; gap:9px; padding:16px 22px; }
 .profile-card-head h2 { display:flex; align-items:center; gap:9px; margin:0; font-size:15px; font-weight:650; color:var(--ink-soft); }
