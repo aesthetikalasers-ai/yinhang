@@ -4145,8 +4145,10 @@ table.data-table { font-variant-numeric: tabular-nums; }
 
 /* ---------------------------------------------------------------------------
    Heading hierarchy on client pages
-   Page title (serif, 30px) > section title (serif, 19px) > panel title (sans,
-   13px, quiet). Three sizes, no fourth weight to compete with them.
+   Page title (serif, 32px) > section heading (serif, 26px) > panel heading
+   (serif, 20px) at desktop; each uses clamp() and steps down to roughly
+   30 / 20 / 17 on a phone. .section-title and .display-h1 stay as unused
+   rungs of the scale.
    --------------------------------------------------------------------------- */
 
 .section-title {
@@ -5863,7 +5865,7 @@ table.data-table { font-variant-numeric: tabular-nums; }
 /* --- 1. 显示型标题 (clamp 流式缩放) --- */
 .display-h1 {
   font-family: var(--font-display);
-  font-size: clamp(28px, 4vw + 24px, 36px);
+  font-size: clamp(28px, 1.6vw + 24px, 36px);
   font-weight: var(--font-weight-400);
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -5871,7 +5873,7 @@ table.data-table { font-variant-numeric: tabular-nums; }
 
 .display-h2 {
   font-family: var(--font-display);
-  font-size: clamp(20px, 3.5vw + 18px, 28px);
+  font-size: clamp(20px, 1vw + 16px, 26px);
   font-weight: var(--font-weight-500);
   letter-spacing: -0.01em;
   line-height: 1.4;
@@ -5879,7 +5881,7 @@ table.data-table { font-variant-numeric: tabular-nums; }
 
 .display-h3 {
   font-family: var(--font-display);
-  font-size: clamp(18px, 3vw + 16px, 24px);
+  font-size: clamp(17px, 0.6vw + 15px, 20px);
   font-weight: var(--font-weight-550);
   line-height: 1.45;
 }
@@ -5981,72 +5983,18 @@ table.data-table { font-variant-numeric: tabular-nums; }
   }
 }
 
-/* --- 2. Dark mode support (system preference) --- */
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* Surfaces inverted */
-    --canvas: #0f1411;
-    --surface: #171c19;
-    --surface-2: #1e2420;
-    --surface-3: #252c28;
-    --surface-4: #2d3530;
-    --surface-elevated: #1e2420;
+/* --- 2. Dark mode: parked. --- */
+/*
+   The token inversion below is complete, but roughly 45 surfaces in this
+   file are still hard-coded light (.sidebar, .panel, .profile-card,
+   .landing-panel, form controls). With the tokens flipped those render as
+   pale text on white cards, so a dark-preferring system currently gets an
+   unreadable portal. Disabled rather than half-shipped: those users now get
+   the light theme that was actually designed.
 
-    /* Text inverted for contrast */
-    --ink: #e8efe8;
-    --ink-strong: #f0f5f1;
-    --ink-soft: #d3dbd6;
-    --text-1: #b9c9c0;
-    --text-2: #9fae9f;
-    --muted: #8a978f;
-    --muted-2: #7d8981;
-    --muted-3: #6e796f;
-    --muted-4: #5d665e;
-    --muted-5: #4d544e;
-
-    /* Borders inverted */
-    --line: #2d3530;
-    --line-2: #353e39;
-    --line-3: #3d4641;
-    --line-4: #444e49;
-
-    /* Brand adjusted for dark */
-    --forest: #4a8a6b;
-    --forest-deep: #3d6f54;
-    --forest-mid: #5a9c7b;
-    --forest-soft: #6fb08e;
-    --forest-tint: #1b2a22;
-    --forest-tint-strong: #16221c;
-    --forest-line: #3d4a42;
-    --forest-line-soft: #2d3a32;
-    --forest-line-strong: #5a6e62;
-    --forest-wash: #141b17;
-
-    --gold: #d4bc8a;
-    --gold-deep: #b8a068;
-    --gold-soft: #c9b38a;
-    --gold-tint: #2e2214;
-    --gold-line: #3d3422;
-    --gold-ink: #d4bc8a;
-
-    /* Semantic dark */
-    --positive: #5a9c7b;
-    --positive-tint: #162a1f;
-    --positive-line: #3d5e4a;
-    --negative: #c07a54;
-    --negative-tint: #2d1a15;
-    --negative-line: #5e3d33;
-    --warning-text: #c9a86b;
-    --warning-line: #3d331e;
-    --warning-tint: #2d2615;
-
-    /* Shadows darker */
-    --shadow-xs: 0 1px 2px rgba(0, 0, 0, .3);
-    --shadow-sm: 0 4px 16px rgba(0, 0, 0, .4);
-    --shadow-md: 0 10px 32px rgba(0, 0, 0, .5);
-    --shadow-lg: 0 24px 70px rgba(0, 0, 0, .6);
-  }
-}
+   To restore: convert every background in this file to var(--surface*),
+   verify each page in both themes, then bring back the :root token inversion.
+*/
 
 /* --- 3. Forced dark mode utility class --- */
 .color-scheme-dark {
@@ -6068,8 +6016,11 @@ table.data-table { font-variant-numeric: tabular-nums; }
     outline-offset: 2px;
   }
 
-  /* Surface elevation for cards on mobile */
-  .panel,
+  /* Surface elevation for cards on mobile.
+     .account-hero is excluded: it paints its own gradient, and a plain
+     background shorthand here would reset that image to none, leaving the
+     hero's pale text on a white card. */
+  .panel:not(.account-hero),
   .metric-card,
   .shortcut-card,
   .admin-workspace-card {
