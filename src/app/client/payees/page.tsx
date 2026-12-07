@@ -62,7 +62,7 @@ export default async function BeneficiariesPage() {
                       : `${copy.cooling} · ${hours}h`;
                 return (
                   <li key={beneficiary.id}>
-                    <span>
+                    <span className="beneficiary-identity">
                       <strong>{beneficiary.name}</strong>
                       <small>
                         {beneficiary.clientNumber}
