@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getSessionUser } from "@/lib/auth/user";
-import { getI18n, interpolate } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n";
 import { bankingFor } from "@/lib/i18n/banking-copy";
 import { verifyCopyFor } from "@/lib/i18n/verify-copy";
 import { getClientControls } from "@/lib/client-controls/store";
@@ -33,14 +33,15 @@ export async function AppShell({ children }: { area?: "client" | "admin"; childr
   // Keep the stored English label; the client chrome translates it through
   // `segmentLabel`, so adding a new tier only needs one mapping table.
   const segment = controls.segment;
+  // A partial restriction is not a frozen account: the portal stays usable and
+  // only some actions are blocked. The strip carries the headline, the reason
+  // stays folded behind it, and the blocked panels show the same wording inline
+  // where the client actually tries to act.
+  const restrictionNote = controls.restrictionReason?.trim() || messages["shared.notAvailable"];
   const restriction = controls.accountsFrozen
-    ? interpolate(copy.holdings.accountsRestricted, {
-        reason: controls.restrictionReason ?? messages["shared.notAvailable"]
-      })
+    ? { text: copy.ledger.errors.accountsRestricted, reason: restrictionNote }
     : controls.tradingFrozen
-      ? interpolate(copy.holdings.tradingRestricted, {
-          reason: controls.restrictionReason ?? messages["shared.notAvailable"]
-        })
+      ? { text: copy.ledger.errors.tradingRestricted, reason: restrictionNote }
       : null;
 
   if (user.status === "frozen") {

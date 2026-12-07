@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, Bell, Briefcase, MessageSquare, TrendingUp,
+  Activity, AlertTriangle, Bell, Briefcase, ChevronDown, MessageSquare, TrendingUp,
   LayoutDashboard, Settings,
   Wallet, UserRound, ShieldCheck, Users, FileText
 } from "lucide-react";
@@ -58,7 +58,8 @@ export function AppShellChrome({
   locale: Locale;
   messages: Messages;
   supportUnread?: number;
-  restriction?: string | null;
+  /** Partial restriction: a short headline plus the operator's own wording. */
+  restriction?: { text: string; reason: string } | null;
   children: ReactNode;
 }) {
   const t = (key: MessageKey) => messages[key];
@@ -209,7 +210,14 @@ export function AppShellChrome({
         </header>
         <main id="main-content" className="content" tabIndex={-1}>
           {restriction && (
-            <div className="restriction-banner" role="status">{restriction}</div>
+            <details className="restriction-strip">
+              <summary className="restriction-summary">
+                <AlertTriangle size={13} aria-hidden="true" />
+                <span className="restriction-text">{restriction.text}</span>
+                <ChevronDown size={13} className="restriction-chevron" aria-hidden="true" />
+              </summary>
+              <p className="restriction-detail">{restriction.reason}</p>
+            </details>
           )}
           {user.emailUnverified && (
             <VerifyEmailBanner

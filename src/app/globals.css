@@ -3018,16 +3018,40 @@ tr:target { background: var(--forest-tint) !important; }
    Support messaging, restriction banner and operator forms
    ============================================================ */
 
-.restriction-banner {
-  margin-bottom: 18px;
+/* A partial restriction is a state, not an alert: one line until the reader asks
+   why. Native <details> keeps it working without JavaScript. */
+.restriction-strip {
+  margin: 0 0 18px;
   border: 1px solid var(--warning-line);
   border-left: 3px solid var(--gold);
   border-radius: 10px;
-  padding: 12px 15px;
-  color: var(--warning-text);
   background: var(--gold-tint);
+  color: var(--warning-text);
+  font-size: 11.5px;
+}
+
+.restriction-summary {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.restriction-summary::-webkit-details-marker { display: none; }
+.restriction-summary:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; border-radius: 9px; }
+
+.restriction-text { flex: 1; min-width: 0; }
+.restriction-chevron { flex: 0 0 auto; transition: transform .15s ease; }
+.restriction-strip[open] .restriction-chevron { transform: rotate(180deg); }
+
+/* The operator's own wording, verbatim: not translated, line breaks preserved. */
+.restriction-detail {
+  margin: 0;
+  border-top: 1px solid var(--warning-line);
+  padding: 10px 14px 12px;
   font-size: 11px;
-  line-height: 1.65;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .topbar-support {
