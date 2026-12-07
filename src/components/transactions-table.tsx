@@ -139,8 +139,8 @@ export function TransactionsTable({
     <section className="panel table-panel">
       <div className="panel-head module-table-head">
         <div>
-          <h2 className="panel-title">{labels.history}</h2>
-          <p className="section-caption">
+          <h2 className="display-h3">{labels.history}</h2>
+          <p className="caption">
             {rows.length === 0
               ? labels.emptyTitle
               : interpolate(labels.shown, { shown: rows.length, total: transactions.length })}

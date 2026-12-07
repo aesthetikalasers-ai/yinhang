@@ -97,8 +97,8 @@ export function TradePanel({
     <section className="panel ledger-panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">{labels.title}</h2>
-          <p className="section-caption">{labels.caption}</p>
+          <h2 className="display-h3">{labels.title}</h2>
+          <p className="caption">{labels.caption}</p>
         </div>
         <ArrowLeftRight size={16} className="muted-icon" aria-hidden="true" />
       </div>

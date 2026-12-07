@@ -80,8 +80,8 @@ export default async function AdminSecurityPage({
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">设置身份验证器</h2>
-              <p className="section-caption">扫描二维码，然后输入应用中显示的六位验证码。</p>
+              <h2 className="display-h3">设置身份验证器</h2>
+              <p className="caption">扫描二维码，然后输入应用中显示的六位验证码。</p>
             </div>
           </div>
           <div className="panel-body mfa-setup">
@@ -91,7 +91,7 @@ export default async function AdminSecurityPage({
               <img src={qr} alt="" width={220} height={220} className="mfa-qr" />
             )}
             <div>
-              <p className="section-caption">或手动输入此密钥：</p>
+              <p className="caption">或手动输入此密钥：</p>
               <p><code className="mfa-secret">{pending.secret}</code></p>
               <OperatorTotpSetupForm methodId={pending.id} />
             </div>
@@ -103,8 +103,8 @@ export default async function AdminSecurityPage({
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">两步验证已启用</h2>
-              <p className="section-caption">剩余可用恢复码：{remaining}</p>
+              <h2 className="display-h3">两步验证已启用</h2>
+              <p className="caption">剩余可用恢复码：{remaining}</p>
             </div>
           </div>
           <div className="panel-body">
@@ -117,8 +117,8 @@ export default async function AdminSecurityPage({
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">两步验证未启用</h2>
-              <p className="section-caption">使用身份验证器在登录时增加第二道校验。</p>
+              <h2 className="display-h3">两步验证未启用</h2>
+              <p className="caption">使用身份验证器在登录时增加第二道校验。</p>
             </div>
           </div>
           <div className="panel-body">

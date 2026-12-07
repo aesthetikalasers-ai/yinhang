@@ -107,8 +107,8 @@ export function DocumentLibrary({
     <section className="panel table-panel">
       <div className="panel-head module-table-head">
         <div>
-          <h2 className="panel-title">Document library</h2>
-          <p className="section-caption">
+          <h2 className="display-h3">Document library</h2>
+          <p className="caption">
             {rows.length === 0 ? "No documents" : `${rows.length} of ${items.length} files`} · encrypted at rest
           </p>
         </div>

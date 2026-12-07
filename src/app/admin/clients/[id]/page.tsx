@@ -443,7 +443,7 @@ export default async function AdminClientPage({
               <span className="profile-card-note">{mfaActive ? "已绑定" : "未启用"}</span>
             </div>
             <div className="profile-card-body">
-              <p className="section-caption" style={{ marginTop: 0 }}>
+              <p className="caption" style={{ marginTop: 0 }}>
                 客户丢失设备时，可在此清除其所有验证器与恢复码；清除后客户仅用密码登录。
               </p>
               <form action={resetClientMfa}>
@@ -505,7 +505,7 @@ export default async function AdminClientPage({
             <div className="profile-card-body">
               {frozen ? (
                 <>
-                  <p className="section-caption" style={{ marginTop: 0 }}>
+                  <p className="caption" style={{ marginTop: 0 }}>
                     向客户展示的原因：<strong>{user.frozenReason ?? "未记录原因"}</strong>
                   </p>
                   <form action={unfreezeClient}>

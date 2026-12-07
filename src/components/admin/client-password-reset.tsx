@@ -26,7 +26,7 @@ export function ClientPasswordReset({
 
   return (
     <div className="profile-card-body">
-      <p className="section-caption" style={{ marginTop: 0 }}>
+      <p className="caption" style={{ marginTop: 0 }}>
         密码以哈希保存，后台无法查看或直接修改。此操作会为
         <strong> {email} </strong>
         生成一次性重置链接（45 分钟内有效），客户打开后自行设置新密码；重置成功后该客户其他登录会话会自动失效。
@@ -63,7 +63,7 @@ export function ClientPasswordReset({
         <div className="reset-link-box">
           <span className="profile-label">一次性链接</span>
           <code>{state.link}</code>
-          <p className="section-caption">
+          <p className="caption">
             关闭或刷新本页后不再显示。链接只可使用一次，客户设置新密码后立即失效。
           </p>
         </div>

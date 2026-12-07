@@ -98,8 +98,8 @@ export function AccountActions({
       <section className="panel ledger-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{labels.services}</h2>
-            <p className="section-caption">{labels.servicesRestricted}</p>
+            <h2 className="display-h3">{labels.services}</h2>
+            <p className="caption">{labels.servicesRestricted}</p>
           </div>
         </div>
         <p className="ledger-empty ledger-pad" role="status">{disabledReason}</p>
@@ -112,8 +112,8 @@ export function AccountActions({
       <section className="panel ledger-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{labels.services}</h2>
-            <p className="section-caption">{labels.prepared}</p>
+            <h2 className="display-h3">{labels.services}</h2>
+            <p className="caption">{labels.prepared}</p>
           </div>
         </div>
         <p className="ledger-empty ledger-pad">
@@ -132,8 +132,8 @@ export function AccountActions({
       <section className="panel ledger-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{labels.services}</h2>
-            <p className="section-caption">{labels.servicesCaption}</p>
+            <h2 className="display-h3">{labels.services}</h2>
+            <p className="caption">{labels.servicesCaption}</p>
           </div>
         </div>
         <div className="ledger-empty ledger-pad">
@@ -189,8 +189,8 @@ export function AccountActions({
       <section className="panel ledger-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{labels.services}</h2>
-            <p className="section-caption">{labels.fundFirstTitle}</p>
+            <h2 className="display-h3">{labels.services}</h2>
+            <p className="caption">{labels.fundFirstTitle}</p>
           </div>
         </div>
         <p className="ledger-empty ledger-pad" role="status">{labels.fundFirstBody}</p>
@@ -202,8 +202,8 @@ export function AccountActions({
     <section className="panel ledger-panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">{labels.services}</h2>
-          <p className="section-caption">{labels.servicesCaption}</p>
+          <h2 className="display-h3">{labels.services}</h2>
+          <p className="caption">{labels.servicesCaption}</p>
         </div>
       </div>
       <div className="ledger-grid">

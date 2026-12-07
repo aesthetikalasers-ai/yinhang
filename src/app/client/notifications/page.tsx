@@ -67,9 +67,9 @@ export default async function ClientNotificationsPage() {
       <section className="panel list-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{copy.all}</h2>
+            <h2 className="display-h3">{copy.all}</h2>
             {notifications.length > 0 && (
-              <p className="section-caption">{interpolate(copy.items, { count: notifications.length })}</p>
+              <p className="caption">{interpolate(copy.items, { count: notifications.length })}</p>
             )}
           </div>
           <Link className="text-link" href="/client/messages">{copy.supportLink}</Link>

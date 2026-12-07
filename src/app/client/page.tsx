@@ -199,8 +199,8 @@ export default async function ClientOverviewPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.performance}</h2>
-              <p className="section-caption">
+              <h2 className="display-h3">{copy.performance}</h2>
+              <p className="caption">
                 {ytd ? interpolate(copy.performanceCaption, { range }) : copy.portfolioPending}
               </p>
             </div>
@@ -226,8 +226,8 @@ export default async function ClientOverviewPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.allocation}</h2>
-              <p className="section-caption">{copy.allocationCaption}</p>
+              <h2 className="display-h3">{copy.allocation}</h2>
+              <p className="caption">{copy.allocationCaption}</p>
             </div>
           </div>
           <div className="panel-body allocation-body">
@@ -259,8 +259,8 @@ export default async function ClientOverviewPage() {
 
       <div className="section-heading">
         <div>
-          <h2 className="section-title">{copy.accounts}</h2>
-          <p className="section-caption">{copy.accountsCaption}</p>
+          <h2 className="display-h2">{copy.accounts}</h2>
+          <p className="caption">{copy.accountsCaption}</p>
         </div>
         <Link className="text-link" href="/client/accounts">{copy.viewAll}<ChevronRight size={14} /></Link>
       </div>
@@ -305,8 +305,8 @@ export default async function ClientOverviewPage() {
 
       <div className="section-heading">
         <div>
-          <h2 className="section-title">{copy.holdings}</h2>
-          <p className="section-caption">{copy.holdingsCaption}</p>
+          <h2 className="display-h2">{copy.holdings}</h2>
+          <p className="caption">{copy.holdingsCaption}</p>
         </div>
         <Link className="text-link" href="/client/holdings">{copy.viewAll}<ChevronRight size={14} /></Link>
       </div>
@@ -366,8 +366,8 @@ export default async function ClientOverviewPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.recent}</h2>
-              <p className="section-caption">{copy.recentCaption}</p>
+              <h2 className="display-h3">{copy.recent}</h2>
+              <p className="caption">{copy.recentCaption}</p>
             </div>
             <Link className="text-link" href="/client/transactions">{copy.allActivity} <ChevronRight size={14} /></Link>
           </div>
@@ -402,8 +402,8 @@ export default async function ClientOverviewPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.mandateRisk}</h2>
-              <p className="section-caption">{copy.mandateRiskCaption}</p>
+              <h2 className="display-h3">{copy.mandateRisk}</h2>
+              <p className="caption">{copy.mandateRiskCaption}</p>
             </div>
             <ShieldCheck size={17} className="muted-icon" />
           </div>

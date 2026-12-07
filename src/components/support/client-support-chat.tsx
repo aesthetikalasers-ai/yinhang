@@ -332,8 +332,8 @@ export function ClientSupportChat({
         <div className="support-identity">
           <span className="avatar support-avatar" aria-hidden="true">{supportAgent ? supportAgentInitials : "CS"}</span>
           <div>
-            <h2 className="panel-title">{supportAgent ?? copy.title}</h2>
-            <p className="section-caption">
+            <h2 className="display-h3">{supportAgent ?? copy.title}</h2>
+            <p className="caption">
               {supportAgent ? copy.agentRole : copy.dedicatedPending}
             </p>
           </div>

@@ -37,8 +37,8 @@ export default async function ClientKycPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.title}</h2>
-              <p className="section-caption">{copy.intro}</p>
+              <h2 className="display-h3">{copy.title}</h2>
+              <p className="caption">{copy.intro}</p>
             </div>
           </div>
           <p className="ledger-empty ledger-pad" role="status">{copy.unavailable}</p>
@@ -130,8 +130,8 @@ export default async function ClientKycPage() {
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">{copy.identityTitle}</h2>
-                <p className="section-caption">{copy.identityCaption}</p>
+                <h2 className="display-h3">{copy.identityTitle}</h2>
+                <p className="caption">{copy.identityCaption}</p>
               </div>
               <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
             </div>
@@ -152,8 +152,8 @@ export default async function ClientKycPage() {
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">{copy.uploadTitle}</h2>
-                <p className="section-caption kyc-upload-status">
+                <h2 className="display-h3">{copy.uploadTitle}</h2>
+                <p className="caption kyc-upload-status">
                   <span className={missing.identity ? "is-missing" : "is-done"}>
                     {copy.identity} · {missing.identity ? copy.requirementMissing : copy.requirementDone}
                   </span>
@@ -185,8 +185,8 @@ export default async function ClientKycPage() {
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">{copy.requirementsTitle}</h2>
-                <p className="section-caption">{copy.requirementsCaption}</p>
+                <h2 className="display-h3">{copy.requirementsTitle}</h2>
+                <p className="caption">{copy.requirementsCaption}</p>
               </div>
             </div>
             <ul className="kyc-requirements">
@@ -218,7 +218,7 @@ export default async function ClientKycPage() {
           </section>
 
           <section className="panel kyc-help">
-            <h2 className="panel-title">{copy.supportTitle}</h2>
+            <h2 className="display-h3">{copy.supportTitle}</h2>
             <p>{copy.supportBody}</p>
             <Link className="primary-action" href="/client/messages">
               {copy.supportCta} <ChevronRight size={14} aria-hidden="true" />
@@ -230,8 +230,8 @@ export default async function ClientKycPage() {
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{copy.documents}</h2>
-            <p className="section-caption">{copy.documentsCaption}</p>
+            <h2 className="display-h3">{copy.documents}</h2>
+            <p className="caption">{copy.documentsCaption}</p>
           </div>
           <FileText size={16} className="muted-icon" aria-hidden="true" />
         </div>
@@ -281,8 +281,8 @@ export default async function ClientKycPage() {
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{copy.history}</h2>
-            <p className="section-caption">{copy.historyCaption}</p>
+            <h2 className="display-h3">{copy.history}</h2>
+            <p className="caption">{copy.historyCaption}</p>
           </div>
           <Clock size={16} className="muted-icon" aria-hidden="true" />
         </div>

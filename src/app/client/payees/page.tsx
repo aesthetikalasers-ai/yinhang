@@ -45,7 +45,7 @@ export default async function BeneficiariesPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.listTitle}</h2>
+              <h2 className="display-h3">{copy.listTitle}</h2>
             </div>
           </div>
           {beneficiaries.length === 0 ? (

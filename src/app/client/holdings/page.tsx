@@ -196,8 +196,8 @@ export default async function ClientHoldingsPage({
 
       <div className="section-heading">
         <div>
-          <h2 className="section-title">{copy.holdings.register}</h2>
-          <p className="section-caption">
+          <h2 className="display-h2">{copy.holdings.register}</h2>
+          <p className="caption">
             {interpolate(copy.holdings.registerCaption, { currency: client.baseCurrency })}
           </p>
         </div>
@@ -252,8 +252,8 @@ export default async function ClientHoldingsPage({
         <>
         <div className="section-heading">
           <div>
-            <h2 className="section-title">{copy.holdings.exposure}</h2>
-            <p className="section-caption">{copy.holdings.exposureCaption}</p>
+            <h2 className="display-h2">{copy.holdings.exposure}</h2>
+            <p className="caption">{copy.holdings.exposureCaption}</p>
           </div>
         </div>
         <section className="panel exposure-list-panel">

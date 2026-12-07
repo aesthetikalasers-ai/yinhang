@@ -253,8 +253,8 @@ export function AdminSupportInbox({
       <section className="panel support-thread-list">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">会话列表</h2>
-            <p className="section-caption">
+            <h2 className="display-h3">会话列表</h2>
+            <p className="caption">
               {threads.filter((thread) => thread.unreadForOperator > 0).length} 条待回复
             </p>
           </div>
@@ -344,8 +344,8 @@ export function AdminSupportInbox({
                   {active.clientName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
                 </span>
                 <div>
-                  <h2 className="panel-title">{active.clientName}</h2>
-                  <p className="section-caption">{active.clientNumber} · 专属客服：{active.supportAgent ?? "未分配"}</p>
+                  <h2 className="display-h3">{active.clientName}</h2>
+                  <p className="caption">{active.clientNumber} · 专属客服：{active.supportAgent ?? "未分配"}</p>
                 </div>
               </div>
               <div className="support-head-actions">

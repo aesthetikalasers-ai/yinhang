@@ -135,8 +135,8 @@ export default async function ClientProfilePage() {
       <section className="panel profile-record">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{copy.recordTitle}</h2>
-            <p className="section-caption">{copy.policyNote}</p>
+            <h2 className="display-h3">{copy.recordTitle}</h2>
+            <p className="caption">{copy.policyNote}</p>
           </div>
         </div>
 

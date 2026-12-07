@@ -200,8 +200,8 @@ export default async function ClientAccountsPage({
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">{copy.currencyExposure}</h2>
-                <p className="section-caption">{copy.currencyExposureCaption}</p>
+                <h2 className="display-h3">{copy.currencyExposure}</h2>
+                <p className="caption">{copy.currencyExposureCaption}</p>
               </div>
               <span className="panel-note">{client.baseCurrency}</span>
             </div>
@@ -231,8 +231,8 @@ export default async function ClientAccountsPage({
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2 className="panel-title">{copy.liquidity}</h2>
-                <p className="section-caption">{copy.liquidityCaption}</p>
+                <h2 className="display-h3">{copy.liquidity}</h2>
+                <p className="caption">{copy.liquidityCaption}</p>
               </div>
             </div>
             <div className="panel-body">
@@ -268,8 +268,8 @@ export default async function ClientAccountsPage({
         <section className="panel table-panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.pendingTransfers}</h2>
-              <p className="section-caption">{copy.pendingTransfersNote}</p>
+              <h2 className="display-h3">{copy.pendingTransfers}</h2>
+              <p className="caption">{copy.pendingTransfersNote}</p>
             </div>
             <span className="panel-note">
               {interpolate(copy.awaitingApproval, { count: pendingTransfers.length })}
@@ -314,8 +314,8 @@ export default async function ClientAccountsPage({
 
       <div className="section-heading">
         <div>
-          <h2 className="section-title">{copy.register}</h2>
-          <p className="section-caption">{copy.registerCaption}</p>
+          <h2 className="display-h2">{copy.register}</h2>
+          <p className="caption">{copy.registerCaption}</p>
         </div>
       </div>
       <section className="panel table-panel">

@@ -89,8 +89,8 @@ export default async function AdminTransfersPage({
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">待审批申请</h2>
-            <p className="section-caption">审批完成前，冻结资金不可供客户使用。</p>
+            <h2 className="display-h3">待审批申请</h2>
+            <p className="caption">审批完成前，冻结资金不可供客户使用。</p>
           </div>
           <span className="panel-note">{pending.length} 笔等待处理</span>
         </div>
@@ -163,8 +163,8 @@ export default async function AdminTransfersPage({
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">审批历史</h2>
-            <p className="section-caption">已通过与已驳回的申请，按时间倒序。</p>
+            <h2 className="display-h3">审批历史</h2>
+            <p className="caption">已通过与已驳回的申请，按时间倒序。</p>
           </div>
         </div>
         {decided.length === 0 ? (

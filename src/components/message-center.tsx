@@ -93,8 +93,8 @@ export function MessageCenter({
         <section className="panel thread-list-panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">Conversations</h2>
-              <p className="section-caption">0 active threads</p>
+              <h2 className="display-h3">Conversations</h2>
+              <p className="caption">0 active threads</p>
             </div>
           </div>
           <div className="module-empty">
@@ -114,8 +114,8 @@ export function MessageCenter({
       <section className="panel thread-list-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">Conversations</h2>
-            <p className="section-caption">
+            <h2 className="display-h3">Conversations</h2>
+            <p className="caption">
               {threadList.length} active threads · {unreadTotal} unread
             </p>
           </div>
@@ -150,8 +150,8 @@ export function MessageCenter({
       <section className="panel thread-detail-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{active.subject}</h2>
-            <p className="section-caption">With {active.participant} · relationship manager</p>
+            <h2 className="display-h3">{active.subject}</h2>
+            <p className="caption">With {active.participant} · relationship manager</p>
           </div>
           <span className="panel-note">{active.lastUpdate}</span>
         </div>

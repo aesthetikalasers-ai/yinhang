@@ -43,8 +43,8 @@ export function ProfilePreferencesForm({
     <section className="panel profile-preferences" id="profile-preferences">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">{copy.preferenceTitle}</h2>
-          <p className="section-caption">{copy.preferenceCaption}</p>
+          <h2 className="display-h3">{copy.preferenceTitle}</h2>
+          <p className="caption">{copy.preferenceCaption}</p>
         </div>
         <Settings size={16} className="muted-icon" aria-hidden="true" />
       </div>

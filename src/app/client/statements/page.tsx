@@ -52,7 +52,7 @@ export default async function StatementsPage() {
         <section className="panel table-panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.listTitle}</h2>
+              <h2 className="display-h3">{copy.listTitle}</h2>
             </div>
             <span className="panel-note">{statements.length > 0 ? statements.length : null}</span>
           </div>

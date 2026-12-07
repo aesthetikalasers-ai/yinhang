@@ -274,8 +274,8 @@ export default async function ClientPortfolioPage() {
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{t("portfolio.performance.title")}</h2>
-            <p className="section-caption">
+            <h2 className="display-h3">{t("portfolio.performance.title")}</h2>
+            <p className="caption">
               {view.hasValuationHistory
                 ? t("portfolio.kpi.ytd.foot")
                 : t("portfolio.performance.caption.noData")}
@@ -319,8 +319,8 @@ export default async function ClientPortfolioPage() {
         <section className="panel allocation-panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{t("portfolio.allocation.title")}</h2>
-              <p className="section-caption">{t("portfolio.allocation.caption")}</p>
+              <h2 className="display-h3">{t("portfolio.allocation.title")}</h2>
+              <p className="caption">{t("portfolio.allocation.caption")}</p>
             </div>
             <span className="panel-note">
               {t("portfolio.allocation.drift")} · {t("portfolio.allocation.driftUnset")}
@@ -363,8 +363,8 @@ export default async function ClientPortfolioPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{t("portfolio.allocation.detail.title")}</h2>
-              <p className="section-caption">{t("portfolio.allocation.detail.caption")}</p>
+              <h2 className="display-h3">{t("portfolio.allocation.detail.title")}</h2>
+              <p className="caption">{t("portfolio.allocation.detail.caption")}</p>
             </div>
           </div>
           <div className="panel-body">
@@ -413,8 +413,8 @@ export default async function ClientPortfolioPage() {
 
       <div className="section-heading">
         <div>
-          <h2 className="section-title">{t("portfolio.positions.title")}</h2>
-          <p className="section-caption">
+          <h2 className="display-h2">{t("portfolio.positions.title")}</h2>
+          <p className="caption">
             {view.topHoldings.length > 0
               ? interpolate(t("portfolio.positions.caption"), { weight: `${view.topWeight.toFixed(1)}%` })
               : t("portfolio.positions.empty.body")}
@@ -531,8 +531,8 @@ export default async function ClientPortfolioPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{t("portfolio.compliance.title")}</h2>
-              <p className="section-caption">{t("portfolio.compliance.caption")}</p>
+              <h2 className="display-h3">{t("portfolio.compliance.title")}</h2>
+              <p className="caption">{t("portfolio.compliance.caption")}</p>
             </div>
             <ShieldCheck size={17} className="muted-icon" />
           </div>
@@ -570,8 +570,8 @@ export default async function ClientPortfolioPage() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{t("portfolio.footer.title")}</h2>
-              <p className="section-caption">
+              <h2 className="display-h3">{t("portfolio.footer.title")}</h2>
+              <p className="caption">
                 {interpolate(t("portfolio.footer.asOf"), {
                   date: valuedOn ?? t("shared.notAvailable"),
                   fxDate: fxOn

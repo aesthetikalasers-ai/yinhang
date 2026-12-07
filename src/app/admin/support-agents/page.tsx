@@ -210,10 +210,10 @@ export default async function AdminSupportAgentsPage({
         <section className="panel table-panel support-desk-unassigned" id="unassigned">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">
+              <h2 className="display-h3">
                 待分配客户 <Badge variant="warning" size="sm">{unassigned.length}</Badge>
               </h2>
-              <p className="section-caption">
+              <p className="caption">
                 这些客户还没有专属客服；分配后，对应客服才能在自己的会话台看到该客户。
               </p>
             </div>
@@ -287,8 +287,8 @@ export default async function AdminSupportAgentsPage({
         <>
           <div className="section-heading">
             <div>
-              <h2 className="section-title">客服与客户</h2>
-              <p className="section-caption">按客服分组查看每位客服对接的客户，可在组内直接转交。</p>
+              <h2 className="display-h2">客服与客户</h2>
+              <p className="caption">按客服分组查看每位客服对接的客户，可在组内直接转交。</p>
             </div>
             <span className="panel-note">{groups.length} 个分组</span>
           </div>

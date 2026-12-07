@@ -177,8 +177,8 @@ export default async function ClientSettingsPage() {
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{passwordCopy.change.title}</h2>
-            <p className="section-caption">{passwordCopy.change.intro}</p>
+            <h2 className="display-h3">{passwordCopy.change.title}</h2>
+            <p className="caption">{passwordCopy.change.intro}</p>
           </div>
         </div>
         <div className="panel-body">
@@ -189,8 +189,8 @@ export default async function ClientSettingsPage() {
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">{mfaCopy.title}</h2>
-            <p className="section-caption">{mfaActive ? mfaCopy.enabled : mfaCopy.disabled}</p>
+            <h2 className="display-h3">{mfaCopy.title}</h2>
+            <p className="caption">{mfaActive ? mfaCopy.enabled : mfaCopy.disabled}</p>
           </div>
         </div>
         <div className="panel-body">

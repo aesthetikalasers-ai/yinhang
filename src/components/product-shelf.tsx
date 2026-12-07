@@ -72,8 +72,8 @@ export function ProductShelf({
     >
       <div className="panel-head">
         <div>
-          <h2 className="panel-title" id="product-shelf-title">{labels.title}</h2>
-          <p className="section-caption">{labels.caption}</p>
+          <h2 className="display-h3" id="product-shelf-title">{labels.title}</h2>
+          <p className="caption">{labels.caption}</p>
         </div>
         <span className="panel-note">{labels.asOf ?? products.length}</span>
       </div>

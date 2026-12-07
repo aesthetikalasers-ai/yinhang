@@ -70,8 +70,8 @@ export default async function MfaSettingsPage({
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.setupTitle}</h2>
-              <p className="section-caption">{copy.setupIntro}</p>
+              <h2 className="display-h3">{copy.setupTitle}</h2>
+              <p className="caption">{copy.setupIntro}</p>
             </div>
           </div>
           <div className="panel-body mfa-setup">
@@ -82,7 +82,7 @@ export default async function MfaSettingsPage({
             )}
             <div>
               <p>{copy.scan}</p>
-              <p className="section-caption">{copy.manualKey}</p>
+              <p className="caption">{copy.manualKey}</p>
               <p><code className="mfa-secret">{pending.secret}</code></p>
               <ConfirmTotpForm copy={copy} methodId={pending.id} />
             </div>
@@ -94,16 +94,16 @@ export default async function MfaSettingsPage({
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.title}</h2>
-              <p className="section-caption">{copy.enabled}</p>
+              <h2 className="display-h3">{copy.title}</h2>
+              <p className="caption">{copy.enabled}</p>
             </div>
           </div>
           <div className="panel-body">
-            <p className="section-caption">
+            <p className="caption">
               {copy.recoveryRemaining} <strong>{remaining}</strong>
             </p>
             <h3 className="ledger-form-title">{copy.disableTitle}</h3>
-            <p className="section-caption">{copy.disableIntro}</p>
+            <p className="caption">{copy.disableIntro}</p>
             <DisableTotpForm copy={copy} />
           </div>
         </section>
@@ -113,12 +113,12 @@ export default async function MfaSettingsPage({
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.title}</h2>
-              <p className="section-caption">{copy.disabled}</p>
+              <h2 className="display-h3">{copy.title}</h2>
+              <p className="caption">{copy.disabled}</p>
             </div>
           </div>
           <div className="panel-body">
-            <p className="section-caption">{copy.setupIntro}</p>
+            <p className="caption">{copy.setupIntro}</p>
             <form action={beginTotpEnrollment}>
               <button className="primary-action" type="submit">{copy.enable}</button>
             </form>

@@ -130,8 +130,8 @@ export default async function AdminPage({
       <section className="panel admin-notice-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">向全体客户发送通知</h2>
-            <p className="section-caption">
+            <h2 className="display-h3">向全体客户发送通知</h2>
+            <p className="caption">
               客户下次打开门户时以弹窗展示
             </p>
           </div>
@@ -167,8 +167,8 @@ export default async function AdminPage({
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">客户账户</h2>
-            <p className="section-caption">冻结后，客户下一次请求将被拦截</p>
+            <h2 className="display-h3">客户账户</h2>
+            <p className="caption">冻结后，客户下一次请求将被拦截</p>
           </div>
           <span className="panel-note">{users.length} 条记录</span>
         </div>
@@ -256,8 +256,8 @@ export default async function AdminPage({
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">最近运营操作</h2>
-            <p className="section-caption">记录资料修改、权限限制、余额调整与转账审批。</p>
+            <h2 className="display-h3">最近运营操作</h2>
+            <p className="caption">记录资料修改、权限限制、余额调整与转账审批。</p>
           </div>
         </div>
         {audit.length === 0 ? (

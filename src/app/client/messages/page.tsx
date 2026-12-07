@@ -53,7 +53,7 @@ export default async function ClientMessagesPage() {
 
         <aside className="support-side">
           <section className="panel support-side-card">
-            <h2 className="panel-title">{copy.sideTitle}</h2>
+            <h2 className="display-h3">{copy.sideTitle}</h2>
             <div className="support-side-agent">
               <span className="avatar support-avatar" aria-hidden="true">
                 {client.supportAgentAssigned ? client.supportAgentInitials : "CS"}

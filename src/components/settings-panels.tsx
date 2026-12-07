@@ -31,8 +31,8 @@ export function PreferencesPanel({
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">{heading}</h2>
-          <p className="section-caption">{caption}</p>
+          <h2 className="display-h3">{heading}</h2>
+          <p className="caption">{caption}</p>
         </div>
         <Bell size={16} className="muted-icon" aria-hidden="true" />
       </div>
@@ -70,8 +70,8 @@ export function SecurityPanel({
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">{heading}</h2>
-          <p className="section-caption">{caption}</p>
+          <h2 className="display-h3">{heading}</h2>
+          <p className="caption">{caption}</p>
         </div>
         <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
       </div>
@@ -128,8 +128,8 @@ export function SessionsPanel({
     <section className="panel session-panel">
       <div className="panel-head">
         <div>
-          <h2 className="panel-title">{heading}</h2>
-          <p className="section-caption">{caption}</p>
+          <h2 className="display-h3">{heading}</h2>
+          <p className="caption">{caption}</p>
         </div>
         <Smartphone size={16} className="muted-icon" aria-hidden="true" />
       </div>

@@ -103,8 +103,8 @@ export default async function AdminKycPage({
       <section className="panel table-panel">
         <div className="panel-head">
           <div>
-            <h2 className="panel-title">待审核队列</h2>
-            <p className="section-caption">按提交时间排列，最早提交的排在最前。</p>
+            <h2 className="display-h3">待审核队列</h2>
+            <p className="caption">按提交时间排列，最早提交的排在最前。</p>
           </div>
           <ShieldCheck size={16} className="muted-icon" aria-hidden="true" />
         </div>

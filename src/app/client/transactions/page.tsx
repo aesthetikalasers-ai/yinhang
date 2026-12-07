@@ -106,8 +106,8 @@ export default async function ClientTransactionsPage() {
         <section className="panel exposure-list-panel">
           <div className="panel-head">
             <div>
-              <h2 className="panel-title">{copy.activityMix}</h2>
-              <p className="section-caption">{copy.activityMixCaption}</p>
+              <h2 className="display-h3">{copy.activityMix}</h2>
+              <p className="caption">{copy.activityMixCaption}</p>
             </div>
           </div>
           <ul className="exposure-list">
