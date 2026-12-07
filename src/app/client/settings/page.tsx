@@ -120,12 +120,17 @@ export default async function ClientSettingsPage() {
 
   const sessions: SessionRow[] = activeSessions.map((record) => {
     const { browser, platform } = describeUserAgent(record.userAgent ?? "");
+    // The detector returns English placeholders when the user agent is absent
+    // (a headless client, a stripped header). Translate those two fallbacks so a
+    // Chinese session list never reads "Browser · Unknown".
+    const browserLabel = browser === "Browser" ? copy.unknownBrowser : browser;
+    const platformLabel = platform === "Unknown" ? copy.unknownPlatform : platform;
     const isCurrent = Boolean(currentHash && record.jtiHash === currentHash);
     return {
       id: record.id,
-      device: isCurrent ? currentDeviceLabel : `${browser} · ${platform}`,
+      device: isCurrent ? currentDeviceLabel : `${browserLabel} · ${platformLabel}`,
       lines: [
-        { label: copy.deviceLine, value: `${browser} · ${platform}` },
+        { label: copy.deviceLine, value: `${browserLabel} · ${platformLabel}` },
         {
           label: copy.signedInLine,
           value: formatStamp(record.createdAt, locale) ?? t("shared.notAvailable")
@@ -200,6 +205,7 @@ export default async function ClientSettingsPage() {
         heading={copy.sessions}
         caption={copy.sessionsCaption}
         currentLabel={copy.currentDevice}
+        signOutLabel={copy.signOut}
         signOutAction={revokeSessionAction}
         footnote={copy.settingsFootnote}
       />

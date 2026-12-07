@@ -53,7 +53,9 @@ export function ProfilePreferencesForm({
           <span>{copy.preferenceLanguage}</span>
           <select name="preferredLanguage" defaultValue={selectedLanguage}>
             {LANGUAGES.map((language) => (
-              <option key={language} value={language}>{language}</option>
+              <option key={language} value={language}>
+                {copy.languageNames[language] ?? language}
+              </option>
             ))}
           </select>
         </label>

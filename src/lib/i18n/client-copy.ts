@@ -208,6 +208,8 @@ export type ClientCopy = {
     preferenceCaption: string;
     preferenceLanguage: string;
     preferenceContact: string;
+    /** Display names for the stored preferredLanguage values. */
+    languageNames: Record<string, string>;
     savePreferences: string;
     savingPreferences: string;
     savedPreferences: string;
@@ -219,6 +221,12 @@ export type ClientCopy = {
     signedInLine: string;
     addressLine: string;
     currentDevice: string;
+    /** Session list sign-out button. */
+    signOut: string;
+    /** Fallback when the user agent names no browser. */
+    unknownBrowser: string;
+    /** Fallback when the user agent names no platform. */
+    unknownPlatform: string;
     trustedDevicesNote: string;
     settingsFootnote: string;
     deliveryHeading: string;
@@ -925,6 +933,12 @@ const enSettings: ClientCopy["settings"] = {
   preferenceCaption: "Language and the channel we use to reach you. Changes apply immediately.",
   preferenceLanguage: "Preferred language",
   preferenceContact: "Preferred contact",
+  languageNames: {
+    English: "English",
+    "中文（简体）": "Chinese (Simplified)",
+    "日本語": "Japanese",
+    "Español": "Spanish"
+  },
   savePreferences: "Save preferences",
   savingPreferences: "Saving…",
   savedPreferences: "Preferences updated.",
@@ -936,6 +950,9 @@ const enSettings: ClientCopy["settings"] = {
   signedInLine: "Signed in",
   addressLine: "Session IP",
   currentDevice: "This device",
+  signOut: "Sign out",
+  unknownBrowser: "Browser",
+  unknownPlatform: "Unknown",
   trustedDevicesNote:
     "Only this browser is marked as trusted. Additional devices are added when you sign in with “Remember this device”; remove them here and the next sign-in asks for a full password again.",
   settingsFootnote:
@@ -985,6 +1002,12 @@ const zhSettings: ClientCopy["settings"] = {
   preferenceCaption: "界面语言与客户服务联系渠道；保存后立即生效。",
   preferenceLanguage: "首选语言",
   preferenceContact: "首选联系方式",
+  languageNames: {
+    English: "英语",
+    "中文（简体）": "中文（简体）",
+    "日本語": "日语",
+    "Español": "西班牙语"
+  },
   savePreferences: "保存偏好",
   savingPreferences: "保存中…",
   savedPreferences: "偏好已更新。",
@@ -996,6 +1019,9 @@ const zhSettings: ClientCopy["settings"] = {
   signedInLine: "登录时间",
   addressLine: "会话 IP",
   currentDevice: "当前设备",
+  signOut: "退出登录",
+  unknownBrowser: "浏览器",
+  unknownPlatform: "未知",
   trustedDevicesNote:
     "目前仅本浏览器被标记为受信设备。勾选“记住此设备”登录时会新增设备记录；在此移除后，下次登录需重新输入完整密码。",
   settingsFootnote:
@@ -1044,6 +1070,12 @@ const jaSettings: ClientCopy["settings"] = {
   preferenceCaption: "言語とご連絡方法。変更はすぐに反映されます。",
   preferenceLanguage: "優先言語",
   preferenceContact: "希望する連絡方法",
+  languageNames: {
+    English: "英語",
+    "中文（简体）": "中国語（簡体字）",
+    "日本語": "日本語",
+    "Español": "スペイン語"
+  },
   savePreferences: "設定を保存",
   savingPreferences: "保存中…",
   savedPreferences: "設定を更新しました。",
@@ -1055,6 +1087,9 @@ const jaSettings: ClientCopy["settings"] = {
   signedInLine: "サインイン",
   addressLine: "セッション IP",
   currentDevice: "この端末",
+  signOut: "サインアウト",
+  unknownBrowser: "ブラウザ",
+  unknownPlatform: "不明",
   trustedDevicesNote:
     "信頼済みとして登録されているのはこのブラウザのみです。「この端末を記憶する」でサインインすると他の端末が追加されます。ここで削除すると、次回サインイン時にパスワードの再入力が必要になります。",
   settingsFootnote:
@@ -1104,6 +1139,12 @@ const esSettings: ClientCopy["settings"] = {
   preferenceCaption: "Idioma y canal por el que nos comunicamos con usted. Los cambios se aplican de inmediato.",
   preferenceLanguage: "Idioma preferido",
   preferenceContact: "Contacto preferido",
+  languageNames: {
+    English: "Inglés",
+    "中文（简体）": "Chino (simplificado)",
+    "日本語": "Japonés",
+    "Español": "Español"
+  },
   savePreferences: "Guardar preferencias",
   savingPreferences: "Guardando…",
   savedPreferences: "Preferencias actualizadas.",
@@ -1115,6 +1156,9 @@ const esSettings: ClientCopy["settings"] = {
   signedInLine: "Acceso",
   addressLine: "IP de la sesión",
   currentDevice: "Este dispositivo",
+  signOut: "Cerrar sesión",
+  unknownBrowser: "Navegador",
+  unknownPlatform: "Desconocido",
   trustedDevicesNote:
     "Solo este navegador está marcado como de confianza. Se añaden otros dispositivos al iniciar sesión con «Recordar este dispositivo»; elimínelos aquí y el siguiente acceso volverá a pedir la contraseña completa.",
   settingsFootnote:
