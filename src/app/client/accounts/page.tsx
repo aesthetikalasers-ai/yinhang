@@ -126,9 +126,7 @@ export default async function ClientAccountsPage({
           ) : (
             <>
               <strong className="account-hero-balance">{formatMoney(primary.available, primary.currency)}</strong>
-              <span className="account-hero-caption">
-                {client.accountsFrozen ? copy.frozenBalanceNote : copy.availableToUse}
-              </span>
+              <span className="account-hero-caption">{copy.availableToUse}</span>
             </>
           )}
           <dl className="account-hero-meta">
@@ -178,9 +176,7 @@ export default async function ClientAccountsPage({
         <article className="panel kpi-card">
           <span className="kpi-label">{copy.availableCash}</span>
           <strong className="kpi-value">{formatMoney(summary.cash, "USD")}</strong>
-          <span className="kpi-foot">
-            {client.accountsFrozen ? copy.frozenBalanceNote : copy.immediatelyAvailable}
-          </span>
+          <span className="kpi-foot">{copy.immediatelyAvailable}</span>
         </article>
       </section>
 
@@ -256,7 +252,7 @@ export default async function ClientAccountsPage({
                 <>
                   <ul className="detail-list">
                     <li>
-                      <span>{client.accountsFrozen ? copy.statusFrozen : copy.spendable}</span>
+                      <span>{copy.spendable}</span>
                       <strong>{formatMoney(spendable, client.baseCurrency)}</strong>
                     </li>
                     <li>

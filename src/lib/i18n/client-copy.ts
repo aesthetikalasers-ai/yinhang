@@ -17,7 +17,6 @@ export type ClientCopy = {
     awaitingFunding: string;
     awaitingFundingNote: string;
     availableToUse: string;
-    frozenBalanceNote: string;
     bookBalance: string;
     opened: string;
     status: string;
@@ -248,7 +247,6 @@ const enAccounts: ClientCopy["accounts"] = {
     awaitingFunding: "Awaiting funding",
     awaitingFundingNote: "Your dedicated support team is completing the opening deposit. It appears here as soon as it is booked.",
     availableToUse: "Available to use",
-    frozenBalanceNote: "Frozen · cannot be moved",
     bookBalance: "Book balance",
     opened: "Opened",
     status: "Status",
@@ -339,7 +337,6 @@ const zhAccounts: ClientCopy["accounts"] = {
   awaitingFunding: "等待入资",
   awaitingFundingNote: "专属客服团队正在办理开户入资，入账后将在此显示。",
   availableToUse: "可用余额",
-  frozenBalanceNote: "已冻结 · 暂不可动用",
   bookBalance: "账面余额",
   opened: "开户日期",
   status: "状态",
@@ -429,7 +426,6 @@ const jaAccounts: ClientCopy["accounts"] = {
   awaitingFunding: "入金待ち",
   awaitingFundingNote: "専任サポートが初回入金を処理しています。記帳され次第ここに表示されます。",
   availableToUse: "利用可能額",
-  frozenBalanceNote: "凍結中 · 移動できません",
   bookBalance: "帳簿残高",
   opened: "開設日",
   status: "ステータス",
@@ -523,7 +519,6 @@ const esAccounts: ClientCopy["accounts"] = {
   awaitingFundingNote:
     "Su equipo de soporte dedicado está completando el ingreso inicial. Aparecerá aquí en cuanto se registre.",
   availableToUse: "Disponible",
-  frozenBalanceNote: "Congelado · no se puede mover",
   bookBalance: "Saldo contable",
   opened: "Apertura",
   status: "Estado",
