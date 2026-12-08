@@ -16,6 +16,7 @@ import {
   normalizeEmail,
   setUserActive,
   setUserFrozen,
+  setUserPassword,
   updateUserProfile
 } from "@/lib/auth/store";
 import { adjustBalance, ensureClientAccount, getLedger } from "@/lib/ledger/store";
@@ -462,6 +463,63 @@ ${link}`
         success: `邮件服务未配置，请通过已核验的渠道把下面的链接转交客户（${maskEmail(user.email)}）。`,
         link
       };
+}
+
+/** Password-rule codes, in the console's language. */
+const PASSWORD_RULE_MESSAGES: Record<string, string> = {
+  TOO_SHORT: "密码至少 10 个字符。",
+  TOO_LONG: "密码过长。",
+  SAME_AS_CURRENT: "新密码不能与当前密码相同。",
+  CONTAINS_IDENTITY: "密码不能包含客户邮箱或姓名。"
+};
+
+/**
+ * Set a client's password directly, with no email in the path.
+ *
+ * The desk needs this when mail is unconfigured or the client cannot receive
+ * the message: a verified phone call must be enough to restore access. Every
+ * existing session of that client is revoked, so a reset also evicts whoever
+ * was signed in with the old password.
+ */
+export async function setClientPassword(
+  _previous: ClientPasswordResetState,
+  formData: FormData
+): Promise<ClientPasswordResetState> {
+  const operator = await getOperator();
+  if (!operator) return { error: "会话已过期，请重新登录后台。" };
+
+  const userId = String(formData.get("userId") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim();
+
+  if (!userId) return { error: "缺少客户标识。" };
+  if (password !== confirm) return { error: "两次输入的密码不一致。" };
+  if (reason.length < 3) return { error: "请填写操作原因（至少 3 个字符）。" };
+
+  const user = await findUserById(userId);
+  if (!user) return { error: "未找到该客户。" };
+
+  const rule = validatePassword(password, { email: user.email, displayName: user.displayName });
+  if (rule) return { error: PASSWORD_RULE_MESSAGES[rule] ?? "密码不符合要求。" };
+
+  await setUserPassword(user.id, await hashPassword(password));
+  // The old password may be in someone else's hands; a reset signs everyone out.
+  await revokeSubjectSessions(user.id, "client");
+
+  await recordAudit({
+    actorId: operator.id,
+    actorEmail: operator.email,
+    actorName: operator.displayName,
+    action: "client.password_set",
+    targetType: "client",
+    targetId: user.id,
+    targetLabel: user.email,
+    detail: `password set by operator · sessions revoked · ${reason}`
+  });
+
+  revalidatePath(`/admin/clients/${userId}`);
+  return { success: `已直接设置新密码，${maskEmail(user.email)} 的所有登录会话已失效，请通过已核验的渠道告知客户。` };
 }
 
 // ---------------------------------------------------------------------------

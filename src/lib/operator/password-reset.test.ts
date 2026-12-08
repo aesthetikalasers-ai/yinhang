@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The desk issues reset links; it never sees or sets a password. These tests pin
- * the parts that matter: no operator no action, a reason is required, and the
- * link is only returned for manual hand-over when mail cannot be sent.
+ * Two ways to restore a client's access: set the password here, or issue a
+ * single-use link for the client to set it themselves. These tests pin the parts
+ * that matter: no operator no action, a reason is required, the shared password
+ * policy is applied, sessions are revoked, and a link is only returned for manual
+ * hand-over when mail cannot be sent.
  */
 
 const getOperator = vi.fn();
@@ -12,6 +14,8 @@ const issueAuthToken = vi.fn();
 const sendMail = vi.fn();
 const mailerConfigured = vi.fn();
 const recordAudit = vi.fn();
+const setUserPassword = vi.fn();
+const revokeSubjectSessions = vi.fn();
 
 vi.mock("./current", () => ({ getOperator: () => getOperator() }));
 vi.mock("@/lib/auth/store", () => ({
@@ -22,7 +26,11 @@ vi.mock("@/lib/auth/store", () => ({
   setEmailVerified: vi.fn(),
   setUserActive: vi.fn(),
   setUserFrozen: vi.fn(),
+  setUserPassword: (id: string, hash: string) => setUserPassword(id, hash),
   updateUserProfile: vi.fn()
+}));
+vi.mock("@/lib/auth/session-store", () => ({
+  revokeSubjectSessions: (id: string, type: string) => revokeSubjectSessions(id, type)
 }));
 vi.mock("@/lib/auth/auth-tokens", () => ({
   issueAuthToken: (input: unknown) => issueAuthToken(input)
@@ -39,7 +47,7 @@ vi.mock("@/lib/audit/store", () => ({ recordAudit: (input: unknown) => recordAud
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
-const { issueClientPasswordReset } = await import("./actions");
+const { issueClientPasswordReset, setClientPassword } = await import("./actions");
 
 function form(entries: Record<string, string>): FormData {
   const data = new FormData();
@@ -100,5 +108,68 @@ describe("issueClientPasswordReset", () => {
     expect(sendMail).toHaveBeenCalledTimes(1);
     expect(state?.link).toBeUndefined();
     expect(state?.success).toContain("已发送");
+  });
+});
+
+/**
+ * The direct-set path exists so a verified phone call is enough when mail is not
+ * configured. These pin the boundaries: an operator session, a matching
+ * confirmation, the shared password policy, and the session revocation that
+ * makes the reset meaningful.
+ */
+describe("setClientPassword", () => {
+  const strong = "Zebra-Orchard-92";
+
+  const call = (entries: Record<string, string>) =>
+    setClientPassword(
+      null,
+      form({ userId: "user-1", password: strong, confirm: strong, reason: "来电核验", ...entries })
+    );
+
+  it("refuses without an operator session", async () => {
+    getOperator.mockResolvedValue(null);
+    const state = await call({});
+    expect(state?.error).toContain("会话已过期");
+    expect(setUserPassword).not.toHaveBeenCalled();
+  });
+
+  it("rejects a mismatched confirmation", async () => {
+    const state = await call({ confirm: `${strong}x` });
+    expect(state?.error).toContain("不一致");
+    expect(setUserPassword).not.toHaveBeenCalled();
+  });
+
+  it("requires a reason", async () => {
+    const state = await call({ reason: "  " });
+    expect(state?.error).toContain("操作原因");
+    expect(setUserPassword).not.toHaveBeenCalled();
+  });
+
+  it("applies the shared password policy", async () => {
+    const weak = "short";
+    const state = await call({ password: weak, confirm: weak });
+    expect(state?.error).toContain("10 个字符");
+    expect(setUserPassword).not.toHaveBeenCalled();
+  });
+
+  it("refuses a password containing the client's identity", async () => {
+    findUserById.mockResolvedValue({ id: "user-1", email: "client@example.com", displayName: "Client Name" });
+    const leaky = "client-passphrase-1";
+    const state = await call({ password: leaky, confirm: leaky });
+    expect(state?.error).toContain("邮箱或姓名");
+    expect(setUserPassword).not.toHaveBeenCalled();
+  });
+
+  it("stores a hash, never the plaintext, and revokes every session", async () => {
+    const state = await call({});
+    expect(setUserPassword).toHaveBeenCalledTimes(1);
+    const [, hash] = setUserPassword.mock.calls[0];
+    expect(hash).not.toContain(strong);
+    expect(hash.startsWith("scrypt$")).toBe(true);
+    expect(revokeSubjectSessions).toHaveBeenCalledWith("user-1", "client");
+    expect(recordAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "client.password_set", targetId: "user-1" })
+    );
+    expect(state?.success).toContain("会话已失效");
   });
 });
