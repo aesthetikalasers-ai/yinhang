@@ -60,7 +60,7 @@ export function AdminSupportInbox({
   // A lead starts on their own book when they carry clients; an agent's list is
   // already scoped by the server, so there is nothing to widen.
   const [scope, setScope] = useState<"mine" | "all">(
-    canViewAll && viewerName && initialThreads.some((thread) => thread.supportAgent === viewerName)
+    canViewAll && viewerName && initialThreads.some((thread) => thread.clientId === initialClientId && thread.supportAgent === viewerName)
       ? "mine"
       : "all"
   );
@@ -151,7 +151,7 @@ export function AdminSupportInbox({
 
     const apply = (next: SupportMessage[]) => {
       if (stopped) return;
-      setMessages(next);
+      setMessages(current => current.length > next.length ? current : next);
       setError(null);
       markRead();
     };
@@ -171,14 +171,17 @@ export function AdminSupportInbox({
 
     const startPolling = () => {
       if (stopped || timer) return;
+      source?.close();
       void fetchOnce();
       timer = setInterval(() => void fetchOnce(), 4000);
     };
 
-    setMessages([]);
+    void fetchOnce();
+    const watchdog = setTimeout(startPolling, 8000);
     try {
       source = new EventSource(`/api/support/stream?clientId=${encodeURIComponent(activeId)}`);
       source.addEventListener("messages", (event) => {
+        clearTimeout(watchdog);
         try {
           const data = JSON.parse((event as MessageEvent).data) as { messages: SupportMessage[] };
           apply(data.messages);
@@ -197,29 +200,20 @@ export function AdminSupportInbox({
 
     return () => {
       stopped = true;
+      clearTimeout(watchdog);
       if (timer) clearInterval(timer);
       source?.close();
     };
   }, [activeId]);
 
-  const selectThread = async (clientId: string) => {
+  const selectThread = (clientId: string) => {
+    if (clientId === activeId || sending || attachBusy) return;
     setActiveId(clientId);
+    setMessages([]);
+    setDraft("");
+    setPending([]);
+    setAttachError(null);
     setError(null);
-    try {
-      const response = await fetch(`/api/support/messages?clientId=${encodeURIComponent(clientId)}`, {
-        cache: "no-store"
-      });
-      if (!response.ok) throw new Error("FAILED");
-      const data = (await response.json()) as { messages: SupportMessage[] };
-      setMessages(data.messages);
-      setThreads((current) =>
-        current.map((thread) =>
-          thread.clientId === clientId ? { ...thread, unreadForOperator: 0 } : thread
-        )
-      );
-    } catch {
-      setError("会话加载失败。");
-    }
   };
 
   const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -281,7 +275,7 @@ export function AdminSupportInbox({
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const body = draft.trim();
-    if (!activeId) return;
+    if (!activeId || sending || attachBusy) return;
     if (!body && pending.length === 0) return;
     setSending(true);
     setError(null);
@@ -300,7 +294,7 @@ export function AdminSupportInbox({
       });
       if (!response.ok) throw new Error("FAILED");
       const data = (await response.json()) as { message: SupportMessage };
-      setMessages((current) => [...current, data.message]);
+      setMessages((current) => current.some(m => m.id === data.message.id) ? current : [...current, data.message]);
       setDraft("");
       setPending([]);
       setAttachError(null);

@@ -1,3 +1,4 @@
+import { LoginHelp } from "@/components/support/login-help";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrandLockup } from "@/components/brand-logo";
@@ -81,6 +82,7 @@ export default async function AdminMessagesPage({
         </p>
       )}
 
+      {oversight && <LoginHelp desk />}
       <AdminSupportInbox
         initialThreads={threads}
         initialClientId={initialClientId}
