@@ -26,8 +26,8 @@ export default async function RegisterPage() {
         <Link href="/" className="brand" style={{ padding: 0 }}>
           <BrandLockup caption={t("brand.privateBanking")} height={42} />
         </Link>
-        <LocaleSwitcher locale={locale} label={t("action.language")} />
         <LoginHelpLink locale={locale} fromRegistration location="header" />
+        <LocaleSwitcher locale={locale} label={t("action.language")} />
       </header>
 
       <section className="landing-hero">

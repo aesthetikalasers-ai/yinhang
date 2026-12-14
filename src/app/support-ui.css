@@ -148,7 +148,7 @@
   gap: 8px;
 }
 
-.guest-composer-actions button {
+.guest-composer-actions button.large {
   min-height: 44px;
   justify-content: center;
 }
@@ -177,15 +177,10 @@
 }
 
 @media (max-width: 760px) {
-  .support-entry--header {
+  .support-entry--header.large {
     display: inline-flex;
-    order: -1;
     margin-left: auto;
     min-height: 44px;
-  }
-
-  .landing-nav:has(.support-entry--header) > .brand {
-    order: -2;
   }
 
   .support-entry--form {

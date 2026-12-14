@@ -331,8 +331,8 @@ export function AdminSupportInbox({
   }
 
   const views: { id: DeskView; label: string; count: number; countLabel: string }[] = [
-    { id: "assigned", label: "Assigned customers", count: threads.filter(thread => thread.supportAgent && thread.unreadForOperator > 0).length, countLabel: "unread conversations" },
-    { id: "unassigned", label: "Unassigned customers", count: threads.filter(thread => !thread.supportAgent && thread.unreadForOperator > 0).length, countLabel: "unread conversations" },
+    { id: "assigned", label: "Assigned customers", count: threads.filter(thread => thread.supportAgent && thread.unreadForOperator > 0).length, countLabel: "unread" },
+    { id: "unassigned", label: "Unassigned customers", count: threads.filter(thread => !thread.supportAgent && thread.unreadForOperator > 0).length, countLabel: "unread" },
     { id: "guests", label: "Guest conversations", count: guestPending, countLabel: "awaiting reply" }
   ];
 
@@ -369,7 +369,7 @@ export function AdminSupportInbox({
               aria-pressed={view === option.id} disabled={sending || attachBusy}
               onClick={() => changeView(option.id)}>
               {option.label}
-              <span className="support-view-count" aria-label={option.count + " " + option.countLabel}>{option.count}</span>
+              <span className="support-view-count">{option.count} {option.countLabel}</span>
             </button>
           ))}
         </div>
