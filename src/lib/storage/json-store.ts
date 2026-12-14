@@ -126,3 +126,36 @@ export async function writeJson<T>(scope: string, value: T): Promise<void> {
   await ensureDataDir();
   await fs.writeFile(fileFor(scope), JSON.stringify(value, null, 2), "utf8");
 }
+
+/** Update one document without losing changes made by another server instance. */
+export async function updateJson<T, R>(
+  scope: string,
+  fallback: T,
+  update: (value: T) => { value: T; result: R } | { result: R }
+): Promise<R> {
+  if (isDatabaseConfigured()) {
+    await ensureTable();
+    return prisma.$transaction(async (db) => {
+      await db.$executeRaw`INSERT INTO app_json_store (scope, payload)
+        VALUES (${scope}, ${JSON.stringify(fallback)}::jsonb) ON CONFLICT (scope) DO NOTHING`;
+      const [row] = await db.$queryRaw<Array<{ payload: unknown }>>`
+        SELECT payload FROM app_json_store WHERE scope = ${scope} FOR UPDATE`;
+      const next = update((typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload) as T);
+      if ("value" in next) {
+        await db.$executeRaw`UPDATE app_json_store SET payload = ${JSON.stringify(next.value)}::jsonb,
+          updated_at = now() WHERE scope = ${scope}`;
+      }
+      return next.result;
+    });
+  }
+
+  const next = update(await readJson(scope, fallback));
+  if ("value" in next) {
+    await ensureDataDir();
+    const filename = fileFor(scope);
+    const temporary = filename + ".tmp";
+    await fs.writeFile(temporary, JSON.stringify(next.value), "utf8");
+    await fs.rename(temporary, filename);
+  }
+  return next.result;
+}

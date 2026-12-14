@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/lib/auth/user";
 import { BrandLockup } from "@/components/brand-logo";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { LoginHelp } from "@/components/support/login-help";
@@ -11,6 +13,8 @@ export default async function SupportPage({
 }: {
   searchParams: Promise<{ from?: string }>;
 }) {
+  if (await getSessionUser()) redirect("/client/messages");
+
   const [{ locale, t }, { from }] = await Promise.all([getI18n(), searchParams]);
   const cameFromRegistration = from === "register";
 

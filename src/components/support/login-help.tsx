@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 const copy: Record<string, string[]> = {
   zh: ["登录遇到问题？联系客服", "忘记密码", "收不到验证码", "无法登录", "请使用登录页的忘记密码功能。", "请检查设备时间和网络后重试。", "请通过银行官方公布的电话联系人工服务。", "已提交，请在此查看回复。", "暂时无法处理，请稍后再试。", "仅选择问题，无需提供密码或验证码。新请求会替换上一条。"],
@@ -11,7 +11,10 @@ const copy: Record<string, string[]> = {
   es: ["Ayuda para iniciar sesión", "Olvidé mi contraseña", "No recibo el código", "No puedo entrar", "Use el enlace para restablecer la contraseña.", "Verifique la hora del dispositivo y la conexión e inténtelo de nuevo.", "Llame al número oficial de su banco.", "Enviado. Consulte aquí la respuesta.", "Inténtelo más tarde.", "No comparta contraseñas ni códigos. Una solicitud nueva sustituye a la anterior."]
 };
 
-type Ticket = { id: string; issue: number; reply: number | null; time: number };
+import { ALLOWED_ATTACHMENT_TYPES } from "@/lib/support/limits";
+import { GUEST_FILE_LIMIT, type GuestThread } from "@/lib/support/guest-types";
+
+const endpoint = "/api/support/login";
 
 export function LoginHelpLink({ locale, fromRegistration = false }: {
   locale: string;
@@ -21,100 +24,161 @@ export function LoginHelpLink({ locale, fromRegistration = false }: {
     <Link className="secondary-action large" style={{ marginTop: 16 }}
       href={fromRegistration ? "/support?from=register" : "/support"}>
       <MessageSquare size={16} aria-hidden="true" />
-      {(copy[locale] ?? copy.en)[0]}
+      {({ zh: "联系客服", ja: "サポートに連絡", es: "Contactar con soporte" } as Record<string, string>)[locale] ?? "Contact support"}
     </Link>
   );
 }
 
-export function LoginHelp({ locale = "zh", desk = false }: { locale?: string; desk?: boolean }) {
+function awaitingReply(thread: GuestThread) {
+  const last = thread.messages?.at(-1);
+  return last ? last.role === "guest" : thread.issue !== undefined && thread.reply === null;
+}
+
+export function LoginHelp({ locale = "en", desk = false }: { locale?: string; desk?: boolean }) {
   const labels = copy[locale] ?? copy.en;
-  const [open, setOpen] = useState(true);
-  const [rows, setRows] = useState<Ticket[]>([]);
-  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [threads, setThreads] = useState<GuestThread[]>([]);
+  const [selected, setSelected] = useState<string>();
+  const [draft, setDraft] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const version = useRef(0);
-  const endpoint = "/api/support/login";
+  const [error, setError] = useState("");
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const active = desk ? threads.find(thread => thread.id === selected) : threads[0];
+  const pending = threads.filter(awaitingReply).length;
 
   useEffect(() => {
-    if (!open || busy) return;
+    if (busy) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
+    const controller = new AbortController();
     async function refresh() {
-      const current = version.current;
       try {
-        const res = await fetch(endpoint + (desk ? "?desk" : ""), { cache: "no-store" });
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        if (!stopped && current === version.current) {
-          setRows(data);
+        const response = await fetch(endpoint + (desk ? "?desk" : ""), {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!stopped) {
+          setThreads(data);
           setRefreshFailed(false);
         }
       } catch {
-        if (!stopped && current === version.current) setRefreshFailed(true);
+        if (!stopped) setRefreshFailed(true);
       }
-      if (!stopped) timer = setTimeout(refresh, 5000);
+      if (!stopped) timer = setTimeout(refresh, 4000);
     }
     void refresh();
-    return () => { stopped = true; clearTimeout(timer); };
-  }, [open, busy, desk]);
+    return () => {
+      stopped = true;
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [busy, desk]);
 
-  async function send(choice: number, id?: string) {
-    version.current++;
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || (desk && !active) || (!draft.trim() && !file)) return;
+    setError("");
+    if (file && file.size > GUEST_FILE_LIMIT) {
+      setError("Choose a file no larger than 3 MB.");
+      return;
+    }
+    const body = new FormData();
+    body.set("body", draft.trim());
+    if (file) body.set("file", file);
     setBusy(true);
-    setFailed(false);
     try {
-      const res = await fetch(endpoint + "?choice=" + choice + (id ? "&desk=" + id : ""), {
-        method: "POST", headers: { "x-login-help": "1" }
+      const response = await fetch(endpoint + (desk ? "?desk=" + encodeURIComponent(active!.id) : ""), {
+        method: "POST",
+        headers: { "x-login-help": "1" },
+        body
       });
-      if (!res.ok) throw new Error();
-      setRows(await res.json());
+      if (!response.ok) {
+        setError(response.status === 415 ? "Choose a PNG, JPG, WebP, GIF or PDF file." :
+          response.status === 429 ? "Please wait before sending another message." :
+          file && response.status === 503 ? "File upload is unavailable. You can still send a text message." :
+          "Message could not be sent. Please try again.");
+        return;
+      }
+      setThreads(await response.json());
+      setDraft("");
+      setFile(null);
+      if (fileInput.current) fileInput.current.value = "";
     } catch {
-      setFailed(true);
+      setError("Message could not be sent. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
-  const conversation = (
-    <div className="panel" style={{ padding: 12, marginTop: 8 }}>
-      {!desk && <p>{labels[9]}</p>}
-      {desk && !rows.length && <p>暂无登录求助</p>}
-      {rows.map(t => (
-        <article key={t.id} style={{ marginBlock: 12 }}>
-          <strong>{labels[1 + t.issue]}</strong>{" "}
-          {desk && <time>{new Date(t.time).toLocaleString("zh-CN")}</time>}
-          <p aria-live="polite">{t.reply === null ? (desk ? "待回复" : labels[7]) : labels[4 + t.reply]}</p>
-          {desk && t.reply === null && labels.slice(4, 7).map((label, index) => (
-            <button key={label} type="button" className="row-action" disabled={busy}
-              onClick={() => void send(index, t.id)}>{label}</button>
-          ))}
-        </article>
-      ))}
-      {!desk && labels.slice(1, 4).map((label, index) => (
-        <button key={label} type="button" className="row-action" disabled={busy}
-          onClick={() => void send(index)}>{label}</button>
-      ))}
-      {(failed || refreshFailed) && <p role="alert">{labels[8]}</p>}
-    </div>
-  );
-
-  if (!desk) {
-    return (
-      <section className="signin-card" style={{ maxWidth: 640, margin: "36px auto" }}>
-        <h1 className="display-h3">{labels[0]}</h1>
-        {conversation}
-      </section>
-    );
-  }
-
   return (
-    <details open onToggle={(event) => setOpen(event.currentTarget.open)} style={{ marginBlock: 16 }}>
-      <summary className="secondary-action large">
-        <MessageSquare size={16} aria-hidden="true" />
-        {"登录求助 · 待回复 " + rows.filter(t => t.reply === null).length}
-      </summary>
-      {conversation}
-    </details>
+    <section className="signin-card" style={{ maxWidth: desk ? undefined : 720, margin: "24px auto" }}>
+      <h2>{desk ? "Unassigned guest conversations" : "Contact support"}</h2>
+      {desk ? (
+        <>
+          <p>{pending} awaiting reply</p>
+          {threads.length > 0 && (
+            <label>Guest conversation{" "}
+              <select disabled={busy} value={active?.id ?? ""} onChange={event => {
+                setSelected(event.target.value);
+                setDraft("");
+                setFile(null);
+                setError("");
+                if (fileInput.current) fileInput.current.value = "";
+              }}>
+                <option value="">Select a guest</option>
+                {threads.map(thread => (
+                  <option key={thread.id} value={thread.id}>
+                    Guest {thread.id.slice(0, 8)} · {awaitingReply(thread) ? "Awaiting reply" : "Replied"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </>
+      ) : <p className="signin-sub">Send us a message or attach a screenshot. Never share passwords or verification codes.</p>}
+      <div role="log" aria-label="Conversation" style={{ maxHeight: 360, overflowY: "auto", overflowWrap: "anywhere" }}>
+        {!active && desk && <p>No guest conversations yet.</p>}
+        {active?.issue !== undefined && (
+          <p><strong>Guest</strong> · {labels[1 + active.issue]}</p>
+        )}
+        {active?.reply != null && (
+          <p><strong>Support</strong> · {labels[4 + active.reply]}</p>
+        )}
+        {active?.messages?.map(message => (
+          <article key={message.id} style={{ marginBlock: 12 }}>
+            <strong>{message.role === "operator" ? "Support" : desk ? "Guest" : "You"}</strong>
+            {message.body && <p style={{ whiteSpace: "pre-wrap" }}>{message.body}</p>}
+            {message.attachment && (
+              <a className="row-action" target="_blank" rel="noreferrer"
+                href={endpoint + "?file=" + encodeURIComponent(message.attachment.id) + (desk ? "&desk" : "")}>
+                {message.attachment.name}
+              </a>
+            )}
+          </article>
+        ))}
+      </div>
+      {(!desk || active) && (
+        <form className="signin-form" onSubmit={send}>
+          <label>Message
+            <textarea rows={3} maxLength={4000} value={draft} disabled={busy}
+              onChange={event => setDraft(event.target.value)}
+              style={{ display: "block", width: "100%" }} />
+          </label>
+          <label>Attach a file (PNG, JPG, WebP, GIF or PDF, up to 3 MB)
+            <input ref={fileInput} type="file" accept={ALLOWED_ATTACHMENT_TYPES.join(",")}
+              disabled={busy} onChange={event => setFile(event.currentTarget.files?.[0] ?? null)}
+              style={{ display: "block", maxWidth: "100%" }} />
+          </label>
+          <button className="primary-action large" type="submit" disabled={busy || (!draft.trim() && !file)}>
+            {busy ? "Sending…" : "Send message"}
+          </button>
+        </form>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {refreshFailed && <p role="status">Connection interrupted. Retrying…</p>}
+    </section>
   );
 }
