@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 const copy: Record<string, string[]> = {
@@ -15,6 +16,7 @@ export function LoginHelp({ locale = "zh", desk = false }: { locale?: string; de
   const labels = copy[locale] ?? copy.en;
   const [open, setOpen] = useState(desk);
   const [rows, setRows] = useState<Ticket[]>([]);
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const version = useRef(0);
@@ -30,9 +32,12 @@ export function LoginHelp({ locale = "zh", desk = false }: { locale?: string; de
         const res = await fetch(endpoint + (desk ? "?desk" : ""), { cache: "no-store" });
         if (!res.ok) throw new Error();
         const data = await res.json();
-        if (!stopped && current === version.current) setRows(data);
+        if (!stopped && current === version.current) {
+          setRows(data);
+          setRefreshFailed(false);
+        }
       } catch {
-        if (!stopped) setFailed(true);
+        if (!stopped && current === version.current) setRefreshFailed(true);
       }
       if (!stopped) timer = setTimeout(refresh, 5000);
     }
@@ -58,11 +63,13 @@ export function LoginHelp({ locale = "zh", desk = false }: { locale?: string; de
   }
 
   return (
-    <section style={{ marginBlock: 16 }}>
-      <button type="button" className="row-action" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <details open={desk || undefined} onToggle={(event) => setOpen(event.currentTarget.open)}
+      style={{ marginBlock: 16 }}>
+      <summary className="secondary-action large">
+        <MessageSquare size={16} aria-hidden="true" />
         {desk ? "登录求助 · 待回复 " + rows.filter(t => t.reply === null).length : labels[0]}
-      </button>
-      {open && <div className="panel" style={{ padding: 12 }}>
+      </summary>
+      <div className="panel" style={{ padding: 12, marginTop: 8 }}>
         {!desk && <p>{labels[9]}</p>}
         {desk && !rows.length && <p>暂无登录求助</p>}
         {rows.map(t => (
@@ -80,8 +87,8 @@ export function LoginHelp({ locale = "zh", desk = false }: { locale?: string; de
           <button key={label} type="button" className="row-action" disabled={busy}
             onClick={() => void send(index)}>{label}</button>
         ))}
-        {failed && <p role="alert">{labels[8]}</p>}
-      </div>}
-    </section>
+        {(failed || refreshFailed) && <p role="alert">{labels[8]}</p>}
+      </div>
+    </details>
   );
 }
