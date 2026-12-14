@@ -219,6 +219,7 @@ async function main() {
   await seedSupportMessage(a.account.id, secretA);
   await seedSupportMessage(b.account.id, secretB);
 
+  const guestIds = [];
   const { child, logs } = startServer();
 
   try {
@@ -343,6 +344,30 @@ async function main() {
       String(messages.status)
     );
 
+    const guestUrl = `${base}/api/support/login`;
+    const guestMessages = [`guest-a-${tag}`, `guest-b-${tag}`];
+    const sends = await Promise.all(guestMessages.map(text => {
+      const body = new FormData();
+      body.set("body", text);
+      return fetch(guestUrl, { method: "POST", headers: { "x-login-help": "1" }, body });
+    }));
+    const cookies = [];
+    for (const send of sends) {
+      check("guest message accepted", send.status === 200, String(send.status));
+      const submitted = await send.json();
+      if (Array.isArray(submitted) && submitted[0]?.id) guestIds.push(submitted[0].id);
+      cookies.push(send.headers.get("set-cookie")?.split(";")[0] ?? "");
+    }
+    for (const [index, cookie] of cookies.entries()) {
+      const response = await fetch(guestUrl, { headers: { cookie } });
+      const conversations = await response.json();
+      check("concurrent guest messages survive and remain isolated",
+        Array.isArray(conversations) && conversations.length === 1 &&
+        conversations[0].messages?.[0]?.body === guestMessages[index]);
+    }
+    const guestDesk = await fetch(guestUrl + "?desk", { headers: { cookie: cookies[0] } });
+    check("guest session cannot open the unassigned guest queue", guestDesk.status === 403);
+
     const admin = await fetch(`${base}/admin`, {
       headers: { cookie: a.cookie },
       redirect: "manual"
@@ -365,6 +390,16 @@ async function main() {
     await prisma.appAccount.deleteMany({
       where: { id: { in: [a.account.id, b.account.id, unverified.account.id, opened.account.id] } }
     });
+    if (guestIds.length) {
+      await prisma.$executeRaw`
+        UPDATE app_json_store
+        SET payload = COALESCE((
+          SELECT jsonb_agg(thread)
+          FROM jsonb_array_elements(payload) AS threads(thread)
+          WHERE NOT (${JSON.stringify(guestIds)}::jsonb ? (thread->>'id'))
+        ), '[]'::jsonb)
+        WHERE scope = 'login-help'`;
+    }
     await removeSupportMessages([a.account.id, b.account.id, unverified.account.id, opened.account.id]);
     await prisma.$disconnect();
   }
