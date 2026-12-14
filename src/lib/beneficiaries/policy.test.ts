@@ -31,7 +31,8 @@ describe("beneficiaryState", () => {
 
 describe("canUseBeneficiary", () => {
   it("only allows an active, cooled record", () => {
-    expect(canUseBeneficiary(record())).toBe(false);
+    const future = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    expect(canUseBeneficiary(record({ coolingUntil: future }))).toBe(false);
     expect(canUseBeneficiary(record({ coolingUntil: new Date(Date.now() - 1).toISOString() }))).toBe(true);
   });
 });
