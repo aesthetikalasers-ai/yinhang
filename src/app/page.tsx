@@ -56,7 +56,6 @@ export default async function HomePage() {
           <p className="signin-sub">{t("auth.signIn.sub")}</p>
           <SignInForm messages={messages} />
           <LoginHelp locale={locale} />
-          <p className="signin-help">{t("auth.signIn.help")}</p>
         </aside>
       </section>
 
