@@ -34,6 +34,10 @@ export function middleware(request: NextRequest) {
     if (verdict) return verdict;
   }
 
+  // Support routes authenticate operators and clients themselves. The login
+  // help endpoint additionally accepts isolated guest requests.
+  if (pathname.startsWith("/api/support/")) return NextResponse.next();
+
   if (pathname.startsWith("/admin")) {
     if (pathname === "/admin/login") return NextResponse.next();
 
