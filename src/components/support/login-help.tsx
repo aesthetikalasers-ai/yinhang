@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const copy: Record<string, string[]> = {
+  zh: ["登录遇到问题？联系客服", "忘记密码", "收不到验证码", "无法登录", "请使用登录页的忘记密码功能。", "请检查设备时间和网络后重试。", "请通过银行官方公布的电话联系人工服务。", "已提交，请在此查看回复。", "暂时无法处理，请稍后再试。", "仅选择问题，无需提供密码或验证码。新请求会替换上一条。"],
+  en: ["Sign-in help · Contact support", "Forgot password", "Missing code", "Cannot sign in", "Use the forgot password link on the sign-in page.", "Check your device clock and connection, then retry.", "Call the number published by your bank for further help.", "Sent. Check here for a reply.", "Please try again later.", "Never share passwords or codes. A new request replaces the previous one."],
+  ja: ["ログインのお問い合わせ", "パスワードを忘れた", "コードが届かない", "ログインできない", "ログイン画面でパスワードを再設定してください。", "端末の時刻と通信環境を確認して再試行してください。", "銀行公式の電話窓口にご相談ください。", "送信済みです。こちらで返信をご確認ください。", "後でもう一度お試しください。", "パスワードやコードは不要です。新しい依頼で前の依頼を置き換えます。"],
+  es: ["Ayuda para iniciar sesión", "Olvidé mi contraseña", "No recibo el código", "No puedo entrar", "Use el enlace para restablecer la contraseña.", "Verifique la hora del dispositivo y la conexión e inténtelo de nuevo.", "Llame al número oficial de su banco.", "Enviado. Consulte aquí la respuesta.", "Inténtelo más tarde.", "No comparta contraseñas ni códigos. Una solicitud nueva sustituye a la anterior."]
+};
+
+type Ticket = { id: string; issue: number; reply: number | null; time: number };
+
+export function LoginHelp({ locale = "zh", desk = false }: { locale?: string; desk?: boolean }) {
+  const labels = copy[locale] ?? copy.en;
+  const [open, setOpen] = useState(desk);
+  const [rows, setRows] = useState<Ticket[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const version = useRef(0);
+  const endpoint = "/api/support/login";
+
+  useEffect(() => {
+    if (!open || busy) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      const current = version.current;
+      try {
+        const res = await fetch(endpoint + (desk ? "?desk" : ""), { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!stopped && current === version.current) setRows(data);
+      } catch {
+        if (!stopped) setFailed(true);
+      }
+      if (!stopped) timer = setTimeout(refresh, 5000);
+    }
+    void refresh();
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [open, busy, desk]);
+
+  async function send(choice: number, id?: string) {
+    version.current++;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const res = await fetch(endpoint + "?choice=" + choice + (id ? "&desk=" + id : ""), {
+        method: "POST", headers: { "x-login-help": "1" }
+      });
+      if (!res.ok) throw new Error();
+      setRows(await res.json());
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section style={{ marginBlock: 16 }}>
+      <button type="button" className="row-action" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {desk ? "登录求助 · 待回复 " + rows.filter(t => t.reply === null).length : labels[0]}
+      </button>
+      {open && <div className="panel" style={{ padding: 12 }}>
+        {!desk && <p>{labels[9]}</p>}
+        {desk && !rows.length && <p>暂无登录求助</p>}
+        {rows.map(t => (
+          <article key={t.id} style={{ marginBlock: 12 }}>
+            <strong>{labels[1 + t.issue]}</strong>{" "}
+            {desk && <time>{new Date(t.time).toLocaleString("zh-CN")}</time>}
+            <p aria-live="polite">{t.reply === null ? (desk ? "待回复" : labels[7]) : labels[4 + t.reply]}</p>
+            {desk && t.reply === null && labels.slice(4, 7).map((label, index) => (
+              <button key={label} type="button" className="row-action" disabled={busy}
+                onClick={() => void send(index, t.id)}>{label}</button>
+            ))}
+          </article>
+        ))}
+        {!desk && labels.slice(1, 4).map((label, index) => (
+          <button key={label} type="button" className="row-action" disabled={busy}
+            onClick={() => void send(index)}>{label}</button>
+        ))}
+        {failed && <p role="alert">{labels[8]}</p>}
+      </div>}
+    </section>
+  );
+}

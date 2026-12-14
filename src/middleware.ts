@@ -34,6 +34,13 @@ export function middleware(request: NextRequest) {
     if (verdict) return verdict;
   }
 
+  // The liveness response is public. Diagnostics require HEALTH_TOKEN in the handler.
+  if (pathname === "/api/health") return NextResponse.next();
+
+  // Support routes authenticate operators and clients themselves. The login
+  // help endpoint additionally accepts isolated guest requests.
+  if (pathname.startsWith("/api/support/")) return NextResponse.next();
+
   if (pathname.startsWith("/admin")) {
     if (pathname === "/admin/login") return NextResponse.next();
 
