@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Lock, ShieldCheck } from "lucide-react";
 import { RegisterForm } from "@/components/auth-forms";
 import { BrandLockup } from "@/components/brand-logo";
-import { LoginHelp } from "@/components/support/login-help";
+import { LoginHelpLink } from "@/components/support/login-help";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { getSessionUser } from "@/lib/auth/user";
 import { getI18n } from "@/lib/i18n";
@@ -47,7 +47,7 @@ export default async function RegisterPage() {
           <p className="signin-help">
             {t("register.already")} <Link href="/">{t("register.signInLink")}</Link>
           </p>
-          <LoginHelp locale={locale} />
+          <LoginHelpLink locale={locale} fromRegistration />
         </aside>
       </section>
     </main>

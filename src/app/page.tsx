@@ -1,4 +1,4 @@
-import { LoginHelp } from "@/components/support/login-help";
+import { LoginHelpLink } from "@/components/support/login-help";
 import { redirect } from "next/navigation";
 import { ShieldCheck, PieChart, FileText, Users, Lock } from "lucide-react";
 import { SignInForm } from "@/components/auth-forms";
@@ -55,7 +55,7 @@ export default async function HomePage() {
           <h2>{t("auth.signIn.title")}</h2>
           <p className="signin-sub">{t("auth.signIn.sub")}</p>
           <SignInForm messages={messages} />
-          <LoginHelp locale={locale} />
+          <LoginHelpLink locale={locale} />
         </aside>
       </section>
 

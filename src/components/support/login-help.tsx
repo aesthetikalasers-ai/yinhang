@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -12,9 +13,22 @@ const copy: Record<string, string[]> = {
 
 type Ticket = { id: string; issue: number; reply: number | null; time: number };
 
+export function LoginHelpLink({ locale, fromRegistration = false }: {
+  locale: string;
+  fromRegistration?: boolean;
+}) {
+  return (
+    <Link className="secondary-action large" style={{ marginTop: 16 }}
+      href={fromRegistration ? "/support?from=register" : "/support"}>
+      <MessageSquare size={16} aria-hidden="true" />
+      {(copy[locale] ?? copy.en)[0]}
+    </Link>
+  );
+}
+
 export function LoginHelp({ locale = "zh", desk = false }: { locale?: string; desk?: boolean }) {
   const labels = copy[locale] ?? copy.en;
-  const [open, setOpen] = useState(desk);
+  const [open, setOpen] = useState(true);
   const [rows, setRows] = useState<Ticket[]>([]);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,33 +76,45 @@ export function LoginHelp({ locale = "zh", desk = false }: { locale?: string; de
     }
   }
 
+  const conversation = (
+    <div className="panel" style={{ padding: 12, marginTop: 8 }}>
+      {!desk && <p>{labels[9]}</p>}
+      {desk && !rows.length && <p>暂无登录求助</p>}
+      {rows.map(t => (
+        <article key={t.id} style={{ marginBlock: 12 }}>
+          <strong>{labels[1 + t.issue]}</strong>{" "}
+          {desk && <time>{new Date(t.time).toLocaleString("zh-CN")}</time>}
+          <p aria-live="polite">{t.reply === null ? (desk ? "待回复" : labels[7]) : labels[4 + t.reply]}</p>
+          {desk && t.reply === null && labels.slice(4, 7).map((label, index) => (
+            <button key={label} type="button" className="row-action" disabled={busy}
+              onClick={() => void send(index, t.id)}>{label}</button>
+          ))}
+        </article>
+      ))}
+      {!desk && labels.slice(1, 4).map((label, index) => (
+        <button key={label} type="button" className="row-action" disabled={busy}
+          onClick={() => void send(index)}>{label}</button>
+      ))}
+      {(failed || refreshFailed) && <p role="alert">{labels[8]}</p>}
+    </div>
+  );
+
+  if (!desk) {
+    return (
+      <section className="signin-card" style={{ maxWidth: 640, margin: "36px auto" }}>
+        <h1 className="display-h3">{labels[0]}</h1>
+        {conversation}
+      </section>
+    );
+  }
+
   return (
-    <details open={desk || undefined} onToggle={(event) => setOpen(event.currentTarget.open)}
-      style={{ marginBlock: 16 }}>
+    <details open onToggle={(event) => setOpen(event.currentTarget.open)} style={{ marginBlock: 16 }}>
       <summary className="secondary-action large">
         <MessageSquare size={16} aria-hidden="true" />
-        {desk ? "登录求助 · 待回复 " + rows.filter(t => t.reply === null).length : labels[0]}
+        {"登录求助 · 待回复 " + rows.filter(t => t.reply === null).length}
       </summary>
-      <div className="panel" style={{ padding: 12, marginTop: 8 }}>
-        {!desk && <p>{labels[9]}</p>}
-        {desk && !rows.length && <p>暂无登录求助</p>}
-        {rows.map(t => (
-          <article key={t.id} style={{ marginBlock: 12 }}>
-            <strong>{labels[1 + t.issue]}</strong>{" "}
-            {desk && <time>{new Date(t.time).toLocaleString("zh-CN")}</time>}
-            <p aria-live="polite">{t.reply === null ? (desk ? "待回复" : labels[7]) : labels[4 + t.reply]}</p>
-            {desk && t.reply === null && labels.slice(4, 7).map((label, index) => (
-              <button key={label} type="button" className="row-action" disabled={busy}
-                onClick={() => void send(index, t.id)}>{label}</button>
-            ))}
-          </article>
-        ))}
-        {!desk && labels.slice(1, 4).map((label, index) => (
-          <button key={label} type="button" className="row-action" disabled={busy}
-            onClick={() => void send(index)}>{label}</button>
-        ))}
-        {(failed || refreshFailed) && <p role="alert">{labels[8]}</p>}
-      </div>
+      {conversation}
     </details>
   );
 }
