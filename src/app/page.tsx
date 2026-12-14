@@ -38,6 +38,7 @@ export default async function HomePage() {
           <BrandLockup caption={t("brand.privateBanking")} height={42} />
         </div>
         <LocaleSwitcher locale={locale} label={t("action.language")} />
+        <LoginHelpLink locale={locale} location="header" />
       </header>
 
       <section className="landing-hero">

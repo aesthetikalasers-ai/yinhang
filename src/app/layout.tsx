@@ -7,6 +7,7 @@ import { htmlLang } from "@/lib/i18n/html-lang";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/source-serif-4";
 import "./globals.css";
+import "./support-ui.css";
 
 /**
  * Site metadata follows the reader's language, and English is the default: a

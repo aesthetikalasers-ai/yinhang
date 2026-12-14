@@ -1,4 +1,3 @@
-import { LoginHelp } from "@/components/support/login-help";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BrandLockup } from "@/components/brand-logo";
@@ -9,7 +8,7 @@ import { isSupportOversight, supportAgentNameFor } from "@/lib/support/access";
 import { listMessages, listSupportThreads, markSupportRead } from "@/lib/support/store";
 
 export const metadata = {
-  title: "客服会话",
+  title: "Support conversations",
   robots: { index: false, follow: false }
 };
 
@@ -45,44 +44,39 @@ export default async function AdminMessagesPage({
     <main className="admin-shell">
       <header className="admin-bar">
         <div className="admin-auth-brand">
-          <BrandLockup caption="运营控制台" height={38} />
+          <BrandLockup caption="Operations console" height={38} />
         </div>
         <div className="admin-bar-right">
-          <Link className="row-action" href="/admin">客户管理</Link>
-          <Link className="row-action" href="/admin/support-agents">专属客服</Link>
-          <Link className="row-action" href="/admin/kyc">身份验证</Link>
-          <Link className="row-action" href="/admin/transfers">转账审批</Link>
+          <Link className="row-action" href="/admin">Customers</Link>
+          <Link className="row-action" href="/admin/support-agents">Support agents</Link>
+          <Link className="row-action" href="/admin/kyc">Identity review</Link>
+          <Link className="row-action" href="/admin/transfers">Transfer approvals</Link>
           <span className="admin-operator">
             <strong>{operator.displayName}</strong>
             <small>{operator.email}</small>
           </span>
           <form action={operatorSignOut}>
-            <button className="sign-out" type="submit">退出登录</button>
+            <button className="sign-out" type="submit">Sign out</button>
           </form>
         </div>
       </header>
 
       <div className="admin-client-head">
         <div>
-          <div className="eyebrow">运营控制台 · 客服</div>
-          <h1 className="page-title">客户会话</h1>
+          <div className="eyebrow">Operations · Support</div>
+          <h1 className="page-title">Support conversations</h1>
           <p className="page-subtitle">
-            按专属客服分组查看客户会话，回复会同步到客户门户。
+            View customer and guest conversations and reply from the support desk.
           </p>
         </div>
-        <span className="data-status">
-          <span className="status-dot" />
-          {threads.filter((thread) => thread.unreadForOperator > 0).length} 条未读
-        </span>
       </div>
 
       {!oversight && (
         <p className="admin-note">
-          当前账号为专属客服，只显示分配给您的客户会话；未分配的客户仅客服主管可见。
+          This inbox shows your assigned customers.
         </p>
       )}
 
-      {oversight && <LoginHelp desk />}
       <AdminSupportInbox
         initialThreads={threads}
         initialClientId={initialClientId}

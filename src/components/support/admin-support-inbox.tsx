@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
+import { LoginHelp } from "./login-help";
 import { FileText, MessageSquare, Paperclip, Search, Send, X } from "lucide-react";
 import type { SupportAttachment, SupportMessage, SupportThread } from "@/lib/support/store";
 import {
@@ -12,6 +13,12 @@ import {
   MAX_ATTACHMENT_BYTES,
   isAllowedAttachmentType
 } from "@/lib/support/limits";
+
+type DeskView = "assigned" | "unassigned" | "guests";
+
+function inView(thread: SupportThread, view: DeskView) {
+  return view === "assigned" ? Boolean(thread.supportAgent) : view === "unassigned" && !thread.supportAgent;
+}
 
 const ATTACH_ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf";
 const MAX_MB = Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024));
@@ -29,7 +36,7 @@ function formatTime(iso: string | null): string {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -52,6 +59,11 @@ export function AdminSupportInbox({
   /** True for a support lead, who can switch from their own book to the whole desk. */
   canViewAll?: boolean;
 }) {
+  const [view, setView] = useState<DeskView>(() => {
+    const initial = initialThreads.find(thread => thread.clientId === initialClientId);
+    return initial && !initial.supportAgent ? "unassigned" : "assigned";
+  });
+  const [guestPending, setGuestPending] = useState(0);
   const [threads, setThreads] = useState(initialThreads);
   const [activeId, setActiveId] = useState(initialClientId ?? initialThreads[0]?.clientId ?? "");
   const [messages, setMessages] = useState(initialMessages);
@@ -84,6 +96,7 @@ export function AdminSupportInbox({
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return threads.filter((thread) => {
+      if (canViewAll && !inView(thread, view)) return false;
       if (scope === "mine" && canViewAll && viewerName && thread.supportAgent !== viewerName) return false;
       if (agentFilter === "unassigned" && thread.supportAgent) return false;
       if (agentFilter !== "all" && agentFilter !== "unassigned" && thread.supportAgent !== agentFilter) {
@@ -95,7 +108,7 @@ export function AdminSupportInbox({
         .toLowerCase()
         .includes(needle);
     });
-  }, [threads, query, agentFilter, scope, viewerName, canViewAll]);
+  }, [threads, query, agentFilter, scope, viewerName, canViewAll, view]);
 
   // For a support lead browsing the whole desk, show one section per agent so
   // the book each colleague carries is visible at a glance. A search or an
@@ -104,7 +117,7 @@ export function AdminSupportInbox({
     if (!canViewAll || agentFilter !== "all" || query) return null;
     const map = new Map<string, SupportThread[]>();
     for (const thread of filtered) {
-      const key = thread.supportAgent ?? "未分配";
+      const key = thread.supportAgent ?? "Unassigned";
       map.set(key, [...(map.get(key) ?? []), thread]);
     }
     return [...map.entries()].sort(
@@ -136,7 +149,7 @@ export function AdminSupportInbox({
   }, []);
 
   useEffect(() => {
-    if (!activeId) return;
+    if (!activeId || view === "guests") return;
     let stopped = false;
     let source: EventSource | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
@@ -165,7 +178,7 @@ export function AdminSupportInbox({
         const data = (await response.json()) as { messages: SupportMessage[] };
         apply(data.messages);
       } catch {
-        if (!stopped) setError("会话刷新失败。");
+        if (!stopped) setError("Could not refresh the conversation.");
       }
     };
 
@@ -204,7 +217,7 @@ export function AdminSupportInbox({
       if (timer) clearInterval(timer);
       source?.close();
     };
-  }, [activeId]);
+  }, [activeId, view]);
 
   const selectThread = (clientId: string) => {
     if (clientId === activeId || sending || attachBusy) return;
@@ -227,15 +240,15 @@ export function AdminSupportInbox({
     try {
       for (const file of files) {
         if (pending.length + accepted.length >= MAX_ATTACHMENTS) {
-          setAttachError(`最多 ${MAX_ATTACHMENTS} 个附件`);
+          setAttachError(`Up to ${MAX_ATTACHMENTS} attachments per message.`);
           break;
         }
         if (!isAllowedAttachmentType(file.type)) {
-          setAttachError(`${file.name}：仅支持 PNG、JPG、WebP、GIF 或 PDF`);
+          setAttachError(`${file.name}: choose PNG, JPG, WebP, GIF or PDF.`);
           continue;
         }
         if (file.size <= 0 || file.size > MAX_ATTACHMENT_BYTES) {
-          setAttachError(`${file.name}：超过 ${MAX_MB} MB`);
+          setAttachError(`${file.name}: file exceeds ${MAX_MB} MB.`);
           continue;
         }
 
@@ -266,7 +279,7 @@ export function AdminSupportInbox({
       }
       setPending((current) => [...current, ...accepted].slice(0, MAX_ATTACHMENTS));
     } catch {
-      setAttachError("附件上传失败，请重试。");
+      setAttachError("Attachment upload failed. Please retry.");
     } finally {
       setAttachBusy(false);
     }
@@ -299,11 +312,29 @@ export function AdminSupportInbox({
       setPending([]);
       setAttachError(null);
     } catch {
-      setError("回复发送失败，请重试。");
+      setError("Message could not be sent. Please retry.");
     } finally {
       setSending(false);
     }
   };
+
+  function changeView(next: DeskView) {
+    if (next === view || sending || attachBusy) return;
+    if (next !== "guests") {
+      const first = threads.find(thread => inView(thread, next));
+      selectThread(first?.clientId ?? "");
+      setScope("all");
+      setAgentFilter("all");
+      setQuery("");
+    }
+    setView(next);
+  }
+
+  const views: { id: DeskView; label: string; count: number; countLabel: string }[] = [
+    { id: "assigned", label: "Assigned customers", count: threads.filter(thread => thread.supportAgent && thread.unreadForOperator > 0).length, countLabel: "unread conversations" },
+    { id: "unassigned", label: "Unassigned customers", count: threads.filter(thread => !thread.supportAgent && thread.unreadForOperator > 0).length, countLabel: "unread conversations" },
+    { id: "guests", label: "Guest conversations", count: guestPending, countLabel: "awaiting reply" }
+  ];
 
   const renderThread = (thread: SupportThread) => (
     <button
@@ -317,8 +348,8 @@ export function AdminSupportInbox({
       </span>
       <span className="support-thread-copy">
         <strong>{thread.clientName}</strong>
-        <small>{thread.clientNumber} · 专属客服：{thread.supportAgent ?? "未分配"}</small>
-        <span>{thread.lastMessage || "暂无消息"}</span>
+        <small>{thread.clientNumber} · Support agent: {thread.supportAgent ?? "Unassigned"}</small>
+        <span>{thread.lastMessage || "No messages yet"}</span>
       </span>
       <span className="support-thread-meta">
         <time>{formatTime(thread.lastMessageAt)}</time>
@@ -330,13 +361,27 @@ export function AdminSupportInbox({
   );
 
   return (
-    <div className="support-admin">
+    <>
+      {canViewAll && (
+        <div className="support-desk-views" role="group" aria-label="Conversation categories">
+          {views.map(option => (
+            <button key={option.id} type="button" className="secondary-action large"
+              aria-pressed={view === option.id} disabled={sending || attachBusy}
+              onClick={() => changeView(option.id)}>
+              {option.label}
+              <span className="support-view-count" aria-label={option.count + " " + option.countLabel}>{option.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div hidden={view === "guests"}>
+      <div className="support-admin">
       <section className="panel support-thread-list">
         <div className="panel-head">
           <div>
-            <h2 className="display-h3">会话列表</h2>
+            <h2 className="display-h3">Conversations</h2>
             <p className="caption">
-              {threads.filter((thread) => thread.unreadForOperator > 0).length} 条待回复
+              {threads.filter(thread => (!canViewAll || inView(thread, view)) && thread.unreadForOperator > 0).length} unread conversations
             </p>
           </div>
         </div>
@@ -344,33 +389,32 @@ export function AdminSupportInbox({
           <Search size={15} aria-hidden="true" />
           <input
             type="search"
-            aria-label="搜索会话"
-            placeholder="客户、客户号或消息内容"
+            aria-label="Search conversations"
+            placeholder="Customer, client number or message"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        {canViewAll && (
+        {canViewAll && view === "assigned" && (
           <label className="support-agent-filter">
-            <span className="visually-hidden">按专属客服筛选</span>
+            <span className="visually-hidden">Filter by support agent</span>
             <select value={agentFilter} onChange={(event) => setAgentFilter(event.target.value)}>
-              <option value="all">全部专属客服</option>
+              <option value="all">All support agents</option>
               {agentNames.map((name) => (
                 <option key={name} value={name}>{name}</option>
               ))}
-              <option value="unassigned">未分配</option>
             </select>
           </label>
         )}
-        {canViewAll && viewerName && (
-          <div className="support-scope-toggle" role="group" aria-label="会话范围">
+        {canViewAll && view === "assigned" && viewerName && (
+          <div className="support-scope-toggle" role="group" aria-label="Assignment scope">
             <button
               type="button"
               className={scope === "mine" ? "active" : undefined}
               aria-pressed={scope === "mine"}
               onClick={() => setScope("mine")}
             >
-              我的客户
+              My customers
             </button>
             <button
               type="button"
@@ -378,7 +422,7 @@ export function AdminSupportInbox({
               aria-pressed={scope === "all"}
               onClick={() => setScope("all")}
             >
-              全部客户
+              All assigned customers
             </button>
           </div>
         )}
@@ -388,8 +432,8 @@ export function AdminSupportInbox({
               <MessageSquare size={16} aria-hidden="true" />
               <span>
                 {canViewAll
-                  ? "没有匹配的会话。"
-                  : "当前账号还没有分配客户；请联系客服主管在「专属客服」页分配。"}
+                  ? "No conversations match your filters."
+                  : "You have no assigned customers. Ask a support supervisor to assign customers to you."}
               </span>
             </li>
           ) : grouped ? (
@@ -414,8 +458,8 @@ export function AdminSupportInbox({
         {!active ? (
           <div className="module-empty">
             <span className="empty-icon"><MessageSquare size={18} aria-hidden="true" /></span>
-            <p className="empty-title">请选择会话</p>
-            <p className="empty-copy">选择客户后可查看历史消息并回复。</p>
+            <p className="empty-title">Select a conversation</p>
+            <p className="empty-copy">Choose a customer to view and reply to messages.</p>
           </div>
         ) : (
           <>
@@ -426,19 +470,19 @@ export function AdminSupportInbox({
                 </span>
                 <div>
                   <h2 className="display-h3">{active.clientName}</h2>
-                  <p className="caption">{active.clientNumber} · 专属客服：{active.supportAgent ?? "未分配"}</p>
+                  <p className="caption">{active.clientNumber} · Support agent: {active.supportAgent ?? "Unassigned"}</p>
                 </div>
               </div>
               <div className="support-head-actions">
-                <Link className="row-action" href={`/admin/clients/${active.clientId}`}>客户资料</Link>
+                <Link className="row-action" href={`/admin/clients/${active.clientId}`}>Customer profile</Link>
                 <Link
                   className="row-action"
                   href={`/admin/support-agents?agent=${encodeURIComponent(active.supportAgent ?? "__unassigned")}`}
                 >
-                  专属客服
+                  Support agent
                 </Link>
                 <span className="support-reply-note">
-                  {active.unreadForOperator > 0 ? `${active.unreadForOperator} 条待回复` : "暂无待回复"}
+                  {active.unreadForOperator > 0 ? `${active.unreadForOperator} unread` : "No unread messages"}
                 </span>
               </div>
             </div>
@@ -447,8 +491,8 @@ export function AdminSupportInbox({
               {messages.length === 0 ? (
                 <div className="module-empty support-empty">
                   <span className="empty-icon"><MessageSquare size={18} aria-hidden="true" /></span>
-                  <p className="empty-title">暂无消息</p>
-                  <p className="empty-copy">在下方发送第一条消息，客户将在门户中看到。</p>
+                  <p className="empty-title">No messages yet</p>
+                  <p className="empty-copy">Send a message below. The customer will see it in their portal.</p>
                 </div>
               ) : (
                 messages.map((message) => (
@@ -457,7 +501,7 @@ export function AdminSupportInbox({
                     className={`support-bubble ${message.role === "operator" ? "from-client" : "from-operator"}`}
                   >
                     <header>
-                      <strong>{message.role === "operator" ? "我" : message.authorName}</strong>
+                      <strong>{message.role === "operator" ? "You" : message.authorName}</strong>
                       <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
                     </header>
                     {message.body ? <p>{message.body}</p> : null}
@@ -486,7 +530,7 @@ export function AdminSupportInbox({
                       </div>
                     )}
                     {message.contextLabel && message.role === "client" && (
-                      <small className="support-bubble-context">客户所在页面：{message.contextLabel}</small>
+                      <small className="support-bubble-context">Customer page: {message.contextLabel}</small>
                     )}
                   </article>
                 ))
@@ -511,7 +555,7 @@ export function AdminSupportInbox({
                     <button
                       type="button"
                       className="attach-remove"
-                      aria-label={`移除 ${file.name}`}
+                      aria-label={`Remove ${file.name}`}
                       onClick={() => setPending((current) => current.filter((item) => item.id !== file.id))}
                     >
                       <X size={12} aria-hidden="true" />
@@ -530,14 +574,14 @@ export function AdminSupportInbox({
                 multiple
                 onChange={addFiles}
                 tabIndex={-1}
-                aria-label="附件"
+                aria-label="Attachment"
               />
               <button
                 className="attach-button"
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                aria-label="添加图片或文件"
-                title="添加图片或文件"
+                aria-label="Attach a file"
+                title="Attach a file"
                 disabled={attachBusy || pending.length >= MAX_ATTACHMENTS}
               >
                 <Paperclip size={14} aria-hidden="true" />
@@ -546,8 +590,8 @@ export function AdminSupportInbox({
                 id="admin-support-draft"
                 rows={2}
                 maxLength={4000}
-                placeholder="输入回复…"
-                aria-label="回复客户"
+                placeholder="Write a reply…"
+                aria-label="Reply to customer"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
@@ -562,12 +606,19 @@ export function AdminSupportInbox({
                 type="submit"
                 disabled={sending || attachBusy || (!draft.trim() && pending.length === 0)}
               >
-                <Send size={14} aria-hidden="true" /> {sending ? "发送中…" : "发送回复"}
+                <Send size={14} aria-hidden="true" /> {sending ? "Sending…" : "Send reply"}
               </button>
             </form>
           </>
         )}
       </section>
-    </div>
+      </div>
+      </div>
+      {canViewAll && (
+        <div hidden={view !== "guests"}>
+          <LoginHelp desk visible={view === "guests"} onPendingChange={setGuestPending} />
+        </div>
+      )}
+    </>
   );
 }
