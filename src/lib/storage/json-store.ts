@@ -126,3 +126,27 @@ export async function writeJson<T>(scope: string, value: T): Promise<void> {
   await ensureDataDir();
   await fs.writeFile(fileFor(scope), JSON.stringify(value, null, 2), "utf8");
 }
+
+// Lock the document across serverless instances. File callers serialize locally.
+export async function updateJson<T, R>(
+  scope: string, fallback: T, change: (current: T) => { data?: T; result: R }
+): Promise<R> {
+  if (!isDatabaseConfigured()) {
+    const { data, result } = change(await readJson(scope, fallback));
+    if (data !== undefined) await writeJson(scope, data);
+    return result;
+  }
+  await ensureTable();
+  return prisma.$transaction(async tx => {
+    await tx.$executeRaw`INSERT INTO app_json_store (scope, payload)
+      VALUES (${scope}, ${JSON.stringify(fallback)}::jsonb) ON CONFLICT (scope) DO NOTHING`;
+    const [row] = await tx.$queryRaw<{ payload: T }[]>`SELECT payload FROM app_json_store
+      WHERE scope = ${scope} FOR UPDATE`;
+    const { data, result } = change(row.payload);
+    if (data !== undefined) {
+      await tx.$executeRaw`UPDATE app_json_store SET payload = ${JSON.stringify(data)}::jsonb,
+        updated_at = now() WHERE scope = ${scope}`;
+    }
+    return result;
+  });
+}

@@ -110,6 +110,12 @@ async function generateClientNumber(): Promise<string> {
   return `PB-${year}-${Date.now().toString().slice(-4)}`;
 }
 
+function handleConflict(error: unknown): never {
+  // Expression indexes may have no column metadata in Prisma P2002.
+  if ((error as { code?: string })?.code === "P2002") throw new Error("IDENTITY_TAKEN");
+  throw error;
+}
+
 export async function createUser(input: {
   email: string;
   displayName: string;
@@ -118,6 +124,10 @@ export async function createUser(input: {
 }): Promise<StoredUser> {
   const existing = await prisma.appAccount.findUnique({ where: { email: input.email } });
   if (existing) throw new Error("EMAIL_TAKEN");
+  const sameName = await prisma.appAccount.findFirst({
+    where: { displayName: { equals: input.displayName, mode: "insensitive" } }
+  });
+  if (sameName) throw new Error("IDENTITY_TAKEN");
 
   const row = await prisma.appAccount.create({
     data: {
@@ -131,7 +141,7 @@ export async function createUser(input: {
       // recorded as confirmed from the start.
       emailVerifiedAt: new Date()
     }
-  });
+  }).catch(handleConflict);
 
   // Welcome + fraud warning, in the account's own language.
   await seedStarterNotices(row.id, row.preferredLanguage);
@@ -218,7 +228,7 @@ export async function updateUserProfile(
         : {}),
       ...(patch.kycStatus !== undefined ? { kycStatus: KYC_TO_DB[patch.kycStatus] as never } : {})
     }
-  });
+  }).catch(handleConflict);
   return toStored(row);
 }
 

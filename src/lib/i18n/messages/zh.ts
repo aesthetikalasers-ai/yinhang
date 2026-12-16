@@ -49,7 +49,7 @@ export const zh: Messages = {
   "auth.error.required": "请输入邮箱地址和密码。",
   "auth.error.credentials": "邮箱或密码不正确。",
   "auth.error.name": "请输入姓名。",
-  "auth.error.exists": "该邮箱已注册账户。",
+  "auth.error.exists": "该邮箱或姓名已注册。",
   "auth.error.locked.one": "尝试次数过多，请在 {minutes} 分钟后重试。",
   "auth.error.locked.many": "尝试次数过多，请在 {minutes} 分钟后重试。",
 

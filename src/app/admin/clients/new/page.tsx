@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const ERROR_MESSAGES: Record<string, string> = {
   name: "必须填写客户姓名（至少 2 个字符）。",
   email: "请输入有效的电子邮箱。",
-  taken: "该邮箱已被其他客户使用。",
+  taken: "该邮箱或姓名已被其他客户使用。",
   mismatch: "两次输入的密码不一致。",
   too_short: "密码至少需要 10 个字符。",
   too_long: "密码不能超过 128 个字符。",

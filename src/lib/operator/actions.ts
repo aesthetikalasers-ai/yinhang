@@ -247,7 +247,7 @@ export async function openClientAccount(formData: FormData): Promise<void> {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    redirect(`/admin/clients/new?error=${code === "EMAIL_TAKEN" ? "taken" : "generic"}`);
+    redirect(`/admin/clients/new?error=${(code === "EMAIL_TAKEN" || code === "IDENTITY_TAKEN") ? "taken" : "generic"}`);
   }
 
   // With mail configured the address has to be proven like any other sign-up:
@@ -662,7 +662,7 @@ export async function updateClientProfile(formData: FormData): Promise<void> {
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    redirect(`/admin/clients/${userId}?error=${code === "EMAIL_TAKEN" ? "email" : "profile"}`);
+    redirect(`/admin/clients/${userId}?error=${(code === "EMAIL_TAKEN" || code === "IDENTITY_TAKEN") ? "email" : "profile"}`);
   }
 
   const controls = await updateClientControls(
