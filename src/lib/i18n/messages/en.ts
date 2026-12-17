@@ -67,7 +67,7 @@ export const en = {
   "auth.error.required": "Enter your email address and password.",
   "auth.error.credentials": "Email or password is incorrect.",
   "auth.error.name": "Enter your full name.",
-  "auth.error.exists": "An account with this email address already exists.",
+  "auth.error.exists": "This email or name is already registered.",
   "auth.error.locked.one": "Too many attempts. Try again in {minutes} minute.",
   "auth.error.locked.many": "Too many attempts. Try again in {minutes} minutes.",
 

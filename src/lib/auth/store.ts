@@ -149,8 +149,11 @@ function fileCreateUser(input: {
 }): Promise<StoredUser> {
   return locked(async () => {
     const users = await readAll();
+    if (users.some(user => user.displayName.trim().toLowerCase() === input.displayName.toLowerCase())) {
+      throw new Error("IDENTITY_TAKEN");
+    }
     const email = normalizeEmail(input.email);
-    if (users.some((user) => user.email === email)) {
+    if (users.some((user) => normalizeEmail(user.email) === email)) {
       throw new Error("EMAIL_TAKEN");
     }
 
@@ -240,8 +243,12 @@ function fileUpdateUserProfile(userId: string, patch: UserProfilePatch): Promise
     const index = users.findIndex((user) => user.id === userId);
     if (index === -1) return null;
 
+    if (patch.displayName && users.some(user => user.id !== userId &&
+      user.displayName.trim().toLowerCase() === patch.displayName?.toLowerCase())) {
+      throw new Error("IDENTITY_TAKEN");
+    }
     const nextEmail = patch.email?.trim() ? normalizeEmail(patch.email) : undefined;
-    if (nextEmail && users.some((user) => user.email === nextEmail && user.id !== userId)) {
+    if (nextEmail && users.some((user) => normalizeEmail(user.email) === nextEmail && user.id !== userId)) {
       throw new Error("EMAIL_TAKEN");
     }
 
@@ -316,6 +323,7 @@ export async function createUser(input: {
   passwordHash: string;
   preferredLanguage?: string;
 }): Promise<StoredUser> {
+  input = { ...input, email: normalizeEmail(input.email), displayName: input.displayName.trim() };
   if (databaseEnabled()) return (await dbStore()).createUser(input);
   return fileCreateUser(input);
 }
@@ -344,6 +352,9 @@ export async function updateUserProfile(
   userId: string,
   patch: UserProfilePatch
 ): Promise<StoredUser | null> {
+  patch = { ...patch };
+  if (patch.email !== undefined) patch.email = normalizeEmail(patch.email);
+  if (patch.displayName !== undefined) patch.displayName = patch.displayName.trim();
   if (databaseEnabled()) return (await dbStore()).updateUserProfile(userId, patch);
   return fileUpdateUserProfile(userId, patch);
 }

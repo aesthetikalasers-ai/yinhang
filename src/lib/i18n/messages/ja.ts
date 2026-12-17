@@ -49,7 +49,7 @@ export const ja: Messages = {
   "auth.error.required": "メールアドレスとパスワードを入力してください。",
   "auth.error.credentials": "メールアドレスまたはパスワードが正しくありません。",
   "auth.error.name": "氏名を入力してください。",
-  "auth.error.exists": "このメールアドレスは既に登録されています。",
+  "auth.error.exists": "このメールアドレスまたは氏名は既に登録されています。",
   "auth.error.locked.one": "試行回数が多すぎます。{minutes} 分後に再度お試しください。",
   "auth.error.locked.many": "試行回数が多すぎます。{minutes} 分後に再度お試しください。",
 

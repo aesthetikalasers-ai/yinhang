@@ -156,7 +156,7 @@ export async function signUp(_previous: AuthState, formData: FormData): Promise<
       preferredLanguage: localeNames[locale]
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "EMAIL_TAKEN") {
+    if (error instanceof Error && ["EMAIL_TAKEN", "IDENTITY_TAKEN"].includes(error.message)) {
       return { error: t("auth.error.exists") };
     }
     throw error;

@@ -46,11 +46,17 @@ async function exercise(store: AuthStore, email: string): Promise<void> {
   // A duplicate address is refused with the code the actions translate.
   await expect(
     store.createUser({
-      email,
+      email: `  ${email.toUpperCase()}  `,
       displayName: "Second Try",
       passwordHash: created.passwordHash
     })
   ).rejects.toThrow("EMAIL_TAKEN");
+
+  await expect(store.createUser({
+    email: "other-" + email,
+    displayName: "  CONTRACT probe ",
+    passwordHash: created.passwordHash
+  })).rejects.toThrow("IDENTITY_TAKEN");
 
   // Freeze / unfreeze.
   const frozen = await store.setUserFrozen(created.id, "contract probe");

@@ -49,7 +49,7 @@ export const es: Messages = {
   "auth.error.required": "Introduzca su correo electrónico y contraseña.",
   "auth.error.credentials": "El correo o la contraseña no son correctos.",
   "auth.error.name": "Introduzca su nombre completo.",
-  "auth.error.exists": "Ya existe una cuenta con este correo electrónico.",
+  "auth.error.exists": "Este correo electrónico o nombre ya está registrado.",
   "auth.error.locked.one": "Demasiados intentos. Inténtelo de nuevo en {minutes} minuto.",
   "auth.error.locked.many": "Demasiados intentos. Inténtelo de nuevo en {minutes} minutos.",
 

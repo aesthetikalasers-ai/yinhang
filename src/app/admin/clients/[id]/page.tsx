@@ -105,7 +105,7 @@ const OK_MESSAGES: Record<string, string> = {
 
 const ERROR_MESSAGES: Record<string, string> = {
   name: "必须填写客户姓名。",
-  email: "该邮箱已被其他客户使用。",
+  email: "该邮箱或姓名已被其他客户使用。",
   profile: "资料保存失败。",
   account: "请选择该客户的账户。",
   amount: "请输入大于零的金额。",
